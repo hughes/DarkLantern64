@@ -9,6 +9,22 @@ timings, cache invalidation, front-face selection and inspection commands.
 
 Run **DarkLantern64: Launch editor** in VS Code, or `python tools/build.py --editor --run`. One project session manages all canonical levels and remembers the last opened level. Its queue, logs, and layout live in `.dev/editor/project/`. The desktop C++23 application uses the pinned LightEngine checkout in `external/LightEngine`.
 
+The Windows build defaults to the native BUI provider and debug compilation.
+Run `python tools/setup_editor.py` to prepare both pinned editor dependencies;
+the BUI checkout defaults to the sibling path declared in `dependencies.json`.
+An existing checkout at another HEAD is reported without resetting its work.
+Matching checkouts may contain local source edits, which validation fingerprints.
+The build helper forwards that local path as `BUI_SOURCE_DIR` and uses
+`BAZEL_SH`, `MSYS2_BASH`, or `C:/msys64/usr/bin/bash.exe` for the CMake dependency
+build. Vulkan SDK must include `glslc` and shaderc headers.
+
+For direct Bazel commands, set `BUI_SOURCE_DIR` to the desired checkout and
+`BAZEL_SH` to the MSYS2 Bash executable. From `editor/`,
+`bazelisk build //:darklantern64_project_editor --config=dbg` uses native BUI.
+Add `--define=gui=imgui` to explicitly build the legacy provider. The native area
+layout uses `layout-project-v3.ini.bui-1.json`; `workspace-v2.json` continues to
+store panel visibility, and older layout files are preserved.
+
 **Levels** and **File > Open level** list every discovered version-2 level directly inside `content/`. **New level** creates a playable starter room with a switch, door, objective, and spawn; **Duplicate** copies a saved level. Open a level to edit its title, objects, patrols, materials, and lighting. **Include in game menu** controls membership in `content/level_bundle.json`; the browser also lists levels outside that bundle.
 
 **Delete** asks for confirmation, removes the source and menu entry, and retains a recovery copy under `.dev/editor/deleted-levels/`. Shared assets remain available. Keep at least one project level and one bundled level. Switching or closing with unsaved changes offers **Save and continue**, **Discard and continue**, and **Cancel**, including audio planning changes.
@@ -25,7 +41,7 @@ For isolated developer checks, the executable also accepts an absolute source pa
 
 **Objects** and **Inspector** edit the selected canonical version-2 level. The project restores the last opened level on launch. Models are freely positioned in XYZ metres, with Euler XYZ rotation in degrees and positive XYZ scale. The Y axis points up. There is no authoritative tile grid or map brush.
 
-The **Viewport** displays meshes cooked from the same OBJ source geometry used by the N64 content header. Selecting an object in **Objects** or the viewport activates its Inspector, bounding box and gizmo. Viewport transforms synchronize back to the canonical object by stable identity. Choose **View → Transform mode** for Translate, Rotate or Scale.
+The **Viewport** displays meshes cooked from the same OBJ source geometry used by the N64 content header. Selecting an object in **Objects** or the viewport activates its Inspector, bounding box and gizmo. Use the **+** control beside an object, or Ctrl-click in the viewport, to extend the selection. Viewport transforms synchronize back to the canonical object by stable identity. Choose **View → Transform mode** for Translate, Rotate or Scale.
 
 See [the workspace guide](../docs/editor-workspace.md) for the three-panel default, menus and optional tools.
 
@@ -83,6 +99,10 @@ The existing **Play level** action still saves/builds/launches the N64 ROM.
 
 `tools/editorctl.py` sends bounded JSON requests through `.dev/editor/project/requests` and waits for atomic responses. Use `--args-file` to avoid shell quoting. IDs and expiry times bound requests; inspect a timed-out response before retrying. No operation evaluates scripts or arbitrary commands.
 
+`capture` saves the scene-only viewport. Use `capture --args '{"editor":true}'`
+to save the composed native editor for visual checks of controls and overlays. Host captures do not
+certify console timing or original hardware behavior.
+
 The default queue stays fixed across level switches. Use `list_levels`, then `open_level` with `{"file":"moonlit_courtyard.json"}`. `inspect` reports source, preview path, catalog, dirty state, pending action, and canonical document. `--root` selects a project; `--level` addresses an isolated diagnostic session only.
 
 `create_level` takes `name`, `title`, and optional `in_bundle`; `duplicate_level` also takes saved source `file`. `update_level` takes `file` with `title` and/or `in_bundle`. `delete_level` requires `file` and `confirmed:true`. Command switching refuses unsaved edits; save/apply them first. `play_level` accepts optional `start_preset`; `play_menu` opens the bundled selector. Both save current content.
@@ -133,12 +153,17 @@ Example `set_audio_config` arguments:
 {"scenario_id":"door-crossfade","patch":{"budget":{"ram_bytes":262144},"output":{"buffer_count":3}}}
 ```
 
-The audio patch accepts numeric fields in `output`, `budget`, `buffer_pool`, and `allowances`; `{"budget":null}` clears the optional envelope. An unapplied UI draft blocks config patches. Apply also refuses to overwrite an externally changed manifest: discard the draft and recalculate the saved plan before editing again. `set_preview_transform` takes an object ID and a `transform` patch, exercising the same canonical synchronization used by viewport gizmos. `capture` produces a viewport PNG, not a screenshot of editor panels. `quit` refuses unsaved scene changes, unapplied audio changes or an active build.
+The audio patch accepts numeric fields in `output`, `budget`, `buffer_pool`, and `allowances`; `{"budget":null}` clears the optional envelope. An unapplied UI draft blocks config patches. Apply also refuses to overwrite an externally changed manifest: discard the draft and recalculate the saved plan before editing again. `set_preview_transform` takes an object ID and a `transform` patch, exercising the same canonical synchronization used by viewport gizmos. `capture` produces a viewport PNG; pass `{"editor":true}` for the composed native editor. `quit` refuses unsaved scene changes, unapplied audio changes or an active build.
 
 ## Layout and verification
 
-First launch shows Objects, Viewport and Inspector. Open other tools from Window, and use Window → Restore default workspace to recover defaults. Docking persists in `.dev/editor/project/layout-project-v2.ini`, visibility in `workspace-v2.json`. Earlier preferences remain separate. `get_layout` exposes these preferences and the engine viewport selection; `set_panel` opens/closes a named panel. Run `python tools/verify_workspace.py` for isolated workspace and selection regression checks.
+Routine `inspect` replies summarize each catalog entry's streaming metadata,
+support status and counts. The complete catalog remains available through
+`list_levels`; use the streaming and render diagnostic commands for detailed
+working sets and cook witnesses.
 
-Compiler tests cover version-2 validation, enemy type defaults, multiple actors and route references, collision placement, asset boundaries, dependency hashing, staged asset resolution, incremental cooking and XYZ changes reaching both targets. Run `python tools/verify_enemy_editor.py` after building the scene editor to create a private three-enemy test fixture, exercise the real file-command interface, then archive its JSON under the session queue’s evidence/ directory and remove the owned source, including on failure. The optional `--level content/<unused-name>.json` chooses a new filename; the verifier refuses to overwrite existing content and closes only its own editor process. Earlier live checks also cover transform synchronization, audio assumptions and preservation of invalid or externally changed plans. Restart checks verify both project tabs and deliberately saved stock tabs; Reset restores the project tabs through the next restart. These checks are distinct from native N64/M64 runtime validation.
+First launch shows Objects, Viewport and Inspector. Open other tools from Window, and use Window → Restore default workspace to recover defaults. Native areas persist in `.dev/editor/project/layout-project-v3.ini.bui-1.json`, visibility in `workspace-v2.json`. Earlier preferences remain separate. `get_layout` exposes these preferences and the engine viewport selection; `set_panel` opens/closes a named panel. Run `python tools/verify_workspace.py` for isolated workspace and selection regression checks.
+
+Compiler tests cover version-2 validation, enemy type defaults, multiple actors and route references, collision placement, asset boundaries, dependency hashing, staged asset resolution, incremental cooking and XYZ changes reaching both targets. Run `python tools/verify_enemy_editor.py` after building the scene editor to create a private three-enemy test fixture, exercise the real file-command interface, then archive its JSON under the session queue’s evidence/ directory and remove the owned source, including on failure. The optional `--level content/<unused-name>.json` chooses a new filename; the verifier refuses to overwrite existing content and closes only its own editor process. Earlier live checks also cover transform synchronization, audio assumptions and preservation of invalid or externally changed plans. Restart checks verify panel visibility; Reset restores the default workspace through the next restart. These checks are distinct from native N64/M64 runtime validation.
 
 Run `python tools/verify_project_editor.py` after building to exercise level management, unsaved edits, source conflicts, and previews in a private copied project. See the [developer tools](../docs/developer-tools.md) for specialist checks.

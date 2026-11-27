@@ -23,4 +23,4 @@ cc_library(
 """,
 )
 lightengine_deps = use_extension("@lightengine//bazel:deps_ext.bzl", "lightengine_deps")
-use_repo(lightengine_deps, "nlohmann_json")
+use_repo(lightengine_deps, "bui", "nlohmann_json")

@@ -68,7 +68,7 @@
         if(!streamBoundsHandle_||!scene_||*streamBoundsHandle_>=scene_->alive.size())return;
         const auto* row=SelectedStreamRow();
         if(!row||!row->contains(streamHandleField_)||row->at(streamHandleField_)!=streamHandleBounds_){ClearStreamBoundsHandle();return;}
-        if(!force&&ImGui::GetCurrentContext()&&ImGuizmo::IsUsing())return;
+        if(!force&&engine_.IsTransformGestureActive())return;
         if(glm::length(scene_->transforms[*streamBoundsHandle_].position-streamHandleOrigin_)<.00001f)return;
         const auto value=MovedStreamBounds();
         try {
@@ -104,6 +104,7 @@
             SelectStreamRow("gate",StreamText(gate,"id"));return;
         }
     }
+#ifndef LE_BUI
     void DrawStreamHandles(const std::string& kind,const std::string& id,const std::string& field) {
         ImGui::PushID((kind+id+field).c_str());
         if(ImGui::SmallButton(("Select "+field).c_str()))Defer([this,kind,id]{SelectStreamRow(kind,id);});
@@ -112,6 +113,9 @@
         }
         ImGui::PopID();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawStreamCapacity(const Json& capacity,const char* label) {
         if(!capacity.is_object()){ImGui::TextDisabled("%s capacity: validate or recook to obtain a witness",label);return;}
         ImGui::Text("%s capacity witness",label);
@@ -119,6 +123,9 @@
         ImGui::Text("Boxes + floors + barriers %u / 400 | floors %u / 128",capacity.value("collider_count",0u)+capacity.value("floor_count",0u)+capacity.value("barrier_count",0u),capacity.value("floor_count",0u));
         ImGui::Text("Models %u / 128 | decoded chunks %u bytes",capacity.value("model_count",0u),capacity.value("chunk_bytes",0u));
     }
+#endif
+
+#ifndef LE_BUI
     void DrawStreamPreviewControls() {
         const auto preview=StreamPreviewState();
         ImGui::SeparatorText(StreamPreviewActive()?"Cooked runtime preview":"Full authoring view");
@@ -173,6 +180,9 @@
         ImGui::TextColored(ImVec4(1,.55f,.1f,1),"Orange: gates | yellow: pending loads");
         ImGui::TextColored(ImVec4(.2f,1,.45f,1),"Green: published | purple: physical residency");
     }
+#endif
+
+#ifndef LE_BUI
     void DrawRegionLifecycle(const Json& regions) {
         ImGui::SeparatorText("Region authoring");ImGui::InputText("New region ID",regionNewId_,sizeof regionNewId_);
         if(ImGui::Button("Create region")){
@@ -203,6 +213,8 @@
             if(!unassigned.empty())ImGui::TextColored(ImVec4(1,.3f,.2f,1),"Assign before cooking: %s",unassigned.dump().c_str());
         }
     }
+#endif
+
     void DrawStreamOverlays(Scene& scene,DebugRenderer& renderer) {
         if(!streamOverlays_||!streamDraft_.is_object())return;
         const auto box=[&](const Json& bounds,glm::vec4 color,float offset){float lo[3],hi[3];if(!ReadStreamBounds(Json{{"bounds",bounds}},lo,hi))return;
@@ -232,6 +244,7 @@
         if(!StreamPreviewActive())for(const auto& [entity,id]:previewIds_)if(ObjectRegionHome(id).empty()||ObjectRegionHome(id)=="MULTIPLE HOMES")
             renderer.DrawDebugWireSphere(scene.transforms[entity].position,.25f,{1,.2f,.2f,1},12);
     }
+#ifndef LE_BUI
     void DrawStreamViewportStatus() {
         if(!StreamingInfo())return;
         auto* window=ImGui::FindWindowByName("Viewport");const auto& viewScene=engine_.GetActiveScene();
@@ -249,10 +262,11 @@
                 const auto id=StreamText(row,"id"),text=kind+": "+id;const auto size=ImGui::CalcTextSize(text.c_str());
                 if(!rect.Contains(p))return;draw->AddRectFilled(ImVec2(p.x-3,p.y-2),ImVec2(p.x+size.x+3,p.y+size.y+2),IM_COL32(10,15,25,215));
                 draw->AddText(p,kind=="gate"?IM_COL32(255,150,50,255):IM_COL32(135,185,255,255),text.c_str());
-                if(!engine_.IsPlaying()&&!Busy()&&!ImGuizmo::IsUsing()&&ImGui::IsMouseClicked(0)&&ImRect(p,ImVec2(p.x+size.x,p.y+size.y)).Contains(ImGui::GetIO().MousePos))Defer([this,kind,id]{SelectStreamRow(kind,id);ShowPanel("Streaming");});
+                if(!engine_.IsPlaying()&&!Busy()&&!engine_.IsTransformGestureActive()&&ImGui::IsMouseClicked(0)&&ImRect(p,ImVec2(p.x+size.x,p.y+size.y)).Contains(ImGui::GetIO().MousePos))Defer([this,kind,id]{SelectStreamRow(kind,id);ShowPanel("Streaming");});
             };
             for(const auto& row:streamDraft_.at("regions"))if(StreamRegion(row))label(row,"region");
             if(streamDraft_.contains("transitions")&&streamDraft_.at("transitions").is_array())for(const auto& row:streamDraft_.at("transitions"))if(StreamRegion(row))label(row,"gate");
         }
         draw->PopClipRect();
     }
+#endif

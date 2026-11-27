@@ -11,20 +11,39 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def setup():
-    dependency = json.loads((ROOT / "dependencies.json").read_text())["lightengine"]
-    checkout = ROOT / dependency["path"]
-    if not checkout.resolve().is_relative_to(ROOT):
-        raise ValueError("Dependency path must stay inside the project")
+def _setup_checkout(dependency, checkout, label):
+    if not isinstance(dependency, dict):
+        raise ValueError(f"{label} dependency metadata must be an object")
     if not checkout.exists():
+        repository = dependency.get("repository", dependency.get("repo"))
+        if not repository:
+            raise ValueError(f"{label} dependency repository is missing")
         checkout.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "clone", "--no-checkout", dependency["repository"], str(checkout)], check=True)
+        subprocess.run(["git", "clone", "--no-checkout", repository, str(checkout)], check=True)
         subprocess.run(["git", "checkout", "--detach", dependency["commit"]], cwd=checkout, check=True)
     result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=checkout, check=True, text=True, capture_output=True)
     if result.stdout.strip() != dependency["commit"]:
         raise ValueError(f"{checkout} is at {result.stdout.strip()}, expected {dependency['commit']}. "
                          "Existing work was left untouched; review the checkout before updating it.")
-    print(f"LightEngine ready: {checkout} ({result.stdout.strip()})")
+    print(f"{label} ready: {checkout} ({result.stdout.strip()})")
+
+
+def setup():
+    try:
+        from .editor_dependencies import bui_source
+    except ImportError:
+        from editor_dependencies import bui_source
+    dependencies = json.loads((ROOT / "dependencies.json").read_text())
+    dependency = dependencies["lightengine"]
+    checkout = (ROOT / dependency["path"]).resolve()
+    if not checkout.is_relative_to(ROOT):
+        raise ValueError("Dependency path must stay inside the project")
+    _setup_checkout(dependency, checkout, "LightEngine")
+    if "bui" in dependencies:
+        source = bui_source(ROOT)
+        if source is None or source == ROOT or source == Path(source.anchor):
+            raise ValueError("BUI requires a dedicated dependency checkout path")
+        _setup_checkout(dependencies["bui"], source, "BUI")
     return checkout
 
 

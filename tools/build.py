@@ -732,7 +732,12 @@ def run_portable_tests():
 
 
 def build_editor(launch, level=None):
-    from setup_editor import setup
+    try:
+        from .setup_editor import setup
+        from .editor_dependencies import editor_environment
+    except ImportError:
+        from setup_editor import setup
+        from editor_dependencies import editor_environment
     setup()
     initial_level = scene_paths(level)[0] if level is not None else None
     run([sys.executable, ROOT / "tools/estimate_audio.py", "--manifest", ROOT / "content/audio_budget.json",
@@ -741,11 +746,12 @@ def build_editor(launch, level=None):
     if not bazel:
         raise RuntimeError("Bazelisk must be on PATH to build the LightEngine editor.")
     target = "darklantern64_project_editor" if initial_level is None else "darklantern64_scene_editor"
-    run([bazel, "build", "//:" + target], cwd=ROOT / "editor")
+    editor_env = editor_environment(ROOT)
+    run([bazel, "build", "--config=dbg", "//:" + target], cwd=ROOT / "editor", env=editor_env)
     exe = ROOT / "editor/bazel-bin" / (target + ".exe")
     if launch:
         # This is the visible, interactive editor requested by the user.
-        subprocess.Popen([str(exe), str(ROOT)] + ([str(initial_level)] if initial_level else []), cwd=ROOT)
+        subprocess.Popen([str(exe), str(ROOT)] + ([str(initial_level)] if initial_level else []), cwd=ROOT, env=editor_env)
     return exe
 
 

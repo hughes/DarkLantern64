@@ -1,9 +1,15 @@
 {
   "lightengine": {
     "repository": "git@github.com:hughes/LightEngine.git",
-    "commit": "b08bf2421e9c79981f57ef00ba909c6c8c866ca3",
+    "commit": "76110ad3668632f7de433f635a65735d19643c4b",
     "path": "external/LightEngine",
-    "branch": "codex/viewport-click-ownership"
+    "branch": "bui-provider"
+  },
+  "bui": {
+    "repository": "https://github.com/hughes/BUI.git",
+    "commit": "ec6972b7d09a215d264ec3427072e44c2ea09bc8",
+    "path": "../BUI",
+    "branch": "vulkan"
   },
   "libdragon": {
     "repository": "git@github.com:hughes/libdragon.git",

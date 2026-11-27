@@ -38,15 +38,27 @@
       "id": "host-build", "kind": "command", "required": true,
       "profiles": ["host", "all"], "dependencies": ["portable-c"], "classification": "editor",
       "cwd": "editor",
-      "argv": ["{bazel}", "build", "//:play_runner", "//:darklantern64_project_editor"],
+      "argv": ["{bazel}", "build", "--config=dbg", "--define=gui=bui", "//:play_runner", "//:darklantern64_project_editor"],
       "parser": {"kind": "exit_code"}, "timeout_seconds": 1800
     },
     {
       "id": "editor-tests", "kind": "command", "required": true,
       "profiles": ["host", "all"], "dependencies": ["host-build"], "classification": "editor",
       "cwd": "editor",
-      "argv": ["{bazel}", "test", "//:region_authoring_test", "//:play_floors_test", "//:character_preview_test"],
+      "argv": ["{bazel}", "test", "--config=dbg", "//:region_authoring_test", "//:play_floors_test", "//:character_preview_test", "//:native_ui_test", "//:catalog_summary_test"],
       "parser": {"kind": "exit_code"}
+    },
+    {
+      "id": "editor-workspace", "kind": "command", "required": true,
+      "profiles": ["host", "all"], "dependencies": ["editor-tests"], "classification": "editor", "gpu": true,
+      "argv": ["{python}", "{snapshot_root}/tools/verify_workspace.py", "--editor", "{editor}"],
+      "parser": {"kind": "stdout_json"}, "timeout_seconds": 600
+    },
+    {
+      "id": "editor-iteration", "kind": "command", "required": true,
+      "profiles": ["host", "all"], "dependencies": ["editor-tests"], "classification": "editor", "gpu": true,
+      "argv": ["{python}", "{snapshot_root}/tools/verify_editor_iteration.py", "--editor", "{editor}"],
+      "parser": {"kind": "stdout_json"}, "timeout_seconds": 600
     },
     {
       "id": "native-metadata", "kind": "command", "required": true,

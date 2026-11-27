@@ -4,4 +4,11 @@ build --enable_platform_specific_config
 build:windows --cxxopt=/std:c++latest
 build:linux --cxxopt=-std=c++23
 build:dbg --compilation_mode=dbg
+build --compilation_mode=dbg
+# The project editor uses native BUI; the legacy provider remains explicit.
+build --define=gui=bui
+build:bui --define=gui=bui
+build:imgui --define=gui=imgui
 build --repo_env=VULKAN_SDK
+build --repo_env=BUI_SOURCE_DIR
+build --repo_env=BAZEL_SH

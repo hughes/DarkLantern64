@@ -17,18 +17,21 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from tools.source_snapshot import FrozenInputs, SourceChanged, project_run_lock, sha256
 from tools import validation_scenarios as scenarios
+from tools import editor_dependencies
 
 STARTUP_HASHES = {str(path): sha256(path) for path in
                  (Path(__file__).resolve(), Path(scenarios.__file__).resolve(),
-                  Path(sys.modules[FrozenInputs.__module__].__file__).resolve())}
+                  Path(sys.modules[FrozenInputs.__module__].__file__).resolve(),
+                  Path(editor_dependencies.__file__).resolve())}
 ENVIRONMENT_KEYS = {"PATH", "DL64_HOST_CC", "MSYS2_BASH", "ARES_EXE", "CFLAGS", "CPPFLAGS", "CXXFLAGS",
                     "ASFLAGS", "RSPASFLAGS", "LDFLAGS", "D", "CCACHE", "MAKEFLAGS", "MFLAGS",
                     "GCC_EXEC_PREFIX", "COMPILER_PATH", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH",
-                    "LIBRARY_PATH", "SOURCE_DATE_EPOCH"}
+                    "LIBRARY_PATH", "SOURCE_DATE_EPOCH", "VULKAN_SDK", "BUI_SOURCE_DIR", "BAZEL_SH"}
 
 
 def execution_environment():
-    return {key: value for key, value in os.environ.items() if key in ENVIRONMENT_KEYS or key.startswith("N64_")}
+    return {key: value for key, value in os.environ.items()
+            if key in ENVIRONMENT_KEYS or key.startswith(("N64_", "VK_", "BUI_", "LE_"))}
 
 
 def assert_execution_inputs(environment):
@@ -98,7 +101,7 @@ def summarize(manifest, results, profile, *, stale=False):
                 **groups)
 
 
-def input_dependencies(sdk, ares, settings, bazel, *, rom):
+def input_dependencies(sdk, ares, settings, bazel, *, rom, root=ROOT, editor=False):
     paths = [Path(sys.executable)]
     node = shutil.which("node")
     if node:
@@ -115,6 +118,8 @@ def input_dependencies(sdk, ares, settings, bazel, *, rom):
             paths += [host_compiler.parent, prefix / "include", prefix / "lib", prefix / "x86_64-w64-mingw32"]
     if bazel:
         paths.append(Path(bazel))
+    if editor:
+        paths += editor_dependencies.editor_input_dependencies(root)
     if rom:
         sdk = Path(sdk)
         paths += [sdk / name for name in ("bin", "include", "mips64-elf/include", "mips64-elf/lib", "lib/gcc", "libexec/gcc")]
@@ -245,7 +250,14 @@ def run_pipeline(manifest_path, *, root=ROOT, profile="all", output=None, sdk=Pa
     summary_path = run / "summary.json"
     summary["summary_path"] = str(summary_path)
     write_json(summary_path, summary)
-    environment = {key: os.environ.get(key) for key in ("TEMP", "TMP", "PYTHONPYCACHEPREFIX", "PYTHONOPTIMIZE", "GIT_OPTIONAL_LOCKS")}
+    environment = {key: os.environ.get(key) for key in
+                   ("TEMP", "TMP", "PYTHONPYCACHEPREFIX", "PYTHONOPTIMIZE", "GIT_OPTIONAL_LOCKS", "BUI_SOURCE_DIR", "BAZEL_SH")}
+    editor_selected = profile in ("host", "all") and not skip_editor
+    if editor_selected:
+        editor_env = editor_dependencies.editor_environment(root)
+        for key in ("BUI_SOURCE_DIR", "BAZEL_SH"):
+            if key in editor_env:
+                os.environ[key] = editor_env[key]
     frozen_environment = execution_environment()
     run_lock = project_run_lock(root)
     owns_lock = False
@@ -267,7 +279,8 @@ def run_pipeline(manifest_path, *, root=ROOT, profile="all", output=None, sdk=Pa
             summary["host_audio"] = dict(output="disabled", original_settings_sha256=hashlib.sha256(raw).hexdigest(),
                                         owned_settings_sha256=sha256(own_profile), scope="Owned emulator host output; guest audio still measured")
             context["settings"] = str(own_profile)
-        dependencies = input_dependencies(sdk, ares, context["settings"], bazel, rom=profile == "all" and not skip_rom)
+        dependencies = input_dependencies(sdk, ares, context["settings"], bazel,
+                                          rom=profile == "all" and not skip_rom, root=root, editor=editor_selected)
         dependencies.append(manifest_path)
         with FrozenInputs(root, run / "inputs", dependencies=dependencies) as frozen:
             if sha256(manifest_path) != context["manifest_sha256"]:

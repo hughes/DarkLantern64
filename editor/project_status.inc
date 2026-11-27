@@ -104,11 +104,15 @@
         if(!object.is_object()||!object.contains(key)||object.at(key).is_null())return fallback;
         return object.at(key).is_string()?object.at(key).get<std::string>():object.at(key).dump();
     }
+#ifndef LE_BUI
     static void DrawStatusIdentity(const char* label,const std::string& value) {
         const auto shortValue=value.size()>16?value.substr(0,12):value;
         ImGui::TextWrapped("%s: %s",label,shortValue.c_str());
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",value.c_str());
     }
+#endif
+
+#ifndef LE_BUI
     static void DrawStatusArtifact(const char* label,const Json& row) {
         const auto state=StatusText(row,"status"),fresh=StatusText(row,"freshness");
         ImGui::TextWrapped("%s: %s%s%s",label,state.c_str(),fresh==state?"":" | ",fresh==state?"":fresh.c_str());
@@ -117,11 +121,14 @@
             ImGui::TextDisabled("Artifact (?)");if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",StatusText(row,"path").c_str());
         }
     }
+#endif
+
     static std::string StatusLabel(std::string key) {
         std::replace(key.begin(),key.end(),'_',' ');
         if(!key.empty())key.front()=static_cast<char>(std::toupper(static_cast<unsigned char>(key.front())));
         return key;
     }
+#ifndef LE_BUI
     static void DrawStatusCapabilities(const Json& matrix) {
         if(matrix.contains("reason"))ImGui::TextWrapped("%s",StatusText(matrix,"reason","").c_str());
         const auto limits=matrix.value("limits",Json::object());
@@ -138,6 +145,9 @@
             }
         }
     }
+#endif
+
+#ifndef LE_BUI
     static void DrawStatusEnvironment(const Json& environment) {
         if(environment.contains("reason"))ImGui::TextWrapped("%s",StatusText(environment,"reason","").c_str());
         const auto tools=environment.value("tools",Json::object());
@@ -156,6 +166,9 @@
         }
         if(environment.contains("scope"))ImGui::TextWrapped("%s",StatusText(environment,"scope","").c_str());
     }
+#endif
+
+#ifndef LE_BUI
     void DrawProjectStatus() {
         if(!projectStatusVisible_) {
             projectStatusVisible_=true;
@@ -228,6 +241,9 @@
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     static void DrawStatusDetails(const Json& value) {
         if(value.is_array())for(const auto& row:value){DrawStatusDetails(row);ImGui::Separator();}
         else if(value.is_object())for(const auto& [key,row]:value.items()) {
@@ -236,3 +252,4 @@
         }
         else ImGui::TextWrapped("%s",value.dump().c_str());
     }
+#endif

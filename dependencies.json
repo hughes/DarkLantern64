@@ -1,7 +1,7 @@
 {
   "lightengine": {
     "repository": "git@github.com:hughes/LightEngine.git",
-    "commit": "76110ad3668632f7de433f635a65735d19643c4b",
+    "commit": "58791d0dcbde2e5ad96774429447cdb14babd7eb",
     "path": "external/LightEngine",
     "branch": "bui-provider"
   },

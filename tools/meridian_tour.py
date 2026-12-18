@@ -57,6 +57,7 @@ def tour_views(stride=1):
 
 
 def verify_cues(views,lines):
+    reads=0
     for i,(view,line) in enumerate(zip(views,lines,strict=True),1):
         cue = dict(t.split("=") for t in line.split()[2:])
         key = 0
@@ -68,11 +69,33 @@ def verify_cues(views,lines):
                 (int(cue["binds"])==0 and int(cue.get("pages",0))==0)):
             raise ValueError(f"Unexpected chamber lighting at frame {i}")
         view["palette"] = {k:int(v) for k,v in cue.items()}
+        if "lo" in cue:
+            stats=view["palette"]
+            mask=stats["lo"]+(stats["hi"]<<32)
+            cut=i==1 or views[i-2]["shot"]!=view["shot"]
+            if (mask>>44 or mask.bit_count()>4 or stats["resident"]>96 or
+                    bool(mask)!=bool(stats["pages"]) or stats["bytes"]!=3072*stats["reads"] or
+                    not 0<=stats["reads"]-reads<=(64 if cut else 2) or
+                    (not view.get("detail",True) and (mask or stats["reads"]!=reads))):
+                raise ValueError(f"Unexpected chamber streaming at frame {i}")
+            reads=stats["reads"]
 
 
 def run(args):
+    if args.resident and not args.procession:
+        raise ValueError("--resident requires --procession")
     views = meridian_nocturne.nocturne_views(args.stride) if args.nocturne else tour_views(args.stride)
-    if args.trials:
+    if args.procession:
+        if __package__:
+            from .meridian_procession import procession_views
+        else:
+            from meridian_procession import procession_views
+        views = procession_views(args.stride)
+        if args.resident:
+            for view in views:
+                view["detail"]=False
+        args.nocturne = args.trials = True
+    elif args.trials:
         if __package__:
             from .meridian_trials import trial_views
         else:
@@ -80,10 +103,12 @@ def run(args):
         views = trial_views(args.stride)
         args.nocturne = True
     rom = build.build_rom(args.sdk.resolve(),meridian=True,capture=True,meridian_tour=args.stride,
-                          meridian_nocturne=args.nocturne,meridian_trials=args.trials)
+                          meridian_nocturne=args.nocturne,meridian_trials=args.trials,
+                          meridian_procession=args.procession,meridian_resident=args.resident)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
+            or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
             or manifest["rom_sha256"] != object_cache.digest(rom) or manifest["renderer"] != "t3d"):
         raise ValueError("Meridian tour build mismatch")
     object_cache.assert_unchanged(manifest["input_hashes"])
@@ -109,6 +134,9 @@ def run(args):
         output = output.with_name("nocturne" if args.stride==1 else f"nocturne-boards-{args.stride}")
     if args.trials:
         output = output.with_name("trials" if args.stride==1 else f"trials-boards-{args.stride}")
+    if args.procession:
+        name="resident" if args.resident else "procession"
+        output=output.with_name(name if args.stride==1 else f"{name}-boards-{args.stride}")
     frames = meridian_movie.decode(log,len(views),output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
@@ -120,7 +148,8 @@ def run(args):
             raise ValueError("Unexpected tour simulation tick")
         view.update(pose=pose,sha256=object_cache.digest(path))
     if args.stride==1:
-        movie = output/("Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
+        movie = output/("Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
+                        "Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
         # Only enlarge the actual 320x165 game viewport. No frame interpolation.
         filters = ("scale=1280:660:flags=neighbor,pad=1280:720:0:30:black,"
                    f"fade=in:0:12,fade=out:{len(frames)-20}:19")
@@ -145,5 +174,7 @@ if __name__ == "__main__":
     modes = cli.add_mutually_exclusive_group()
     modes.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
     modes.add_argument("--trials",action="store_true",help="Record lamp, texture streaming and gate trials")
+    modes.add_argument("--procession",action="store_true",help="Tour all sides of the chamber with CI8 detail")
+    cli.add_argument("--resident",action="store_true",help="Repeat Procession with only the resident textures")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
     run(cli.parse_args())

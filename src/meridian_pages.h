@@ -4,8 +4,8 @@
 #include "game.h"
 
 enum {
-    DL_PAGE_SURFACES = 3, DL_PAGES_PER_SURFACE = 16,
-    DL_PAGE_SLOTS = 20, DL_PAGE_READS_PER_FRAME = 2
+    DL_PAGE_SURFACES = 44, DL_PAGES_PER_SURFACE = 16,
+    DL_PAGE_ACTIVE = 4, DL_PAGE_SLOTS = 96, DL_PAGE_READS_PER_FRAME = 2
 };
 
 /* One packed, big-endian DFS record. All three arrays are DMA-aligned.
@@ -19,19 +19,30 @@ typedef struct {
 
 typedef struct {
     uint32_t reads, bytes, hits, misses, evictions, fallback_frames, errors, resident, reloads;
-    int requested, ready; /* Zero-based surface, or -1. A preload may be requested but not drawn. */
+    int requested, ready; /* Highest priority request and first complete surface, or -1. */
+    uint64_t ready_mask; /* One bit per complete active surface, in cooked order. */
 } DlMeridianPageStats;
 
-/* Once after display_get, before any page binds. Pass display->buffer.
- * A frame can select at most one complete 4 by 4 detail surface. */
-void dl_pages_update(DlVec3 eye, DlVec3 forward, void *display_buffer);
+/* Begin once with display->buffer, request visible receivers, then update
+ * before binding. Repeated requests keep the highest positive priority.
+ * Up to four complete 4 by 4 sets can be drawn in the same frame. For
+ * capture pre-roll only, repeat update before drawing to advance the
+ * same request set by one more frame of reads. */
+void dl_pages_begin(void *display_buffer);
+void dl_pages_request(int texture, float priority);
+void dl_pages_update(void);
 int dl_pages_surface(int texture); /* -1 keeps the resident low-resolution material. */
 
 /* Top-down row-major. Local ST endpoints (1,1) to (62,30). The 32x64
- * clock receiver swaps S and T axes within each page. Each returned
+ * portrait receivers swap S and T axes within each page. Each returned
  * pointer stays pinned until this same framebuffer is acquired again. */
 const DlMeridianPage *dl_pages_get(int surface, int page);
 const DlMeridianPageStats *dl_pages_stats(void);
+/* Permanent, 16-byte-aligned storage supplied after the Expansion Pak check. */
+void dl_pages_init(DlMeridianPage storage[DL_PAGE_SLOTS]);
 void dl_pages_reset(void); /* Only after draining outstanding RDP work. */
+#ifdef DL_MERIDIAN_PROCESSION
+void dl_pages_capture_complete(void); /* Only after synchronous readback. */
+#endif
 
 #endif

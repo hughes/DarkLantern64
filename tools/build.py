@@ -139,7 +139,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               clean_build=False, build_tag=None, lantern_lab=False, lantern_sweep=False,
               lantern_per_corner=False, lantern_patches=1, lantern_transitions=False,
               meridian=False, meridian_sweep=False, meridian_motion=False, meridian_tour=0,
-              archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False):
+              archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
+              meridian_procession=False, meridian_resident=False):
+    if meridian_resident and not meridian_procession:
+        raise ValueError("Resident comparison requires a Procession capture")
+    if meridian_procession and not meridian_trials:
+        raise ValueError("Procession requires the chamber trial controls")
     if meridian_lamp_sweep and not meridian_sweep:
         raise ValueError("Meridian lamp timing requires the dedicated sweep")
     if meridian_trials and not meridian_nocturne:
@@ -269,7 +274,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if archive_compare:
         name += "-archive-"+archive_compare
     if meridian_tour:
-        name += ("-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
+        name += ("-resident-" if meridian_resident else "-procession-" if meridian_procession
+                 else "-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
     if lantern_sweep or meridian_sweep:
         name += "-sweep"
     if meridian_lamp_sweep:
@@ -396,9 +402,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
         if __package__:
-            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages
+            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
         else:
-            import archive_transport, archive_vertices, meridian_probes, meridian_pages
+            import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
         tables, props = work/"archive_data.h", work/"archive_props.h"
         archive_transport.write_header(cooked_dir,tables)
         archive_vertices.write_header(cooked_dir/"generated",props)
@@ -407,7 +413,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         detail = work/"meridian_page_data.h"
         pages = bundle_output/"romfs/meridian.pages"
         page_report = meridian_pages.write_pages(cooked_dir,detail,pages)
-        extra_headers.extend([tables,props,probes,detail,pages])
+        geometry, focus = work/"meridian_page_geometry.h", work/"meridian_focus_data.h"
+        meridian_page_geometry.write_header(geometry,meridian_pages.SURFACES,cooked_dir)
+        meridian_pages.write_focus(focus,page_report)
+        extra_headers.extend([tables,props,probes,detail,pages,geometry,focus])
         if meridian_sweep:
             common += ["-DDL_MERIDIAN_SWEEP=1"]
         if meridian_lamp_sweep:
@@ -472,6 +481,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                     from meridian_trials import trial_views
                 views = trial_views(meridian_tour)
                 common += ["-DDL_MERIDIAN_TRIALS=1"]
+                if meridian_procession:
+                    if __package__:
+                        from .meridian_procession import procession_views
+                    else:
+                        from meridian_procession import procession_views
+                    views = procession_views(meridian_tour)
+                    common += ["-DDL_MERIDIAN_PROCESSION=1"]
         rows = []
         for view in views:
             door_open = view.get("door_open", False)
@@ -499,10 +515,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             with capture_header.open("a") as out:
                 out.write("static const uint8_t chamber_settings[][12]={"+",".join(settings)+"};\n")
                 if meridian_trials:
-                    out.write("static const struct { bool detail,probes,escort; DlVec3 position; } trials[]={\n")
-                    for v in views:
+                    out.write("static const struct { bool detail,probes,escort,cut; DlVec3 position; } trials[]={\n")
+                    for i,v in enumerate(views):
                         pos = ",".join(f"{float(x):.6f}f" for x in (v["escort"] or [0,0,0]))
-                        out.write("{%d,%d,%d,{%s}},\n"%(v["detail"],v["probes"],bool(v["escort"]),pos))
+                        cut = not i or v["shot"]!=views[i-1]["shot"]
+                        out.write("{%d,%d,%d,%d,{%s}},\n"%(v["detail"] and not meridian_resident,
+                                  v["probes"],bool(v["escort"]),cut,pos))
                     out.write("};\n")
         extra_headers.append(capture_header)
     sources = [ROOT / "src" / f for f in ("game.c", "tick.c", "main.c", "dl_profile.c", "dl_music.c", "launch.c", "animation.c",
@@ -736,6 +754,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
               "meridian_trials": meridian_trials,
+              "meridian_procession": meridian_procession, "meridian_resident": meridian_resident,
               "meridian_lamp_sweep": meridian_lamp_sweep,
               "meridian_pages": page_report if meridian else None,
               "archive_compare": archive_compare,

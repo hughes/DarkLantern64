@@ -5,7 +5,7 @@ relief around the compass and the masonry joints better than CI4. A second
 CI8 palette buys a small reduction in reconstruction error at nearly twice
 the palette evaluation cost. The [Meridian Chamber](meridian-chamber.md)
 extends this approach to twelve adjustable fixture groups, a moving
-hand lantern and three streamed close-ups.
+hand lantern and 44 streamed architectural textures.
 
 | Vertex · RGBA16 | CI4 · 16 entries | CI8 · 256 entries |
 | --- | --- | --- |

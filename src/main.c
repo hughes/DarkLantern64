@@ -1202,6 +1202,9 @@ int main(void) {
 #ifdef DL_MERIDIAN_TRIALS
         dl_meridian_pages_enabled=trials[view].detail;
         dl_meridian_probes_enabled=trials[view].probes;
+#ifdef DL_MERIDIAN_PROCESSION
+        dl_meridian_cut=trials[view].cut;
+#endif
         if(game.door_open!=dl_capture_views[view].door_open){
             /* Exercise the normal interaction, including obstruction and events.
              * The camera can still observe it from the foot of the stairs. */

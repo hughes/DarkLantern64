@@ -21,22 +21,24 @@ class MeridianPageTests(unittest.TestCase):
         cls.header = cls.root / "meridian_page_data.h"
         cls.report = cls.root / "generated/texture_report.json"
         cls.report.parent.mkdir()
-        patches = {p.name: p for p in meridian_surfaces.receivers()}
+        patches = {p.name: p for p in meridian_surfaces.transport_receivers()}
         cls.specs = []
-        for name in ("archive-10", "charts-11", "clock-10"):
+        for name in pages.SURFACES:
             uri = f"meridian/{name}.png"
             w, h = patches[name].size
             cls.specs.append(dict(uri=uri, format="CI8", width=w, height=h,
                                   source_sha256=sha256((pages.CONTENT/uri).read_bytes()).hexdigest()))
         cls.report.write_text(json.dumps(dict(textures=cls.specs)))
         cls.meta = pages.write_pages(cls.root, cls.header, cls.bin)
+        pages.write_focus(cls.root/"meridian_focus_data.h", cls.meta)
         cls.raw = cls.bin.read_bytes()
 
     def test_fixed_stride_and_every_crc_match_the_packaged_bytes(self):
-        self.assertEqual(len(self.raw), 48*3072)
+        self.assertEqual(set(pages.SURFACES), {p.name for p in meridian_surfaces.transport_receivers()})
+        self.assertEqual(len(self.raw), 44*16*3072)
         self.assertEqual(self.meta["sha256"], sha256(self.raw).hexdigest())
-        self.assertEqual([x["offset"] for x in self.meta["surfaces"]], [0, 16*3072, 32*3072])
-        self.assertEqual([x["transposed"] for x in self.meta["surfaces"]], [False, False, True])
+        self.assertEqual([x["offset"] for x in self.meta["surfaces"]], [i*16*3072 for i in range(44)])
+        self.assertEqual([x["transposed"] for x in self.meta["surfaces"]], [s["width"]==32 for s in self.specs])
         expected = [crc32(self.raw[p:p+3072]) for p in range(0, len(self.raw), 3072)]
         self.assertEqual(self.meta["page_crc32"], expected)
         header = self.header.read_text()
@@ -92,3 +94,11 @@ class MeridianPageTests(unittest.TestCase):
                            src/"meridian_pages.c", src/"mission.c", Path(__file__).with_name("meridian_pages.c"),
                            "-lm", "-o", exe], env)
         cook_lighting.run([exe, self.bin], env)
+
+    def test_camera_targets_every_receiver_and_sees_through_open_gate(self):
+        compiler, env, _ = cook_lighting.host_compiler()
+        src = pages.CONTENT.parent / "src"
+        exe = self.root / "focus.exe"
+        cook_lighting.run([compiler,*cook_lighting.FLAGS,"-I"+str(self.root),"-I"+str(src),
+                           Path(__file__).with_name("meridian_focus.c"),"-lm","-o",exe],env)
+        cook_lighting.run([exe],env)

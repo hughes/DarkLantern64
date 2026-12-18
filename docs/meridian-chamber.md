@@ -16,6 +16,8 @@ Run from the repository root with the [project toolchain](bootstrap.md).
 ```powershell
 python tools/build.py --meridian
 python tools/build.py --meridian --start-preset threshold
+python tools/meridian_tour.py --procession
+python tools/meridian_tour.py --procession --resident --stride 12
 python tools/meridian_tour.py --trials
 python tools/profile_meridian.py --lamps
 python tools/meridian_tour.py --nocturne
@@ -35,6 +37,105 @@ stays open after all three pickups. Stand facing the great doors beneath
 the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
+
+## Procession
+
+The [29-second tour](../build/lantern-study/meridian/procession/Procession.mp4)
+starts at the lunar clock. The camera crosses the nave, looks down through
+the armillary at the compass floor, then passes the moonlit pier and follows
+the watchman's patrol. A draught dims the candles beside the goblet. The
+last shots rise to the gallery and the stained glass before the doors open.
+
+Use `python tools/meridian_tour.py --procession` for the full 870 frames.
+Add `--stride 12` for a storyboard, or `--resident` for the same camera
+and lighting with streaming disabled. The tour records actual Tiny3D
+framebuffers from Ares. It advances two simulation ticks per image and
+primes the detail cache at the ten cuts. Priming uses additional cache
+updates before the first image of each shot, with the game clock held.
+The silent 30 fps presentation is an offline capture.
+
+![The same views of the rose and doors with resident textures on the left and streaming on the right](images/meridian-procession.png)
+
+In the comparison above the left column uses the resident textures.
+The right column uses the streamed layers. Each pair has the same camera,
+lamp levels, guard pose and simulation time. Hold L and tap C-up to make
+the comparison in the playable room.
+
+### Coverage and memory
+
+All 44 architectural textures have a higher resolution CI8 layer. This
+includes the floor, landing, walls, gate, both pier carvings, clock and rose.
+The vestibule window and recesses reuse the same glass and wall textures.
+The guard, loot, colored masonry and particle effects keep their existing
+materials.
+
+At each frame, 45 rays through the camera view estimate the screen area
+of each panel. The renderer ranks central and large panels first. Up to
+four complete surfaces can appear together. The rose and the gate each
+use four coordinated panels, so only a complete set replaces the base
+image. When multiple shafts share a carving, the most prominent shaft
+receives the new detail and the others keep their local light palettes.
+
+Each surface has 16 overlapping pages. The 704 pages occupy 2,162,688
+bytes on the cartridge. Each page has 2 KiB of indices, a 512-byte
+palette and 512 bytes of references to the base lighting. Each transfer
+is checked against its CRC. A failed surface falls back to its resident
+texture. A 96-slot cache holds 288 KiB of page data. Gameplay issues
+up to two synchronous reads per frame. The renderer keeps submitted
+pages and relit palettes pinned until the display buffer returns.
+
+Ordinary walls and floors use a grid of quads. For irregular models,
+the cook cuts each original triangle along page boundaries in texture
+space, preserving object-space coordinates, winding and corner lighting.
+This lets the doors hinge without separating their decoration from the
+wood. The moving lantern adds its light at the vertices.
+
+The project caps the startup image at 3 MiB so the program can still
+display its Expansion Pak diagnostic on a console with 4 MiB. The
+standalone game requires 8 MiB. It reserves page storage, palette banks
+and vertex buffers together during renderer initialization, after that
+memory check.
+
+### Procession verification
+
+The [run records](evidence/meridian-procession.json) bind the ROMs, page
+file, geometry, light data and video to the inputs that produced them.
+The playable ROM is 3,719,168 bytes on the cartridge. Its startup image
+uses 3,008,352 bytes of RAM. The cartridge file size and the startup
+footprint measure different things. The same ROM booted into the room
+with 8 MiB in Ares and reported the expected Expansion Pak requirement
+with 4 MiB. With no input the entrance averaged 33.19 presentations per
+second over 22 measured windows after two warmup windows.
+
+The 870-image tour submitted 29 distinct detailed materials over ten
+shots. It completed 614 page reads including 138 reloads, with 518
+evictions and no read or checksum errors. The four window panels stayed
+detailed throughout the 96-frame close-up. During the move through the
+doors, the renderer spent 33 frames on resident textures alone while
+the next set loaded. Thin dark lines can appear briefly at the sides
+of the gate surround during the approach.
+
+A separate diagnostic aimed one camera at each material. The ROM
+submitted the requested detail in all 44 views and read all 704 distinct
+pages without errors. The submission mask records which geometry the
+renderer sent to the RSP. Some high wall targets are dark or partly hidden
+by the vault. The 73-frame resident storyboard matched the full tour's
+camera, simulation time, guard pose and lamp settings at every sample.
+
+Use `python tools/profile_meridian.py --lamps` to repeat the entrance
+test in 8 MiB Ares. The camera moves under normal game timing with
+guest audio and dust enabled. Each phase has 60 warmup frames.
+
+| Entrance route | Presentations/s | 95th percentile | Slowest frame | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| Steady lights | 31.91 | 35.75 ms | 36.78 ms | 29 / 120 |
+| 20 changes | 27.81 | 47.73 ms | 52.57 ms | 82 / 120 |
+
+Rapid changes still exceed the 30 fps budget. The figures apply to
+these two short emulator runs. All 120 focused Python tests and 27
+portable C programs passed. Physical input and original N64 hardware
+remain unverified. The full acceptance suite was not rerun. The
+previously recorded failure and missing local checks appear below.
 
 ## Passage
 
@@ -59,24 +160,11 @@ admits light from a crystal in the vestibule. It also opens the sight line
 to the watchman. Closing them blocks his view and reduces the distance at
 which he hears a noise. R closes the gate and resets the room.
 
-### Streamed CI8 surfaces
+### Earlier Passage verification
 
-The first three panels are the archive bookcase, the gallery chart and
-the lunar clock. Each has 16 overlapping CI8 pages. The original texture
-stays in memory and covers the entire panel until all 16 pages pass their
-checks. A facing panel can start loading within six metres. Detail appears
-within five metres and stays visible out to 5.4 metres when backing away.
-Only one panel can use the extra detail at a time.
-
-The 144 KiB cartridge file contains 48 pages, each with 2 KiB of indices,
-a 512-byte palette and 512 bytes of references to the base lighting.
-A 20-slot cache holds 60 KiB of payloads. The renderer issues up to two
-reads per frame and waits for each transfer. It keeps submitted pages
-pinned until the display buffer returns. A failed checksum disables
-detail for that panel. The renderer derives dimmed colors from the
-corresponding base palette entries and adds moving light at the vertices.
-
-### Passage verification
+The Passage build at `74f5c7c` streamed one of three panels at a time.
+Its 20-slot cache held 60 KiB of the 144 KiB package. The following
+measurements refer to that earlier build.
 
 The [measurements](evidence/meridian-passage.json) identify the builds,
 scene, light data and captures. The 8 MiB Ares runs used guest audio
@@ -94,7 +182,7 @@ enabled. The second phase changes a lamp setting every sixth frame.
 | 20 changes | 34.68 | 34.80 ms | 42.54 ms | 13 / 120 |
 
 An earlier development build missed 28 of 120 frames on the switching
-route. In the current build all five single-lamp changes met budget.
+route. In Passage all five single-lamp changes met budget.
 Three of five whole-room changes and eight of ten alternating changes
 ran long. Two additional frames ran long between changes. This leaves
 frame pacing during rapid changes open.
@@ -131,7 +219,7 @@ line of sight still matter when adjusting the lights.
 | C-down | Cycle all twelve fixtures together, starting at off if levels differ |
 | D-pad up | Compare the CI8 palettes with the original baked textures |
 | D-pad down | Restore full power, CI8 relighting and the desk selection |
-| C-up | Toggle streamed detail on the clock, chart and shelves |
+| C-up | Toggle streamed detail throughout the chamber |
 | B | Compare the sampled lantern with the earlier floor-only light |
 
 ### Nocturne

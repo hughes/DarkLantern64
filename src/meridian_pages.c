@@ -1,4 +1,4 @@
-/* Fixed-size DFS records for the three opt-in Meridian detail receivers.
+/* Fixed-size DFS records for the Meridian detail receivers.
  * The low-resolution receiver stays resident during loading and on failure. */
 #include "meridian_pages.h"
 #include "mission.h"
@@ -16,24 +16,30 @@ typedef struct {
 } PageSurface;
 #include "meridian_page_data.h"
 
-enum { PAGE_COUNT = DL_PAGE_SURFACES * DL_PAGES_PER_SURFACE, DISPLAY_COUNT = 3 };
+enum { PAGE_COUNT = DL_PAGE_SURFACES * DL_PAGES_PER_SURFACE, DISPLAY_COUNT = 3, TEXTURE_COUNT = 64 };
 _Static_assert(sizeof page_surfaces / sizeof page_surfaces[0] == DL_PAGE_SURFACES, "Detail surfaces");
 _Static_assert(sizeof page_crc / sizeof page_crc[0] == PAGE_COUNT, "Detail checksums");
 _Static_assert(sizeof(DlMeridianPage) == 3072, "Detail DFS record layout");
-_Static_assert(DL_PAGE_SLOTS >= DL_PAGES_PER_SURFACE, "Need room for a complete receiver");
+_Static_assert(DL_PAGE_SLOTS >= DL_PAGE_ACTIVE * DL_PAGES_PER_SURFACE, "Active set exceeds cache");
+_Static_assert(DL_PAGE_SURFACES <= 64 && DL_PAGE_SLOTS <= UINT8_MAX, "Page directory capacity");
 
 /* DMA never shares a cache line with our tags or pins. Each nonempty tag
  * has a matching slot number in the directory. Both use zero for absent. */
-static DlMeridianPage records[DL_PAGE_SLOTS] __attribute__((aligned(16)));
+static DlMeridianPage *records;
 typedef struct {
     unsigned tag, pins, last_use;
 } PageSlot;
+typedef struct {
+    float priority;
+    bool active, failed;
+} Receiver;
 static struct {
     PageSlot slots[DL_PAGE_SLOTS];
-    uint8_t directory[PAGE_COUNT];
-    bool seen[PAGE_COUNT], failed[DL_PAGE_SURFACES];
+    Receiver receivers[DL_PAGE_SURFACES];
+    uint8_t directory[PAGE_COUNT], texture_map[TEXTURE_COUNT];
+    bool seen[PAGE_COUNT], initialized, collecting;
     void *display[DISPLAY_COUNT];
-    unsigned pin, clock;
+    unsigned pin, clock, loading;
     uint32_t rom;
 } cache;
 static DlMeridianPageStats stats = {.requested=-1, .ready=-1};
@@ -42,6 +48,19 @@ void dl_pages_reset(void) {
     memset(&cache, 0, sizeof cache);
     stats = (DlMeridianPageStats){.requested=-1, .ready=-1};
 }
+
+void dl_pages_init(DlMeridianPage storage[DL_PAGE_SLOTS]) {
+    records=storage;
+    dl_pages_reset();
+}
+
+#ifdef DL_MERIDIAN_PROCESSION
+void dl_pages_capture_complete(void) {
+    /* Capture synchronously drains the RSP and RDP to read the framebuffer.
+     * A camera cut can now reuse even the pages from that last view. */
+    for(unsigned i=0;i<DL_PAGE_SLOTS;++i)cache.slots[i].pins=0;
+}
+#endif
 
 const DlMeridianPageStats *dl_pages_stats(void) {
     return &stats;
@@ -60,38 +79,80 @@ static bool acquire(void *buffer) {
     return false;
 }
 
-static float nearest(float eye, float low, float high) {
-    return eye < low ? low-eye : eye > high ? high-eye : 0;
+static int lookup(int texture) {
+    return (unsigned)texture < TEXTURE_COUNT ? (int)cache.texture_map[texture]-1 : -1;
 }
 
-/* Distance to the nearest point on the actual wall rectangle. Begin reading
- * at six metres and delay switching back to the coarse mip near the threshold. */
-static int select_surface(DlVec3 eye, DlVec3 forward, bool *draw) {
-    int choice = -1;
-    float best = 6*6;
-    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
-        const PageSurface *s = &page_surfaces[i];
-        float x = nearest(eye.x, s->low.x, s->high.x);
-        float y = nearest(eye.y, s->low.y, s->high.y);
-        float z = nearest(eye.z, s->low.z, s->high.z);
-        float approach = s->low.x == s->high.x ? x*forward.x : z*forward.z;
-        float distance = x*x+y*y+z*z;
-        if (approach > 0 && x*forward.x+y*forward.y+z*forward.z > 0 && distance < best) {
-            choice = i;
-            best = distance;
+void dl_pages_begin(void *display_buffer) {
+    if (!cache.initialized) {
+        for (unsigned i=0; i<DL_PAGE_SURFACES; ++i) {
+            int texture = page_surfaces[i].texture;
+            if ((unsigned)texture < TEXTURE_COUNT) cache.texture_map[texture] = (uint8_t)(i+1);
         }
+        cache.initialized = true;
     }
-    float limit = stats.ready == choice ? 5.4f : 5.0f;
-    *draw = choice >= 0 && best <= limit*limit;
-    return choice;
+    stats.requested = stats.ready = -1;
+    stats.ready_mask = 0;
+    cache.collecting = true;
+    cache.pin = 0;
+    if (!records || !acquire(display_buffer)) ++stats.errors;
+    for (unsigned i=0; i<DL_PAGE_SURFACES; ++i) cache.receivers[i].priority = 0;
 }
 
-static int victim(unsigned surface) {
+void dl_pages_request(int texture, float priority) {
+    int surface = lookup(texture);
+    if (cache.collecting && surface >= 0 && priority > cache.receivers[surface].priority)
+        cache.receivers[surface].priority = priority;
+}
+
+/* Keep the best four, resolving ties in cooked order. Small changes near a
+ * boundary should neither displace an incumbent nor split the two reads
+ * between alternate candidates every frame. A receiver out of view drops
+ * immediately. Failed records never occupy a place in the active set. */
+static unsigned select_surfaces(unsigned active[DL_PAGE_ACTIVE], bool *fallback) {
+    unsigned count = 0;
+    float scores[DL_PAGE_ACTIVE];
+    float highest = 0;
+    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
+        Receiver *r = &cache.receivers[i];
+        float score = r->priority;
+        if (r->active) score *= 1.10f;
+        if (cache.loading == (unsigned)i+1) score *= 1.05f;
+        r->active = false;
+        if (score <= 0) continue;
+        if (score > highest) {
+            highest = score;
+            stats.requested = i;
+        }
+        if (r->failed) {
+            *fallback = true;
+            continue;
+        }
+        unsigned rank = 0;
+        while (rank<count && scores[rank]>=score) ++rank;
+        if (rank == DL_PAGE_ACTIVE) continue;
+        if (count < DL_PAGE_ACTIVE) ++count;
+        for (unsigned j=count-1; j>rank; --j) {
+            scores[j] = scores[j-1];
+            active[j] = active[j-1];
+        }
+        scores[rank] = score;
+        active[rank] = i;
+    }
+    /* Protect every active page before the first eviction, including pages
+     * belonging to lower-ranked receivers we haven't visited yet. */
+    for (unsigned i=0; i<count; ++i) cache.receivers[active[i]].active = true;
+    return count;
+}
+
+static int victim(void) {
     int slot = -1;
     for (int i=0; i<DL_PAGE_SLOTS; ++i) {
         PageSlot *candidate = &cache.slots[i];
         if (!candidate->tag) return i;
-        if (candidate->pins || (candidate->tag-1)/DL_PAGES_PER_SURFACE == surface) continue;
+        Receiver *r = &cache.receivers[(candidate->tag-1)/DL_PAGES_PER_SURFACE];
+        if (candidate->pins || r->active) continue;
+        if (r->failed) return i;
         if (slot < 0 || cache.clock-candidate->last_use > cache.clock-cache.slots[slot].last_use)
             slot = i;
     }
@@ -130,18 +191,8 @@ static bool read_page(unsigned index, DlMeridianPage *page) {
     return true;
 }
 
-void dl_pages_update(DlVec3 eye, DlVec3 forward, void *display_buffer) {
-    bool draw;
-    int surface = select_surface(eye, forward, &draw);
-    stats.requested = surface;
-    stats.ready = -1;
-    if (!acquire(display_buffer)) {
-        ++stats.errors;
-        if (draw) ++stats.fallback_frames;
-        return;
-    }
-    if (surface < 0) return;
-    unsigned remaining = DL_PAGE_READS_PER_FRAME;
+static bool service(unsigned surface, unsigned rank, unsigned *remaining) {
+    Receiver *r = &cache.receivers[surface];
     unsigned available = 0;
     for (unsigned page=0; page<DL_PAGES_PER_SURFACE; ++page) {
         unsigned index = surface*DL_PAGES_PER_SURFACE + page;
@@ -150,13 +201,19 @@ void dl_pages_update(DlVec3 eye, DlVec3 forward, void *display_buffer) {
             ++stats.hits;
         } else {
             ++stats.misses;
-            if (!remaining || cache.failed[surface]) continue;
+            if (!*remaining || r->failed) continue;
 #ifdef N64
             /* Let an existing PI transfer finish without stalling the frame. */
-            if (*PI_STATUS & 3u) continue;
+            if (*PI_STATUS & 3u) {
+                *remaining = 0;
+                continue;
+            }
 #endif
-            slot = victim(surface);
-            if (slot < 0) continue;
+            slot = victim();
+            if (slot < 0) {
+                *remaining = 0;
+                continue;
+            }
             PageSlot *target = &cache.slots[slot];
             if (target->tag) {
                 cache.directory[target->tag-1] = 0;
@@ -164,11 +221,11 @@ void dl_pages_update(DlVec3 eye, DlVec3 forward, void *display_buffer) {
                 --stats.resident;
                 ++stats.evictions;
             }
-            --remaining;
+            --*remaining;
             if (!read_page(index, &records[slot])) {
                 /* Cartridge bytes are immutable. Quarantine this receiver
                  * until reset instead of retrying a bad record every frame. */
-                cache.failed[surface] = true;
+                r->failed = true;
                 ++stats.errors;
                 continue;
             }
@@ -178,21 +235,49 @@ void dl_pages_update(DlVec3 eye, DlVec3 forward, void *display_buffer) {
             target->tag = index+1;
             cache.directory[index] = (uint8_t)(slot+1);
         }
-        cache.slots[slot].last_use = ++cache.clock;
+        cache.slots[slot].last_use = cache.clock-rank;
         ++available;
     }
-    if (draw) {
-        if (available == DL_PAGES_PER_SURFACE) stats.ready = surface;
-        else ++stats.fallback_frames;
+    return available == DL_PAGES_PER_SURFACE;
+}
+
+void dl_pages_update(void) {
+    unsigned active[DL_PAGE_ACTIVE];
+    bool fallback = false;
+    cache.collecting = false;
+    stats.requested = stats.ready = -1;
+    stats.ready_mask = 0;
+    unsigned count = select_surfaces(active, &fallback);
+    cache.loading = 0;
+    if (!cache.pin) {
+        if (stats.requested >= 0) ++stats.fallback_frames;
+        return;
     }
+    /* Exhaust this frame's budget in priority order. Unselected records
+     * stay warm in the LRU without speculative reads or extra binds. */
+    cache.clock += DL_PAGE_ACTIVE;
+    unsigned remaining = DL_PAGE_READS_PER_FRAME;
+    for (unsigned rank=0; rank<count; ++rank) {
+        unsigned surface = active[rank];
+        if (service(surface, rank, &remaining)) {
+            if (stats.ready < 0) stats.ready = (int)surface;
+            stats.ready_mask |= UINT64_C(1) << surface;
+        } else {
+            fallback = true;
+            if (!cache.loading && !cache.receivers[surface].failed) cache.loading = surface+1;
+        }
+    }
+    if (fallback) ++stats.fallback_frames;
 }
 
 int dl_pages_surface(int texture) {
-    return stats.ready >= 0 && page_surfaces[stats.ready].texture == texture ? stats.ready : -1;
+    int surface = lookup(texture);
+    return surface >= 0 && (stats.ready_mask & (UINT64_C(1) << surface)) ? surface : -1;
 }
 
 const DlMeridianPage *dl_pages_get(int surface, int page) {
-    if (surface < 0 || surface != stats.ready || page < 0 || page >= DL_PAGES_PER_SURFACE)
+    if ((unsigned)surface >= DL_PAGE_SURFACES || !(stats.ready_mask & (UINT64_C(1) << surface)) ||
+        (unsigned)page >= DL_PAGES_PER_SURFACE)
         return NULL;
     int slot = (int)cache.directory[surface*DL_PAGES_PER_SURFACE+page]-1;
     if (slot < 0) return NULL;

@@ -357,9 +357,13 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         if(gpu_job.command_batch<batches->batch_count){
             const DlRenderBatch *batch=&batches->batches[gpu_job.command_batch];
             unsigned end=gpu_job.command_index+GPU_COMMAND_INDICES;if(end>batch->index_count)end=batch->index_count;
+            bool load_group=!gpu_job.command_index;
 #ifdef DL_MERIDIAN
             if(!strcmp(g->level->models[index].id,"body-pier-shade")){
                 unsigned lamp=pier_fixture(mesh,batch->index_offset+gpu_job.command_index);
+                /* A detailed pier replaces its resident commands. The next
+                 * pier must reload any batch that straddled that boundary. */
+                if(!load_group&&lamp!=pier_control[model->commands_written-1])load_group=true;
                 assertf(model->commands_written<model->command_count,"Unexpected pier split");
                 pier_control[model->commands_written]=lamp;
                 for(unsigned n=gpu_job.command_index+3;n<end;n+=3)
@@ -375,7 +379,7 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             }
 #endif
             rspq_block_begin();
-            if(!gpu_job.command_index)for(unsigned n=0;n<batch->group_count;++n){
+            if(load_group)for(unsigned n=0;n<batch->group_count;++n){
                 const DlRenderBatchGroup *group=&batches->groups[batch->group_offset+n];
                 t3d_matrix_set(t3d_segment_address(T3D_SEGMENT_2,(void*)(group->bone*sizeof(T3DMat4FP))),false);
                 t3d_vert_load(t3d_segment_address(T3D_SEGMENT_1,(void*)((batch->vertex_offset+group->vertex_start)/2*sizeof(T3DVertPacked))),group->vertex_start,group->vertex_count);
@@ -633,7 +637,10 @@ static void geometry_gpu(const DlGame *g){
     unsigned frame=gpu_frame++%GPU_FRAMES;
 #ifdef DL_MERIDIAN
     lamp_tile_count=0;
-    detail_drawn=0;
+    detail_drawn=detail_used=0;
+    detail_mask=0;
+    detail_group(focus_rose);
+    detail_group(focus_gate);
     const T3DMat4FP *room_matrix=NULL;
 #endif
     DlProfileMark mark=dl_profile_mark();
@@ -761,8 +768,8 @@ static void geometry_gpu(const DlGame *g){
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
 #ifdef DL_MERIDIAN
         int surface=dl_pages_surface(texture);
-        if(surface>=0){
-            detail_panel(g,mesh,model,frame,texture,surface);
+        if(surface>=0&&!detail_hold[texture]&&(dl_meridian_probes_enabled||!probe_panel[texture])){
+            detail_panel(g,i,model,frame,texture,surface);
             bound_texture=-2;
             dl_profile_record(DL_PROFILE_TRIANGLES,mark);
             continue;

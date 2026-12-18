@@ -20,6 +20,9 @@
 #include "meridian_pages.h"
 bool dl_meridian_dust_enabled = true;
 bool dl_meridian_probes_enabled = true,dl_meridian_pages_enabled = true;
+#ifdef DL_MERIDIAN_PROCESSION
+bool dl_meridian_cut;
+#endif
 #endif
 #ifdef DL_RENDER_T3D
 #include "render_batches.h"
@@ -1184,6 +1187,7 @@ void dl_render_init(void){
     t3d_init((T3DInitParams){0});
 #ifdef DL_MERIDIAN
     moon_prepare();
+    detail_prepare();
 #endif
     dl_profile_set_geometry_evidence(true);
     for(int i=0;i<GPU_FRAMES;++i){
@@ -1241,12 +1245,16 @@ void dl_render_request_capture(int id){capture_id=id;}
 static void capture_frame(surface_t *display){
     if(!capture_id)return;
     rspq_wait();
+#ifdef DL_MERIDIAN_PROCESSION
+    dl_pages_capture_complete();
+#endif
 #ifdef DL_MERIDIAN_NOCTURNE
     const DlMeridianPageStats *p=dl_pages_stats();
-    debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu gate=%d panels=%d pages=%u surface=%d reads=%u bytes=%u errors=%u evictions=%u reloads=%u fallback=%u\n",
+    debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu gate=%d panels=%d pages=%u surface=%d reads=%u bytes=%u errors=%u evictions=%u reloads=%u fallback=%u lo=%lu hi=%lu resident=%u\n",
            capture_id,(unsigned long)archive_key,archive_binds,archive_evals,(unsigned long)archive_ticks,
            (int)(cached_door&1u),lamp_tile_count,detail_drawn,p->ready,(unsigned)p->reads,(unsigned)p->bytes,
-           (unsigned)p->errors,(unsigned)p->evictions,(unsigned)p->reloads,(unsigned)p->fallback_frames);
+           (unsigned)p->errors,(unsigned)p->evictions,(unsigned)p->reloads,(unsigned)p->fallback_frames,
+           (unsigned long)(uint32_t)detail_mask,(unsigned long)(detail_mask>>32),(unsigned)p->resident);
 #endif
 #ifdef DL_MERIDIAN_COMPARE
     debugf("DL64 archive frame=%d desk=%u pier=%u transport=%d binds=%u evals=%u ticks=%lu visibility=%.6f\n",
@@ -1311,6 +1319,7 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
     surface_t *display=display_get();
 #ifdef DL_MERIDIAN
     archive_target(display);
+    detail_acquire();
 #ifdef DL_MERIDIAN_COMPARE
     archive_visibility=game->visibility;
 #endif
@@ -1325,8 +1334,26 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
 #endif
     mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
-    Camera page_camera=make_camera(game);
-    dl_pages_update(page_camera.eye,dl_meridian_pages_enabled?page_camera.forward:(DlVec3){0},display->buffer);
+    dl_pages_begin(display->buffer);
+#ifndef DL_MERIDIAN_COMPARE
+    if(dl_meridian_pages_enabled){
+        Camera page_camera=make_camera(game);
+        detail_pier=focus_requests(page_camera.eye,page_camera.forward,page_camera.right,page_camera.up,
+                                   frustum.horizontal,frustum.vertical,game->door_open,detail_pier);
+    }
+#endif
+    dl_pages_update();
+#ifdef DL_MERIDIAN_PROCESSION
+    /* The offline dolly can cut across the entire room in one tick.
+     * Prime the new view before exposing it, without advancing the patrol. */
+    if(dl_meridian_cut&&dl_meridian_pages_enabled){
+        for(unsigned i=1;i<DL_PAGE_ACTIVE*DL_PAGES_PER_SURFACE/DL_PAGE_READS_PER_FRAME;++i){
+            unsigned before=dl_pages_stats()->reads;
+            dl_pages_update();
+            if(dl_pages_stats()->reads==before)break;
+        }
+    }
+#endif
 #endif
     rdpq_attach(display,&depth_buffer);rdpq_clear(rgb(12,15,22));rdpq_clear_z(0xffff);
     background(game);

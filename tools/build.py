@@ -139,7 +139,11 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               clean_build=False, build_tag=None, lantern_lab=False, lantern_sweep=False,
               lantern_per_corner=False, lantern_patches=1, lantern_transitions=False,
               meridian=False, meridian_sweep=False, meridian_motion=False, meridian_tour=0,
-              archive_compare=False, meridian_nocturne=False):
+              archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False):
+    if meridian_lamp_sweep and not meridian_sweep:
+        raise ValueError("Meridian lamp timing requires the dedicated sweep")
+    if meridian_trials and not meridian_nocturne:
+        raise ValueError("Meridian trials require the illuminated tour build")
     if meridian_nocturne and not meridian_tour:
         raise ValueError("Meridian Nocturne needs a tour capture")
     if archive_compare and (archive_compare not in ("motion","stills") or not (meridian and capture)
@@ -265,9 +269,11 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if archive_compare:
         name += "-archive-"+archive_compare
     if meridian_tour:
-        name += ("-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
+        name += ("-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
     if lantern_sweep or meridian_sweep:
         name += "-sweep"
+    if meridian_lamp_sweep:
+        name += "-lamps"
     if lantern_per_corner:
         name += "-per-corner"
     if lantern_patches == 2:
@@ -390,15 +396,22 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
         if __package__:
-            from . import archive_transport, archive_vertices
+            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages
         else:
-            import archive_transport, archive_vertices
+            import archive_transport, archive_vertices, meridian_probes, meridian_pages
         tables, props = work/"archive_data.h", work/"archive_props.h"
         archive_transport.write_header(cooked_dir,tables)
         archive_vertices.write_header(cooked_dir/"generated",props)
-        extra_headers.extend([tables,props])
+        probes = work/"lantern_data.h"
+        meridian_probes.write_header(cooked_dir,probes)
+        detail = work/"meridian_page_data.h"
+        pages = bundle_output/"romfs/meridian.pages"
+        page_report = meridian_pages.write_pages(cooked_dir,detail,pages)
+        extra_headers.extend([tables,props,probes,detail,pages])
         if meridian_sweep:
             common += ["-DDL_MERIDIAN_SWEEP=1"]
+        if meridian_lamp_sweep:
+            common += ["-DDL_MERIDIAN_LAMP_SWEEP=1"]
     if lantern_lab:
         if __package__:
             from .lantern_transport import write_header
@@ -452,6 +465,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             common += ["-DDL_MERIDIAN_TOUR=1"]
             if meridian_nocturne:
                 common += ["-DDL_MERIDIAN_NOCTURNE=1"]
+            if meridian_trials:
+                if __package__:
+                    from .meridian_trials import trial_views
+                else:
+                    from meridian_trials import trial_views
+                views = trial_views(meridian_tour)
+                common += ["-DDL_MERIDIAN_TRIALS=1"]
         rows = []
         for view in views:
             door_open = view.get("door_open", False)
@@ -478,6 +498,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                 settings.append("{"+",".join(map(str,v["levels"]))+"}")
             with capture_header.open("a") as out:
                 out.write("static const uint8_t chamber_settings[][12]={"+",".join(settings)+"};\n")
+                if meridian_trials:
+                    out.write("static const struct { bool detail,probes,escort; DlVec3 position; } trials[]={\n")
+                    for v in views:
+                        pos = ",".join(f"{float(x):.6f}f" for x in (v["escort"] or [0,0,0]))
+                        out.write("{%d,%d,%d,{%s}},\n"%(v["detail"],v["probes"],bool(v["escort"]),pos))
+                    out.write("};\n")
         extra_headers.append(capture_header)
     sources = [ROOT / "src" / f for f in ("game.c", "tick.c", "main.c", "dl_profile.c", "dl_music.c", "launch.c", "animation.c",
                                          "render_lighting.c", "render_batches.c", "render_transform.c", "render_texture_packing.c",
@@ -486,7 +512,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     sources += generated_sources
     if meridian:
         sources.extend([ROOT / "src/meridian_dust.c", ROOT / "src/meridian_lantern.c",
-                        ROOT / "src/meridian_archive.c"])
+                        ROOT / "src/meridian_archive.c", ROOT / "src/meridian_pages.c"])
     if lantern_lab:
         sources.append(ROOT / "src/lantern_lab.c")
     if runtime_trace:
@@ -709,6 +735,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
+              "meridian_trials": meridian_trials,
+              "meridian_lamp_sweep": meridian_lamp_sweep,
+              "meridian_pages": page_report if meridian else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,

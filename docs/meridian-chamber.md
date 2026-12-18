@@ -15,6 +15,9 @@ Run from the repository root with the [project toolchain](bootstrap.md).
 
 ```powershell
 python tools/build.py --meridian
+python tools/build.py --meridian --start-preset threshold
+python tools/meridian_tour.py --trials
+python tools/profile_meridian.py --lamps
 python tools/meridian_tour.py --nocturne
 python tools/meridian_tour.py
 python tools/capture_ares.py --meridian --headless --motion
@@ -28,9 +31,89 @@ Tap L to toggle dust independently of the shafts and halos. Hold L for
 the [chamber lights](#chamber-lights). The alert bar
 shows the watchman's awareness. The east gallery jewel
 is worth 125, the west desk goblet 50 and the gate purse 25. The room
-stays open after all three pickups. The gate is scenery. The default
+stays open after all three pickups. Stand facing the great doors beneath
+the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
+
+## Passage
+
+The silent 22-second [Passage walkthrough](../build/lantern-study/meridian/trials/Passage.mp4)
+comes from `python tools/meridian_tour.py --trials`. The first 105 frames
+repeat the final Nocturne cameras and lamp settings. Watch the clock at
+five seconds and the shelves at nine seconds. Each close-up briefly returns
+to its resident texture. At 11 seconds all fixtures go out. The watchman
+takes a scripted route past the books so you can follow his hand lamp.
+The final camera passes through the north gate. The capture uses the
+game's use action to open and close it. The camera and archive walk are
+staged for the capture. The normal patrol still circles the armillary.
+
+![Resident textures on the left and streamed detail on the right for the clock and archive](images/meridian-passage.png)
+
+### The north gate
+
+For a short walk, load `build/DarkLantern64-meridian-preset-threshold-dust-t3d.z64`.
+Stand within 1.55 m of the handles on either side. The leaves turn 90°
+in one step. They stay open while the doorway is occupied. Opening them
+admits light from a crystal in the vestibule. It also opens the sight line
+to the watchman. Closing them blocks his view and reduces the distance at
+which he hears a noise. R closes the gate and resets the room.
+
+### Streamed CI8 surfaces
+
+The first three panels are the archive bookcase, the gallery chart and
+the lunar clock. Each has 16 overlapping CI8 pages. The original texture
+stays in memory and covers the entire panel until all 16 pages pass their
+checks. A facing panel can start loading within six metres. Detail appears
+within five metres and stays visible out to 5.4 metres when backing away.
+Only one panel can use the extra detail at a time.
+
+The 144 KiB cartridge file contains 48 pages, each with 2 KiB of indices,
+a 512-byte palette and 512 bytes of references to the base lighting.
+A 20-slot cache holds 60 KiB of payloads. The renderer issues up to two
+reads per frame and waits for each transfer. It keeps submitted pages
+pinned until the display buffer returns. A failed checksum disables
+detail for that panel. The renderer derives dimmed colors from the
+corresponding base palette entries and adds moving light at the vertices.
+
+### Passage verification
+
+The [measurements](evidence/meridian-passage.json) identify the builds,
+scene, light data and captures. The 8 MiB Ares runs used guest audio
+with host sound and video disabled. Both playable builds booted. Over
+22 measured windows without input the entrance averaged 37.53 presentations
+per second and the threshold averaged 59.83.
+
+Run `python tools/profile_meridian.py --lamps` for the moving test. Each
+phase starts with 60 warmup frames. The player strafes and turns with dust
+enabled. The second phase changes a lamp setting every sixth frame.
+
+| Entrance route | Presentations/s | 95th percentile | Slowest frame | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| Steady lights | 37.87 | 30.02 ms | 32.87 ms | 0 / 120 |
+| 20 changes | 34.68 | 34.80 ms | 42.54 ms | 13 / 120 |
+
+An earlier development build missed 28 of 120 frames on the switching
+route. In the current build all five single-lamp changes met budget.
+Three of five whole-room changes and eight of ten alternating changes
+ran long. Two additional frames ran long between changes. This leaves
+frame pacing during rapid changes open.
+
+In the offline capture the west nave lamp's 25% to 50% step took
+9.19 ms of palette work against 19.42 ms in Nocturne. The camera and
+lamp levels match. The guard's timing, geometry and culling differ.
+These are palette timings only. The full capture had 64 page reads,
+16 reloads, 44 evictions and no read or checksum errors. The base
+texture covered 28 frames during loads. All three detailed panels
+appeared, each with a complete set of 16 pages.
+
+The host C palette evaluator matched direct calculation for 19,757,056
+entries. The sequence includes the previous 104 settings and every pair
+of fixtures at all 25 combinations, with the others fully lit. All 110
+focused Python tests and 27 portable C programs passed. Physical controls,
+extended play and original hardware remain unverified. The full acceptance
+suite was not rerun. The existing Sponza failure and missing local checks
+are recorded at the end of this page.
 
 ## Chamber lights
 
@@ -48,6 +131,8 @@ line of sight still matter when adjusting the lights.
 | C-down | Cycle all twelve fixtures together, starting at off if levels differ |
 | D-pad up | Compare the CI8 palettes with the original baked textures |
 | D-pad down | Restore full power, CI8 relighting and the desk selection |
+| C-up | Toggle streamed detail on the clock, chart and shelves |
+| B | Compare the sampled lantern with the earlier floor-only light |
 
 ### Nocturne
 
@@ -85,14 +170,16 @@ relative linear contributions without repeating Blender's display transform.
 
 The indices stay fixed. For mixed settings the ROM accumulates changes
 in light energy using integer arithmetic before converting back to RGB555.
-The fully lit and fully extinguished palettes are precomputed. The renderer
+All five uniform settings are precomputed. Single and paired dimmers
+skip entries that cannot change at RGB555 precision. More complex
+combinations use all relevant light terms. The renderer
 keeps a separate copy per framebuffer until the RDP has finished reading it.
 Eight shafts reuse one shaded carving, with its warm contribution controlled
 by the lamp in the corresponding bay. The moonlit carving has its own bake.
 
-Static geometry and loot use 2,260 changing vertex corners. Each depends on
-at most two local lights, so the build can tabulate their power combinations
-using the game's direct lighting calculation. The armillary, lantern glass,
+Static geometry and loot use separate vertex color caches for the open
+and closed gate. The build tabulates local lamp combinations using the
+game's direct lighting calculation. The armillary, lantern glass,
 twelve candle tips and halos follow their assigned fixtures. The watchman's
 lantern moves independently.
 
@@ -101,7 +188,7 @@ in both texture modes. A lamp can stand in for several nearby sconces and
 votives in the Blender scene. The desk proxy sits about 12 cm from the
 Cycles source. Bounced light affects artwork only.
 
-### Verification
+### Earlier Nocturne verification before Passage
 
 The [Nocturne measurements](evidence/meridian-nocturne.json) identify
 the ROMs, light data and movie. With every lamp on, 36 sampled views of
@@ -189,8 +276,8 @@ for readback and is unsuitable for timing.
 
 ## Art and runtime
 
-The room contains 66 model instances, 4,994 vertices, 3,970 triangles,
-59 collision boxes and 13 fixed lights. It uses all 64 material slots. The
+The room contains 73 model instances, 5,188 vertices, 4,092 triangles,
+73 collision boxes and 14 fixed lights. It uses all 64 material slots. The
 45 CI8 textures include wall relief, stained glass, stonework, the
 compass floor and the existing loot atlas. The guard retains his painted
 CI4 atlas. Sprites occupy 122,512 bytes
@@ -202,9 +289,12 @@ The watchman's right-hand socket selects the glove bone in the skinned pose.
 The game updates the lamp once per tick even when the guard is off camera.
 It affects player exposure through the same line-of-sight checks as fixed
 lights. The renderer adds warm bounce to the guard, draws the cage, halo
-and contact shadow and shades the affected CI8 floor tiles on an 8 × 8 grid.
-The pool uses a circular approximation of the armillary foot for shadowing.
-It does not cast general moving shadows or relight the walls or ceiling.
+and contact shadow. Blender samples the room at 15 × 19 lamp positions.
+The game interpolates the four nearest samples on affected wall and floor
+panels. Each of the 24 receivers has an 8 × 8 grid. The light follows
+the hand, with height correction on the north steps. Samples include static
+occlusion and bounce. They cover the ground floor and north landing, with
+no upper gallery samples or shadows from arbitrary moving objects.
 The generated geometry counts exclude these runtime effects.
 
 The renderer draws 16 feathered strips from the eight openings in the
@@ -222,6 +312,7 @@ bounded OBJ meshes and level JSON. The Blender master stays untouched.
 $blender = python -c "from tools.blender_assets import find_blender; print(find_blender())"
 & $blender --background --factory-startup art/meridian-chamber.blend --python-exit-code 1 --python tools/blender/chamber/receivers.py
 & $blender --background --factory-startup art/meridian-chamber.blend --python-exit-code 1 --python tools/blender/chamber/archive_bake.py
+& $blender --background --factory-startup art/meridian-chamber.blend --python-exit-code 1 --python tools/blender/chamber/lantern_bake.py
 python tools/meridian_scene.py
 python tools/run_tests.py --pattern 'test_meridian*.py'
 python tools/run_tests.py --pattern 'test_archive*.py'

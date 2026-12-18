@@ -69,6 +69,14 @@ bool dl_game_model_open(const DlGame *g,const DlModelInstance *model) {
     return object<0?g->door_open:dl_game_object_open(g,object);
 }
 bool dl_game_model_visible(const DlGame *g,const DlModelInstance *model) {
+#ifdef DL_MERIDIAN
+    /* One interactive door owns both leaves. Three additional CI8 sections
+     * share their meshes between the shut and quarter-turn placements. */
+    if(model->role==DL_MODEL_STATIC&&model->id&&strncmp(model->id,"gate-",5)==0) {
+        if(strncmp(model->id+5,"open-",5)==0)return g->door_open;
+        if(strncmp(model->id+5,"closed-",7)==0)return !g->door_open;
+    }
+#endif
     if(model->role!=DL_MODEL_LOOT&&model->role!=DL_MODEL_OBJECTIVE)return true;
     int object=model_object(g,model);
     if(object>=0&&model->role==DL_MODEL_LOOT)return !(g->collected_objects&(UINT64_C(1)<<object));

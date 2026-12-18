@@ -4,8 +4,8 @@
 relief around the compass and the masonry joints better than CI4. A second
 CI8 palette buys a small reduction in reconstruction error at nearly twice
 the palette evaluation cost. The [Meridian Chamber](meridian-chamber.md)
-uses fixed CI8 bakes for its first playable art pass. The next relighting
-test needs a real corner to check occlusion and seams during movement.
+extends this approach to twelve adjustable fixture groups, a moving
+hand lantern and three streamed close-ups.
 
 | Vertex · RGBA16 | CI4 · 16 entries | CI8 · 256 entries |
 | --- | --- | --- |

@@ -16,8 +16,8 @@ LAMPS = 12
 FIRE = "body-prop-fire"
 GLASS = "body-prop-amber"
 
-# Each request is a model and one or two possibly incident lamps. All other
-# lamps stay at the authored intensity. Only the requested corners are used.
+# Each request is a gate state, a model and one or two possibly incident
+# lamps. All other lamps stay at the authored intensity.
 WORKER = r"""
 #include "content_limits.h"
 #include "static_lighting.h"
@@ -38,17 +38,20 @@ int main(int argc,char **argv){
     if(!file)return 2;
     static DlStaticLightingColor colors[DL_MAX_SCENE_TRIANGLES],original[DL_MAX_SCENE_TRIANGLES];
     int previous=-1;
+    unsigned previous_open=0;
     for(int arg=2;arg<argc;++arg){
         int i;
-        unsigned a,b;
-        if(sscanf(argv[arg],"%d,%u,%u",&i,&a,&b)!=3 || i<0 || i>=level.model_count ||
+        unsigned opened,a,b;
+        if(sscanf(argv[arg],"%u,%d,%u,%u",&opened,&i,&a,&b)!=4 || opened>1 || i<0 || i>=level.model_count ||
            a>=DL_CHAMBER_LAMPS || b>DL_CHAMBER_LAMPS)return 3;
         const DlModelInstance *src=dl_demo_level.models+i;
         models[i]=*src;
         int triangles=level.meshes[src->mesh].index_count/3;
-        if(i!=previous && !dl_static_lighting_model(&dl_demo_level,i,false,original,DL_MAX_SCENE_TRIANGLES))
+        if((i!=previous || opened!=previous_open) &&
+           !dl_static_lighting_model(&dl_demo_level,i,opened,original,DL_MAX_SCENE_TRIANGLES))
             return 4;
         previous=i;
+        previous_open=opened;
         bool fire=!strcmp(src->id,"body-prop-fire");
         bool glass=!strcmp(src->id,"body-prop-amber");
         uint8_t levels[DL_CHAMBER_LAMPS];
@@ -63,7 +66,7 @@ int main(int argc,char **argv){
                 models[i].emissive[c]=(src->emissive[c]*u+2)/4;
                 if(fire && a!=0)models[i].color[c]=(src->color[c]*u+2)/4;
             }
-            if(!dl_static_lighting_model(&level,i,false,colors,DL_MAX_SCENE_TRIANGLES))return 6;
+            if(!dl_static_lighting_model(&level,i,opened,colors,DL_MAX_SCENE_TRIANGLES))return 6;
             if(fwrite(colors,sizeof *colors,triangles,file)!=(size_t)triangles)return 7;
         }
         if(memcmp(colors,original,triangles*sizeof *colors))return 8;
@@ -84,7 +87,7 @@ def _bake(header, requests):
         cook_lighting.run([compiler, *cook_lighting.FLAGS, "-I" + str(src), "-I" + str(work),
                            work / "worker.c", src / "game.c", src / "meridian_archive.c",
                            src / "lighting_policy.c", src / "static_lighting.c", "-lm", "-o", exe], env)
-        cook_lighting.run([exe, output, *(f"{i},{a},{b}" for i,a,b in requests)], env)
+        cook_lighting.run([exe, output, *(f"{opened},{i},{a},{b}" for opened,i,a,b in requests)], env)
         return output.read_bytes()
 
 
@@ -101,7 +104,20 @@ def _owner(name, point, distances):
     return lamp
 
 
-def _requests(state):
+def _positions(model, mesh, opened):
+    transform = model["transform"]
+    vertices = mesh["vertices"]
+    if opened and model["kind"] == "door":
+        # Match static_lighting.c's hinge after scaling, before XYZ rotation.
+        sx,sy,sz = transform["scale"]
+        hx = min(p[0] for p in vertices)*sx
+        hz = (min(p[2] for p in vertices) + max(p[2] for p in vertices))*.5*sz
+        vertices = [(hx + z*sz - hz, y*sy, hz - x*sx + hx) for x,y,z in vertices]
+        transform = dict(transform, scale=[1,1,1])
+    return [compile_level.transform_point(p, transform) for p in vertices]
+
+
+def _requests(state, opened=False):
     """Bound the exact local axes using the same sphere radii as game.c."""
     lights = state["kinds"]["light"][:LAMPS]
     if [light["id"] for light in lights] != [f"candle-{i}" for i in range(LAMPS)]:
@@ -115,11 +131,13 @@ def _requests(state):
         material = state["materials"][model["material"]]
         # The baked CI artwork has black albedo and a white modulation
         # constant. Its independently updated TLUT supplies all shading.
-        if model["kind"] not in ("static", "loot") or not any(material["color"][:3]):
+        if model["kind"] not in ("static", "loot", "control", "door") or not any(material["color"][:3]):
             continue
         mesh = state["meshes"][model["model"]]
+        if mesh.get("animation"):
+            continue
         sides = 2 if material.get("double_sided", True) else 1
-        vertices = [compile_level.transform_point(p, model["transform"]) for p in mesh["vertices"]]
+        vertices = _positions(model, mesh, opened)
         axes, owners = [], []
         for point in vertices:
             distances = [math.dist(point, light["transform"]["position"]) for light in lights]
@@ -181,13 +199,17 @@ def write_header(generated_dir, path):
     state["renderer_source_sha256"] = compile_level.diagnostics.source_identity(data)
     header = compile_level.header(state["resolved_document"], state).encode()
     report = json.loads((Path(generated_dir) / "lighting_report.json").read_bytes())
-    if cook_lighting.digest(header) != report["recipe"]["header_sha256"] or state["kinds"]["door"]:
-        raise ValueError("Expected the matching doorless Meridian lighting cook")
-    requests, fire, rims, wicks = _requests(state)
+    if cook_lighting.digest(header) != report["recipe"]["header_sha256"] or len(state["kinds"]["door"]) > 1:
+        raise ValueError("Expected a matching Meridian lighting cook with at most one gate")
+    has_gate = bool(state["kinds"]["door"])
+    requests = {}
+    for opened in range(2 if has_gate else 1):
+        batch, fire, rims, wicks = _requests(state, opened)
+        requests.update({(opened, *key): slots for key, slots in batch.items()})
     raw = _bake(header, requests)
     offset = 0
-    lookup, colors, refs = {}, [], defaultdict(list)
-    for (i,a,b), slots in requests.items():
+    lookup, colors, masks = {}, [], defaultdict(int)
+    for (opened,i,a,b), slots in requests.items():
         model = state["models"][i]
         mesh = state["meshes"][model["model"]]
         stride = len(mesh["indices"])//3 * 24  # DlStaticLightingColor, both sides
@@ -206,8 +228,13 @@ def write_header(generated_dir, path):
             if table not in lookup:
                 lookup[table] = len(colors)
                 colors.extend(table)
-            refs[i, *axes].append((slot, lookup[table]))
+            # Distant corners commonly have identical responses with the gate
+            # open or closed. Share the color table and the slot in this case.
+            masks[i, *axes, slot, lookup[table]] |= (1 << opened) if has_gate else 3
         offset += size
+    refs = defaultdict(list)
+    for (i,a,b,slot,table), mask in masks.items():
+        refs[i,mask,a,b].append((slot,table))
     corners, groups = [], []
     for axes, changes in refs.items():
         groups.append((*axes, len(corners), len(changes)))

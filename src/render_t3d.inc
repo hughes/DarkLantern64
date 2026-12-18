@@ -34,6 +34,8 @@ typedef struct {
     bool color_fog[GPU_FRAMES];
 #ifdef DL_MERIDIAN
     bool color_highlight[GPU_FRAMES];
+    uint8_t lantern_lift[GPU_FRAMES];
+    uint16_t *night_slots;
 #endif
     DlRenderPoseCache transform;
 } GpuModel;
@@ -121,6 +123,9 @@ static bool gpu_key_equal(const GpuKey *a,const GpuKey *b){
 }
 static void gpu_free_resource(GpuResource *entry){
     GpuModel *model=&entry->model;
+#ifdef DL_MERIDIAN
+    free(model->night_slots);
+#endif
     for(unsigned i=0;i<model->commands_written;++i)rspq_block_free(model->commands[i]);
     free(model->commands);
     for(unsigned frame=0;frame<GPU_FRAMES;++frame){
@@ -300,10 +305,24 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         return;
     }
     if(gpu_job.stage==6){
+#ifdef DL_MERIDIAN
+        if(!gpu_job.pack_vertex&&!mesh->animation){
+            model->night_slots=malloc(batches->vertex_count*sizeof(*model->night_slots));
+            assertf(model->night_slots,"Cannot allocate chamber corner map");
+        }
+#endif
         unsigned end=gpu_job.pack_vertex+GPU_PACK_VERTICES;if(end>batches->vertex_count)end=batches->vertex_count;
         for(;gpu_job.pack_vertex<end;++gpu_job.pack_vertex){
             unsigned v=gpu_job.pack_vertex;T3DVertPacked *pair=&model->vertices[0][0][v/2];
             if(!(v&1))memset(pair,0,sizeof *pair);
+#ifdef DL_MERIDIAN
+            if(model->night_slots){
+                DlRenderVertexRef ref=batches->vertices[v];
+                int c=0;
+                while(c<2&&mesh->indices[ref.triangle_index*3+c]!=ref.source_vertex)++c;
+                model->night_slots[v]=6*ref.triangle_index+c;
+            }
+#endif
             DlVec3 p=mesh->vertices[batches->vertices[v].source_vertex];int16_t *position=v&1?pair->posB:pair->posA;
             position[0]=(int16_t)roundf(p.x*shared->packed_units);position[1]=(int16_t)roundf(p.y*shared->packed_units);position[2]=(int16_t)roundf(p.z*shared->packed_units);
             if(gpu_job.uvs){int16_t *uv=v&1?pair->stB:pair->stA;uv[0]=gpu_job.uvs[v*2];uv[1]=gpu_job.uvs[v*2+1];}
@@ -467,6 +486,19 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
     }
     for(int side=0;side<(instance->double_sided?2:1);++side){
         T3DVertPacked *packed=model->vertices[frame][side];
+#ifdef DL_MERIDIAN
+        if(model->night_slots&&index!=ARCHIVE_FIRE&&highlight==0&&!model->lantern_lift[frame]&&
+           !fog&&g->level->environment.enabled&&!inline_lighting(g,index)){
+            /* Model-local corners are immutable. Only the source RGBA words
+             * change, and the frame fence protects this DMA destination. */
+            const uint8_t *base=(const uint8_t*)&night_colors[g->door_open][cache->triangle_start]+12*side;
+            for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
+                memcpy(&packed[pair].rgbaA,base+4*model->night_slots[2*pair],4);
+                memcpy(&packed[pair].rgbaB,base+4*model->night_slots[2*pair+1],4);
+            }
+            data_cache_hit_writeback(packed,batches->vertex_count/2*sizeof(T3DVertPacked));continue;
+        }
+#endif
         if(grouped&&highlight==0&&!fog){
             /* Avoid unpacking/repacking channels for every UV seam. */
             for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
@@ -506,6 +538,14 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
             }else{
                 FaceCache face=faces[cache->triangle_start+ref.triangle_index];color=side?face.back:face.front;
             }
+#ifdef DL_MERIDIAN
+            if(model->lantern_lift[frame]){
+                unsigned lift=model->lantern_lift[frame];
+                color.r+=((255-color.r)*lift)>>8;
+                color.g+=((255-color.g)*lift)>>9;
+                color.b+=((255-color.b)*lift)>>11;
+            }
+#endif
             if(highlight>0){
                 color.r=(uint8_t)(int)(color.r*(1-highlight)+255*highlight);
                 color.g=(uint8_t)(int)(color.g*(1-highlight)+255*highlight);
@@ -563,6 +603,27 @@ static void gpu_lab_relight(const DlGame *g){
 #ifdef DL_MERIDIAN
 #include "meridian_render.inc"
 #include "meridian_archive_render.inc"
+#include "meridian_detail.inc"
+#ifndef DL_DISABLE_MODEL_CULL
+/* Receiver spheres can reach behind the camera or over the top of a
+ * gallery even when the whole textured surface is outside the frustum. */
+typedef struct { DlVec3 normal; float limit; } ChamberPlane;
+static void chamber_planes(ChamberPlane *planes,const Camera *camera){
+    DlVec3 h=mul(camera->forward,frustum.horizontal),v=mul(camera->forward,frustum.vertical);
+    planes[0].normal=add(h,camera->right);planes[1].normal=sub(h,camera->right);
+    planes[2].normal=add(v,camera->up);planes[3].normal=sub(v,camera->up);
+    for(int i=0;i<4;++i)planes[i].limit=dot(camera->eye,planes[i].normal)-.06f;
+}
+static bool chamber_visible(const ChamberPlane *planes,const GpuMesh *mesh){
+    DlVec3 lo=mesh->minimum,hi=mesh->maximum;
+    for(int i=0;i<4;++i){
+        DlVec3 n=planes[i].normal;
+        DlVec3 farthest={n.x<0?lo.x:hi.x,n.y<0?lo.y:hi.y,n.z<0?lo.z:hi.z};
+        if(dot(n,farthest)<planes[i].limit)return false;
+    }
+    return true;
+}
+#endif
 #endif
 static void geometry_gpu(const DlGame *g){
     if(cached_level!=g->level){DlProfileMark mark=dl_profile_mark();build_cache(g);dl_profile_record(DL_PROFILE_CACHE,mark);}
@@ -572,12 +633,17 @@ static void geometry_gpu(const DlGame *g){
     unsigned frame=gpu_frame++%GPU_FRAMES;
 #ifdef DL_MERIDIAN
     lamp_tile_count=0;
+    detail_drawn=0;
     const T3DMat4FP *room_matrix=NULL;
 #endif
     DlProfileMark mark=dl_profile_mark();
     if(gpu_fences[frame])rspq_syncpoint_wait(gpu_fences[frame]);
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     Camera camera=make_camera(g);DlCameraBasis basis={camera.right,camera.up,camera.forward};
+#if defined(DL_MERIDIAN) && !defined(DL_DISABLE_MODEL_CULL)
+    ChamberPlane planes[4];
+    chamber_planes(planes,&camera);
+#endif
     bool lighting_changed=cached_door!=dl_game_lighting_revision(g);
     ++animation_frames;visible_models=transformed_vertices=0;submitted_triangles=texture_uploads=0;
     ++gpu_lighting_frames;
@@ -607,6 +673,13 @@ static void geometry_gpu(const DlGame *g){
         cache->visible=dl_game_model_visible(g,instance);
 #else
         cache->visible=dl_game_model_visible(g,instance)&&dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
+#ifdef DL_MERIDIAN
+        if(cache->visible&&instance->role==DL_MODEL_STATIC&&mesh->uvs&&
+           instance->position.x==0&&instance->position.y==0&&instance->position.z==0&&
+           instance->rotation.x==0&&instance->rotation.y==0&&instance->rotation.z==0&&
+           instance->scale.x==1&&instance->scale.y==1&&instance->scale.z==1)
+            cache->visible=chamber_visible(planes,model->mesh);
+#endif
 #endif
         bool grouped=mesh->animation&&mesh->normals&&instance->role==DL_MODEL_GUARD;
         if(cache->visible){
@@ -651,7 +724,11 @@ static void geometry_gpu(const DlGame *g){
             transform_model_vertices(g,i,pose);
         dl_profile_record(DL_PROFILE_TRANSFORMS,mark);
         mark=dl_profile_mark();
-        if(!grouped&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed)))
+        if(!grouped&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed
+#ifdef DL_MERIDIAN
+            &&(!g->level->environment.enabled||multiple_doors)
+#endif
+        )))
             light_model(g,i,dynamic||!g->level->environment.enabled||multiple_doors);
         if(!cache->visible){dl_profile_record(DL_PROFILE_LIGHTING,mark);continue;}
         if(grouped)gpu_actor_colors(g,i,pose);
@@ -663,12 +740,34 @@ static void geometry_gpu(const DlGame *g){
          * colors once in every previously highlighted frame slot. */
         update_loot=highlight>0||model->color_highlight[frame];
         model->color_highlight[frame]=highlight>0;
+        if(instance->role==DL_MODEL_LOOT){
+            /* A moving reflection uses an unobstructed probe just above
+             * the pickup. This never changes the player's visibility. */
+            DlVec3 sample=cache->bounds_center;
+            sample.y+=cache->bounds_radius*.5f;
+            DlVec3 delta=sub(g->lantern.position,sample);
+            float d2=dot(delta,delta);
+            uint8_t lift=0;
+            if(dl_meridian_probes_enabled&&d2<6.25f&&dl_line_of_sight(g,sample,g->lantern.position))
+                lift=(uint8_t)clampf((1-d2/6.25f)*g->lantern.intensity*50,0,255);
+            update_loot|=lift!=model->lantern_lift[frame];
+            model->lantern_lift[frame]=lift;
+        }
 #endif
         if(dynamic||update_loot||fog||model->color_fog[frame]||model->color_state[frame]!=(int)dl_game_lighting_revision(g))
             gpu_update_colors(g,i,frame,grouped,highlight,fog,&camera);
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
+#ifdef DL_MERIDIAN
+        int surface=dl_pages_surface(texture);
+        if(surface>=0){
+            detail_panel(g,mesh,model,frame,texture,surface);
+            bound_texture=-2;
+            dl_profile_record(DL_PROFILE_TRIANGLES,mark);
+            continue;
+        }
+#endif
 #ifdef DL_LANTERN_LAB
         if(texture!=bound_texture){
             if(texture==0){
@@ -694,7 +793,7 @@ static void geometry_gpu(const DlGame *g){
             bound_texture=texture;
         }
 #ifdef DL_MERIDIAN
-        if(lamp_floor(g,instance,mesh,model,frame)){
+        if(lamp_floor(g,instance,mesh,model,frame,texture)){
             dl_profile_record(DL_PROFILE_TRIANGLES,mark);
             continue;
         }

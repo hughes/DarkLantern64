@@ -1,4 +1,4 @@
-"""Compare Meridian Chamber dust off and on at the same camera pose in one Ares run."""
+"""Compare dust or lamp changes in two matched Meridian Ares phases."""
 import argparse
 import hashlib
 import json
@@ -20,7 +20,7 @@ WARMUP, FRAMES = 60, 120
 RATE, FPS = 46_875_000, 30
 
 
-def analyze(log):
+def analyze(log, lamps=False):
     """Match each phase marker to its own complete, contiguous profile windows."""
     raw = log.read_bytes()
     lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -50,7 +50,8 @@ def analyze(log):
         dust = i // 2
         phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", WARMUP)
         selected = windows[start:stop]
-        if (marker != f"DL64 meridian_phase dust={dust} phase={phase} frames={frames}"
+        label = "switching" if lamps else "dust"
+        if (marker != f"DL64 meridian_phase {label}={dust} phase={phase} frames={frames}"
                 or sum(w["frames"] for w in selected) != frames):
             raise ValueError(f"Unexpected Meridian phase or frame count at {marker}")
         if phase == "measured":
@@ -68,23 +69,30 @@ def analyze(log):
                 frames=FRAMES, windows=report["selected_window_ids"], **report["distributions"],
                 display_wait=profile_report.distribution(waits, RATE, FPS), video=report["video"],
                 workload=workload, audio_calls=report["audio_calls"], slots=report["slots"])
+            if lamps:
+                elapsed = [s for w in selected for s in w["samples"]["elapsed"]]
+                for name,steps in (("solo",range(5)),("all",range(5,10)),("mixed",range(10,20))):
+                    modes["on" if dust else "off"][name] = profile_report.distribution(
+                        [elapsed[6*i] for i in steps],RATE,FPS)
         start = stop
 
     delta = {metric: {key: modes["on"][metric][key] - modes["off"][metric][key]
                       for key in ("average_ms", "p95_ms", "p99_ms", "max_ms", "over_budget_frames")}
              for metric in ("work", "elapsed", "display_wait")}
     return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
-                camera=dict(feet=[3.35, 0, 2.09], yaw_degrees=220, pitch_degrees=13),
+                camera=(dict(route="Entrance strafe and turn",changes=20,dust=True) if lamps else
+                        dict(feet=[3.35, 0, 2.09], yaw_degrees=220, pitch_degrees=13)),
                 ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=WARMUP,
                 modes=modes, on_minus_off=delta,
-                scope="Ares fixed-camera diagnostic with host video and sound disabled. "
+                scope=("Ares moving player, steady lamps then single, grouped and alternating changes. "
+                       if lamps else "Ares fixed-camera diagnostic. ")+"Host video and sound disabled. "
                       "Guest gameplay, audio and the dust clock advance normally. "
                       "Work excludes display and fence waits. VI counts observe scanout. "
                       "Differences compare summary statistics across successive windows. "
                       "No RDP completion timing, sustained gameplay or hardware claim.")
 
 
-def run(sdk, ares, timeout):
+def run(sdk, ares, timeout, lamps=False):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -96,10 +104,11 @@ def run(sdk, ares, timeout):
     for path in ("Video/Driver", "Audio/Driver"):
         prepare_ares.set_value(lines, path, "None")
 
-    rom = build.build_rom(sdk, meridian=True, meridian_sweep=True)
+    rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
+            or manifest["meridian_lamp_sweep"]!=lamps
             or manifest.get("renderer") != "t3d" or manifest.get("capture") is not False
             or manifest.get("debug_overlay") is not False or manifest.get("autoplay") is not False
             or Path(manifest["level"]) != LEVEL or manifest.get("rom_sha256") != object_cache.digest(rom)):
@@ -113,7 +122,7 @@ def run(sdk, ares, timeout):
     if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
         raise ValueError("ROM or emulator changed during sweep")
     object_cache.assert_unchanged(manifest["input_hashes"])
-    report = analyze(ROOT / result["log"])
+    report = analyze(ROOT / result["log"],lamps)
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],
@@ -130,9 +139,12 @@ def main():
     parser.add_argument("--ares", type=Path, default=Path(os.environ.get("ARES_EXE", str(
         Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=120)
-    parser.add_argument("--output", type=Path, default=ROOT / "build/lantern-study/meridian/sweep.json")
+    parser.add_argument("--lamps",action="store_true",help="Measure single, grouped and mixed changes during play")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout)
+    if not args.output:
+        args.output=ROOT/"build/lantern-study/meridian"/("switches.json" if args.lamps else "sweep.json")
+    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout,args.lamps)
     profile_report.write_report(args.output, report)
     print(json.dumps(report, indent=2))
     print(args.output)

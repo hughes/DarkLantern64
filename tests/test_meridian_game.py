@@ -1,4 +1,4 @@
-"""Exercise the authored Meridian watchman, lantern and loot in the portable core."""
+"""Exercise the authored Meridian watchman, gate, lantern and loot in the portable core."""
 import json
 from pathlib import Path
 import subprocess
@@ -26,7 +26,7 @@ class MeridianGameTests(unittest.TestCase):
         cook_lighting.run([compiler, *cook_lighting.FLAGS, "-DDL_MERIDIAN=1",
                            "-I" + tmp.name, "-I" + str(ROOT / "src"),
                            ROOT / "src/game.c", ROOT / "src/animation.c", ROOT / "src/meridian_lantern.c",
-                           ROOT / "src/meridian_archive.c",
+                           ROOT / "src/meridian_archive.c", ROOT / "src/render_transform.c",
                            ROOT / "tests/meridian_game.c", "-lm", "-o", cls.executable], cls.env)
 
     def check_route(self, route):
@@ -50,6 +50,9 @@ class MeridianGameTests(unittest.TestCase):
 
     def test_chamber_selection_group_dimming_and_reset(self):
         self.check_route("chamber-controls")
+
+    def test_north_gate_alignment_passage_light_and_sound_occlusion(self):
+        self.check_route("gate")
 
     def test_walk_from_spawn_up_the_gallery_and_collect_all_three_treasures(self):
         self.check_route("loot")

@@ -67,6 +67,9 @@ class MeridianPaletteTests(unittest.TestCase):
         states = [s for s,_ in groupby(tuple(v["levels"]) for v in meridian_nocturne.nocturne_views())]
         # Simulate tiles skipped by culling, endpoint shortcuts and repeated draws.
         states += [ci8.DARK,states[23],ci8.FULL,states[23],states[23],states[9],states[-3]]
+        states += [(q,)*12 for q in range(5)]
+        states += [tuple(q if i==lamp else 4 for i in range(12)) for lamp in range(12) for q in range(4)]
+        states += [tuple((i*7+j*i*i+3*j)%5 for i in range(12)) for j in range(7)]
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             with mock.patch.object(ci8,"patches",return_value=tiles):

@@ -196,6 +196,12 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
 #ifdef DL_MERIDIAN
     input.jump = false;
 #if !defined(DL_CAPTURE) && !defined(DL_MERIDIAN_SWEEP)
+    if(pad.btn.l){
+        if(pressed.c_up)dl_meridian_pages_enabled=!dl_meridian_pages_enabled;
+        if(pressed.b)dl_meridian_probes_enabled=!dl_meridian_probes_enabled;
+        if(pressed.b||pressed.c_up)dl_archive.chord=true;
+        input.noise=false;
+    }
     unsigned dpad=(pad.btn.d_left?DL_ARCHIVE_LEFT:0)|(pad.btn.d_right?DL_ARCHIVE_RIGHT:0)|
                   (pad.btn.d_up?DL_ARCHIVE_UP:0)|(pad.btn.d_down?DL_ARCHIVE_DOWN:0);
     static bool light_keys;
@@ -1055,7 +1061,27 @@ int main(void) {
             input=(DlInput){0};
             menu=(DlLaunchInput){0};
             next_debug=false;
+#ifdef DL_MERIDIAN_LAMP_SWEEP
+            dl_meridian_dust_enabled=true;
+            unsigned phase=stats.frames%MERIDIAN_PASS;
+            if(phase>=MERIDIAN_WARMUP){
+                unsigned local=phase-MERIDIAN_WARMUP;
+                /* Two gentle strafing passes through the entrance. Advance
+                 * controls at regular frame boundaries without GPU readback. */
+                input.strafe=(local/30)%2?.44f:-.44f;
+                input.turn=.14f*input.strafe;
+                if(stats.frames>=MERIDIAN_PASS){
+                    unsigned n=local/6;
+                    dl_archive.selected=n<10||!(n&1)?5:9;
+                    bool all=n>=5&&n<10;
+                    dl_chamber_controls(&dl_archive,true,local%6==0&&!all?DL_ARCHIVE_LEFT:0,
+                                        &dl_meridian_dust_enabled,false,false,local%6==0&&all);
+                }
+                assertf(!game.caught,"Interrupted Meridian lamp timing route");
+            }
+#else
             dl_meridian_dust_enabled=stats.frames >= MERIDIAN_PASS;
+#endif
             if(stats.frames==MERIDIAN_PASS){
                 /* Repeat the same patrol from spawn for the second warmup. */
                 dl_game_init(&game,game.level);
@@ -1173,6 +1199,21 @@ int main(void) {
         /* Run real 60 Hz world ticks with the player at the safe entrance.
          * Only the render copy below receives the dolly's pose. */
         unsigned target=(unsigned)roundf(dl_capture_views[view].animation_time*DL_TICK_RATE);
+#ifdef DL_MERIDIAN_TRIALS
+        dl_meridian_pages_enabled=trials[view].detail;
+        dl_meridian_probes_enabled=trials[view].probes;
+        if(game.door_open!=dl_capture_views[view].door_open){
+            /* Exercise the normal interaction, including obstruction and events.
+             * The camera can still observe it from the foot of the stairs. */
+            DlVec3 saved=game.player;
+            float yaw=game.yaw;
+            game.player=(DlVec3){0,.54f,-8.1f};
+            game.yaw=3.14159265f;
+            dl_tick_step(&clock,(DlInput){.use=true},gameplay_tick,&game);
+            assertf(game.door_open==dl_capture_views[view].door_open,"Gate refused use at frame %u",view);
+            game.player=saved;game.yaw=yaw;
+        }
+#endif
         while(clock.tick<target)dl_tick_step(&clock,(DlInput){0},gameplay_tick,&game);
         assertf(!game.caught&&game.enemy_count==1&&game.enemies[0].state==DL_PATROL,
                 "Meridian tour interrupted at frame %u",view);
@@ -1288,13 +1329,20 @@ int main(void) {
         shot.player=dl_capture_views[view].position;
         shot.yaw=dl_capture_views[view].yaw;
         shot.pitch=dl_capture_views[view].pitch;
+#ifdef DL_MERIDIAN_TRIALS
+        if(trials[view].escort){
+            shot.enemies[0].position=trials[view].position;
+            shot.enemies[0].yaw=0;
+            dl_meridian_lantern_update(&shot);
+        }
+#endif
         if(stats.frames<DL_CAPTURE_VIEW_COUNT)
             debugf("DL64 tour frame=%u tick=%lu guard=%.3f,%.3f hand=%.3f,%.3f,%.3f lamp=%.3f,%.3f,%.3f\n",
-                view,(unsigned long)clock.tick,game.enemies[0].position.x,game.enemies[0].position.z,
-                game.lantern_grip.x,game.lantern_grip.y,game.lantern_grip.z,
-                game.lantern.position.x,game.lantern.position.y,game.lantern.position.z);
+                view,(unsigned long)clock.tick,shot.enemies[0].position.x,shot.enemies[0].position.z,
+                shot.lantern_grip.x,shot.lantern_grip.y,shot.lantern_grip.z,
+                shot.lantern.position.x,shot.lantern.position.y,shot.lantern.position.z);
         stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
-#elif defined(DL_MERIDIAN_SWEEP)
+#elif defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP)
         /* Keep the camera out of the watchman's perception. */
         static DlGame shot;
         shot=game;
@@ -1318,7 +1366,11 @@ int main(void) {
             unsigned phase=stats.frames % MERIDIAN_PASS;
             if(phase==MERIDIAN_WARMUP || phase==0){
                 dl_profile_report();
+#ifdef DL_MERIDIAN_LAMP_SWEEP
+                debugf("DL64 meridian_phase switching=%d phase=%s frames=%d\n",stats.frames>MERIDIAN_PASS,
+#else
                 debugf("DL64 meridian_phase dust=%d phase=%s frames=%d\n",dl_meridian_dust_enabled,
+#endif
                        phase ? "warmup" : "measured", phase ? MERIDIAN_WARMUP : MERIDIAN_FRAMES);
                 if(phase)dl_profile_reset(); /* Exclude the warmup report from sample one. */
                 if(stats.frames==MERIDIAN_END)debugf("DL64 meridian_sweep_complete\n");

@@ -1,6 +1,7 @@
 /* Walk the actual room and exercise the watchman's patrol and perception. */
 #include "demo_level.h"
 #include "meridian_archive.h"
+#include "render_transform.h"
 #include "tick.h"
 #include <math.h>
 #include <stdio.h>
@@ -77,9 +78,9 @@ static void patrol(void) {
     CHECK(high > low && front-back > .05f);
 }
 
-static int archive_start(void) {
+static int start_index(const char *name) {
     for (int i = 0; i < dl_demo_level.test_start_count; ++i)
-        if (!strcmp(dl_demo_level.test_starts[i].id, "archive")) return i;
+        if (!strcmp(dl_demo_level.test_starts[i].id, name)) return i;
     CHECK(false);
     return -1;
 }
@@ -93,7 +94,7 @@ static void archive_lights(void) {
     CHECK(state.desk == 4 && state.pier == 4 && state.transport);
     size_t bytes = level.light_count * sizeof(DlLight);
     CHECK(!memcmp(level.lights, dl_demo_level.lights, bytes));
-    CHECK(dl_game_start(&game, &level, archive_start()));
+    CHECK(dl_game_start(&game, &level, start_index("archive")));
 
     /* Hold the camera, watchman and all other lights fixed. Both candles
      * reach the aisle. The desk and the pier each occlude a second probe. */
@@ -167,7 +168,7 @@ static void archive_perception(void) {
      * displayed wall must preserve the watchman's actual view of the player. */
     for (int pass = 0; pass < 3; ++pass) {
         CHECK(dl_archive_set(&state, pass == 0 ? 0 : 4, 0, pass != 2));
-        CHECK(dl_game_start(&game, &level, archive_start()) && game.enemy_count == 1);
+        CHECK(dl_game_start(&game, &level, start_index("archive")) && game.enemy_count == 1);
         update((DlInput){.noise=true});
         CHECK(game.enemies[0].heard_sound && game.enemies[0].state == DL_INVESTIGATE);
         signals[pass] = game.enemies[0].sight_signal;
@@ -266,7 +267,7 @@ static void chamber_controls(void) {
 }
 
 static void exposure(void) {
-    int start = archive_start();
+    int start = start_index("archive");
     float crouched_light = 0, crouched_awareness = 0;
     for (int pass = 0; pass < 2; ++pass) {
         CHECK(dl_game_start(&game, &dl_demo_level, start) && game.enemy_count == 1);
@@ -317,6 +318,96 @@ static void walk(float x, float y, float z) {
     CHECK(false);
 }
 
+static void gate_panels(void) {
+    /* Use the renderer's actual hinge and world transforms, then project the
+     * leaves back to the wall to check the four original texture mappings. */
+    unsigned visible = 0;
+    for (int i = 0; i < game.level->model_count; ++i) {
+        const DlModelInstance *model = &game.level->models[i];
+        if (strcmp(model->id,"north-gate") && strncmp(model->id,"gate-",5)) continue;
+        if (!dl_game_model_visible(&game,model)) continue;
+        const DlMesh *mesh = &game.level->meshes[model->mesh];
+        CHECK(mesh->uvs && model->double_sided);
+        int tile = model->texture;
+        CHECK(tile == 0 || tile == 1 || tile == 5 || tile == 6);
+        CHECK(!(visible & (1u<<tile)));
+        visible |= 1u<<tile;
+        float hinge = INFINITY;
+        for (int j = 0; j < mesh->vertex_count; ++j) hinge = fminf(hinge,mesh->vertices[j].x);
+        DlRenderPoseCache pose = {0};
+        CHECK(dl_render_pose_cache_update(&pose,false,&model->position,&model->rotation,&model->scale,
+                                          dl_game_model_open(&game,model),hinge,0));
+        for (int j = 0; j < mesh->vertex_count; ++j) {
+            DlVec3 p = dl_render_matrix_point(&pose.world,mesh->vertices[j]);
+            float sign = tile < 5 ? -1 : 1;
+            if (game.door_open) CHECK(fabsf(p.x-sign*1.17f) < .001f);
+            else CHECK(fabsf(p.z+9) < .001f);
+            float x = game.door_open ? sign*(p.z+10.17f) : p.x;
+            float u = (x/3.12f + (tile < 5)) * (63.f/64);
+            float v = tile%5 ? (p.y-2.22f)/2.30f : p.y/2.22f;
+            CHECK(fabsf(mesh->uvs[j].u-u) < .001f);
+            CHECK(fabsf(mesh->uvs[j].v-31*(1-v)/32) < .001f);
+        }
+    }
+    CHECK(visible == ((1u<<0)|(1u<<1)|(1u<<5)|(1u<<6)));
+}
+
+static void gate_hearing(void) {
+    /* Revisit the same watchman and listener poses across the threshold.
+     * world_sound samples guard contacts ten centimetres above his feet. */
+    DlGame saved = game;
+    game.enemies[0].position = (DlVec3){0,.54f,-7.55f};
+    game.enemies[0].yaw = 3.14159265f;
+    DlVec3 source = game.enemies[0].position;
+    source.y += .1f;
+    CHECK(dl_line_of_sight(&game,dl_player_eye(&game),source) == game.door_open);
+    update((DlInput){.noise = true});
+    CHECK(game.enemies[0].heard_sound == game.door_open);
+    CHECK(game.enemies[0].sees_player == game.door_open);
+    game = saved;
+}
+
+static void gate(void) {
+    CHECK(dl_game_start(&game,&dl_demo_level,start_index("threshold")));
+    CHECK(game.grounded && !game.door_open && game.level->light_count == 14);
+    gate_panels();
+    DlVec3 sill = {0,.54f,-9}, eye = dl_player_eye(&game);
+    DlVec3 lamp = game.level->lights[13].position;
+    DlGameQueryDiagnostic query;
+    CHECK(dl_game_diagnose_position(&game,sill,.18f,1.65f,&query));
+    CHECK(!query.clear && query.door && query.object_index >= 0);
+    CHECK(!dl_line_of_sight(&game,eye,lamp));
+    float closed = dl_visibility(&game,eye);
+    for (int i = 0; i < DL_TICK_RATE; ++i) update((DlInput){.forward = 1});
+    CHECK(game.player.z > -8.76f && game.player.z < -8.70f);
+    update((DlInput){.use = true});
+    CHECK(game.door_open && game.event == DL_EVENT_DOOR && !game.collected_objects);
+    CHECK(dl_game_object_open(&game,query.object_index) && game.object_revision == 1);
+    gate_panels();
+    CHECK(dl_position_clear(&game,sill,.18f,1.65f));
+    CHECK(dl_line_of_sight(&game,eye,lamp) && dl_visibility(&game,eye) > closed + .2f);
+    walk(0,.54f,-9);
+    CHECK(dl_game_door_occupied(&game,query.object_index));
+    update((DlInput){.use = true});
+    CHECK(game.door_open && game.object_revision == 1);
+    walk(0,.54f,-12.10f);
+    CHECK(!dl_position_clear(&game,(DlVec3){0,.54f,-12.65f},.18f,1.65f));
+    walk(0,.54f,-9.95f);
+    gate_hearing();
+    update((DlInput){.use = true});
+    CHECK(!game.door_open && game.event == DL_EVENT_DOOR && game.object_revision == 2);
+    gate_panels();
+    gate_hearing();
+    CHECK(!dl_position_clear(&game,sill,.18f,1.65f));
+    CHECK(!dl_line_of_sight(&game,eye,lamp) && fabsf(dl_visibility(&game,eye)-closed) < .001f);
+    update((DlInput){.use = true});
+    CHECK(game.door_open);
+    walk(0,.54f,-7.55f);
+    update((DlInput){.restart = true});
+    CHECK(!game.door_open && !game.open_objects && !game.object_revision);
+    gate_panels();
+}
+
 static void pickup(unsigned value, bool crouch) {
     const DlModelInstance *model = NULL;
     int object = -1;
@@ -347,7 +438,7 @@ static void pickup(unsigned value, bool crouch) {
 
 static void loot(void) {
     CHECK(dl_game_start(&game, &dl_demo_level, -1));
-    CHECK(game.grounded && game.level->object_count == 3 && game.enemy_count == 1);
+    CHECK(game.grounded && game.level->object_count == 4 && game.enemy_count == 1);
     update((DlInput){.use = true});
     CHECK(!game.collected_objects && game.loot_value == 0);
 
@@ -367,7 +458,7 @@ static void loot(void) {
     walk(1.18f, 0, 0);
     walk(1.18f, .54f, -7.29f);
     pickup(25, true); /* Purse at ankle height by the gate. */
-    CHECK(game.loot_value == 200 && game.collected_objects == 7);
+    CHECK(game.loot_value == 200 && game.collected_objects == 7 && !game.door_open);
     update((DlInput){.restart = true});
     CHECK(!game.loot_value && !game.collected_objects && game.grounded);
     CHECK(game.enemies[0].state == DL_PATROL && game.enemies[0].animation_distance == 0);
@@ -381,6 +472,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1],"archive-perception")) archive_perception();
     else if (!strcmp(argv[1],"chamber-lights")) chamber_lights();
     else if (!strcmp(argv[1],"chamber-controls")) chamber_controls();
+    else if (!strcmp(argv[1],"gate")) gate();
     else if (!strcmp(argv[1],"loot")) loot();
     else return 2;
     return 0;

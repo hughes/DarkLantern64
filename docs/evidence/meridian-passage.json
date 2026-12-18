@@ -1,0 +1,325 @@
+{
+  "scene_sha256": "607df5036170daee6936603f66bb9f65739f6953525fd4e44d10cf7c099349da",
+  "source_sha256": "4fbc79ae3f71827b237e926600b8ddae3d53c8d4150e71875833d24232bef978",
+  "master_sha256": "2845cd67a82d775fa5c2a0c8fb2afbf3ad299946fe77916f10ace7c4ba3effe3",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "blender": "5.3.1",
+  "transport_sha256": "09c0be85bca9d74707ae1253f27ac4293d05a5af0ac5dc159bf96feb9e38861e",
+  "lantern_sha256": "fd9e83fe0cc1861273901619ef68ebc790a9dca675bb6226cb8fa08825e07bb2",
+  "lantern_receivers": 24,
+  "lantern_rgb_maps": 1199,
+  "counts": {
+    "entities": 168,
+    "meshes": 70,
+    "models": 73,
+    "colliders": 73,
+    "floors": 0,
+    "instanced_vertices": 5188,
+    "instanced_triangles": 4092,
+    "lights": 14,
+    "enemies": 1,
+    "test_starts": 7,
+    "patrol_points": 8
+  },
+  "switching": {
+    "rom": "DarkLantern64-meridian-dust-sweep-lamps-t3d.z64",
+    "build_id": "2604692b5f847714cf647c560386d8fc4dd3c631f604679aa802daaee1fdf311",
+    "rom_sha256": "0a93176f9a3065ace712d4fc80ad8dbef987defad68750c46c64a017a82f3359",
+    "rom_bytes": 1654784,
+    "static_image_bytes": 2990616,
+    "log_sha256": "a6ab73b2d8b97cac55a6a4627ac192e8c6f494f2d7998c58e3ccf3977305fdf0",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "started_at_utc": "2026-12-18T17:02:02Z",
+    "pages_sha256": "831701b4d5d3523c2fd562c5d2a268f64a659617e0669add80bd29fe94b47b8a",
+    "prop_data_sha256": "4c617b304b5be8f502f5ad777433f64861c1034662d0573beee44e339f7ba10c",
+    "lantern_data_sha256": "b9f5d0019116d176d0146b86e4176a94f6da8423bf8e8630163abb1625680117",
+    "scope": "Ares moving player, steady lamps then single, grouped and alternating changes. Host video and sound disabled. Guest gameplay, audio and the dust clock advance normally. Work excludes display and fence waits. VI counts observe scanout. Differences compare summary statistics across successive windows. No RDP completion timing, sustained gameplay or hardware claim.",
+    "camera": {
+      "route": "Entrance strafe and turn",
+      "changes": 20,
+      "dust": true
+    },
+    "warmup_frames_per_mode": 60,
+    "comparison_budget_fps": 30,
+    "steady": {
+      "elapsed": {
+        "samples": 120,
+        "average_ms": 26.387159644444445,
+        "min_ms": 21.569301333333332,
+        "max_ms": 32.87357866666667,
+        "p50_ms": 25.979178666666666,
+        "p95_ms": 30.021205333333334,
+        "p99_ms": 32.62628266666667,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 188,
+        "presents": 119,
+        "repeats": 69,
+        "ticks": 147301385,
+        "tracked": true,
+        "max_gap_vis": 2,
+        "max_interval_ms": 18.211605333333335,
+        "seconds": 3.1424295466666665,
+        "native_refresh_hz": 59.82632138862782,
+        "presented_fps": 37.86878853854633
+      },
+      "audio_calls": 80
+    },
+    "switching": {
+      "elapsed": {
+        "samples": 120,
+        "average_ms": 28.94829351111111,
+        "min_ms": 21.443754666666667,
+        "max_ms": 42.53870933333334,
+        "p50_ms": 28.759552,
+        "p95_ms": 34.803776,
+        "p99_ms": 42.37890133333333,
+        "over_budget_frames": 13,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 207,
+        "presents": 120,
+        "repeats": 87,
+        "ticks": 162189292,
+        "tracked": true,
+        "max_gap_vis": 3,
+        "max_interval_ms": 17.219093333333333,
+        "seconds": 3.460038229333333,
+        "native_refresh_hz": 59.82592858226424,
+        "presented_fps": 34.68169772884883
+      },
+      "audio_calls": 88,
+      "solo": {
+        "samples": 5,
+        "average_ms": 30.124369066666667,
+        "min_ms": 27.584362666666667,
+        "max_ms": 32.06338133333333,
+        "p50_ms": 30.168277333333332,
+        "p95_ms": 32.06338133333333,
+        "p99_ms": 32.06338133333333,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "all": {
+        "samples": 5,
+        "average_ms": 34.012078933333335,
+        "min_ms": 31.038954666666665,
+        "max_ms": 37.32776533333333,
+        "p50_ms": 34.14395733333333,
+        "p95_ms": 37.32776533333333,
+        "p99_ms": 37.32776533333333,
+        "over_budget_frames": 3,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "mixed": {
+        "samples": 10,
+        "average_ms": 36.04032213333333,
+        "min_ms": 27.180949333333334,
+        "max_ms": 42.53870933333334,
+        "p50_ms": 34.400042666666664,
+        "p95_ms": 42.53870933333334,
+        "p99_ms": 42.53870933333334,
+        "over_budget_frames": 8,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      }
+    },
+    "earlier_development_build": {
+      "build_id": "e16ab654639913152084bde6c3a4ab9e0fc3c63b8e8167a9c794d52b09ba1ec8",
+      "rom_sha256": "fcdb327c5a21a033b294c37ac477292b781f70493c784b1f8775d020b6472d41",
+      "log_sha256": "c92d727d49629ca806e3168550b96e8f799ff6821f0bcc5371600de0b3f0f721",
+      "started_at_utc": "2026-12-18T16:55:48Z",
+      "elapsed": {
+        "samples": 120,
+        "average_ms": 30.43460942222222,
+        "min_ms": 21.714858666666668,
+        "max_ms": 55.98978133333333,
+        "p50_ms": 29.478122666666668,
+        "p95_ms": 40.180288,
+        "p99_ms": 45.389248,
+        "over_budget_frames": 28,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 218,
+        "presents": 120,
+        "repeats": 98,
+        "ticks": 170806975,
+        "tracked": true,
+        "max_gap_vis": 3,
+        "max_interval_ms": 18.881557333333333,
+        "seconds": 3.6438821333333333,
+        "native_refresh_hz": 59.82630393167492,
+        "presented_fps": 32.931910421105464
+      }
+    }
+  },
+  "capture": {
+    "rom": "DarkLantern64-meridian-capture-dust-trials-1-t3d.z64",
+    "build_id": "fb3d524dd1f05ae44948ca2dad544df60caa566921e65cc8620b30f73b5bafe4",
+    "rom_sha256": "e465a6a10ec43e7ed293e1ab4cae302461e564979c87ffadbf2a7d0cbf7b500a",
+    "rom_bytes": 1671168,
+    "static_image_bytes": 3046104,
+    "log_sha256": "992435d00c0cfb8a896fd3a5c3073696524d366ce813572a96d3a8eb0827b174",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "started_at_utc": "2026-12-18T17:02:37Z",
+    "pages_sha256": "831701b4d5d3523c2fd562c5d2a268f64a659617e0669add80bd29fe94b47b8a",
+    "prop_data_sha256": "4c617b304b5be8f502f5ad777433f64861c1034662d0573beee44e339f7ba10c",
+    "lantern_data_sha256": "b9f5d0019116d176d0146b86e4176a94f6da8423bf8e8630163abb1625680117",
+    "movie_sha256": "e5bbf8116f226613f43b25ff3af6dcc12739fc7b86bc28f6927da76ec5ae2e12",
+    "fps": 30,
+    "measurement": "Fixed simulation ticks, offline RDP readback",
+    "frame_count": 660,
+    "seconds": 22.0,
+    "manifest_sha256": "9e3bb2c45647df103714d61bae9d74e3ff3662ac7a1f11c743b557988d784dec",
+    "still_sha256": "80fabf7d3c8bea09d0915f4a6085da5b734486e43bfaf126fc702adf507fefad",
+    "comparison_frames": [
+      [
+        156,
+        150
+      ],
+      [
+        285,
+        277
+      ]
+    ],
+    "gate_changes": [
+      511,
+      640
+    ],
+    "page_activity": {
+      "reads": 64,
+      "bytes": 196608,
+      "reloads": 16,
+      "evictions": 44,
+      "fallback": 28,
+      "errors": 0
+    },
+    "frames_with_detail": {
+      "archive-10": 192,
+      "charts-11": 53,
+      "clock-10": 86
+    },
+    "peak_palette_ms": 10.719701333333333,
+    "west_nave_25_to_50": {
+      "reference_rom_sha256": "8aa6ed0a7bdb10e415a4c880588fc24065693ef02e110553fc62cc00f9a8a04a",
+      "reference_frame": 940,
+      "reference_ms": 19.422826666666666,
+      "frame": 25,
+      "ms": 9.185557333333334,
+      "scope": "Same camera and lamp levels. Includes visible palette copies. Guard time, meshes and culling differ."
+    }
+  },
+  "host_palette_check": {
+    "rom_sha256": "e465a6a10ec43e7ed293e1ab4cae302461e564979c87ffadbf2a7d0cbf7b500a",
+    "header_sha256": "944616103b1d96fabe42166740f6713603fae91fa0a759f51970786b425fa67b",
+    "baseline": 104,
+    "base_sha256": "b0aecef7482c16ae737390b6fd6d488703b94bc258c1a621c593c20d51db9e35",
+    "states": 1754,
+    "entries": 19757056,
+    "bytes_sha256": "156a32b55b65cec1e51d9c22e692a3badcd75f709325a189783897be002671a7",
+    "active": 10515,
+    "changed": 61907,
+    "calculation": "C evaluator compared with direct sums for 44 tiles, 256 colors, 104 baseline states and all 25 settings for each pair of lamps with ten at full power. Includes repeated states."
+  },
+  "entrance": {
+    "rom": "DarkLantern64-meridian-dust-t3d.z64",
+    "build_id": "fcc8b842d1dd87263c2acb2da7db1b5ead991e7ba46e3603d9e4bddc089f1c01",
+    "rom_sha256": "d71ad48e16fe5e1cece2f525b71e89255e1781064d81867e1bf30e22424cd0de",
+    "rom_bytes": 1654784,
+    "static_image_bytes": 2989984,
+    "log_sha256": "43f50dfd811ee0ef05f41206f9a93f1a917024558addc19526e3f568f5bf3f13",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "started_at_utc": "2026-12-18T17:05:03Z",
+    "pages_sha256": "831701b4d5d3523c2fd562c5d2a268f64a659617e0669add80bd29fe94b47b8a",
+    "prop_data_sha256": "4c617b304b5be8f502f5ad777433f64861c1034662d0573beee44e339f7ba10c",
+    "lantern_data_sha256": "b9f5d0019116d176d0146b86e4176a94f6da8423bf8e8630163abb1625680117",
+    "frames": 834,
+    "complete_windows": 22,
+    "skipped_warmup_windows": 2,
+    "video": {
+      "vis": 1331,
+      "presents": 835,
+      "repeats": 496,
+      "ticks": 1042864448,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.038421333333332,
+      "seconds": 22.247774890666665,
+      "native_refresh_hz": 59.82620763384198,
+      "presented_fps": 37.53184325639223
+    },
+    "audio_calls": 560,
+    "elapsed": {
+      "samples": 834,
+      "average_ms": 26.678903635491608,
+      "min_ms": 22.920277333333335,
+      "max_ms": 32.95264,
+      "p50_ms": 26.358506666666667,
+      "p95_ms": 30.416533333333334,
+      "p99_ms": 32.156885333333335,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "threshold": {
+    "rom": "DarkLantern64-meridian-preset-threshold-dust-t3d.z64",
+    "build_id": "2794b417b0ce020305ac5616abf80a97924b06b230fc7073baf6da0b6098dc4e",
+    "rom_sha256": "d1f719bb290ea07b1ab06db8acd8c0d227bbd4e822049b7dd43703a89593dc7f",
+    "rom_bytes": 1654784,
+    "static_image_bytes": 2989984,
+    "log_sha256": "d707baf489ddd4fc34ad197f9ce42f485dcc4071f11b45a6622b5208e422cad4",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "started_at_utc": "2026-12-18T17:05:49Z",
+    "pages_sha256": "831701b4d5d3523c2fd562c5d2a268f64a659617e0669add80bd29fe94b47b8a",
+    "prop_data_sha256": "4c617b304b5be8f502f5ad777433f64861c1034662d0573beee44e339f7ba10c",
+    "lantern_data_sha256": "b9f5d0019116d176d0146b86e4176a94f6da8423bf8e8630163abb1625680117",
+    "frames": 1330,
+    "complete_windows": 22,
+    "skipped_warmup_windows": 2,
+    "video": {
+      "vis": 1330,
+      "presents": 1330,
+      "repeats": 0,
+      "ticks": 1042081487,
+      "tracked": true,
+      "max_gap_vis": 1,
+      "max_interval_ms": 19.020074666666666,
+      "seconds": 22.231071722666666,
+      "native_refresh_hz": 59.82617557047149,
+      "presented_fps": 59.82617557047149
+    },
+    "audio_calls": 559,
+    "elapsed": {
+      "samples": 1330,
+      "average_ms": 16.715123681203007,
+      "min_ms": 10.746602666666666,
+      "max_ms": 24.673685333333335,
+      "p50_ms": 15.042218666666667,
+      "p95_ms": 22.248341333333332,
+      "p99_ms": 22.925312,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "tests": {
+    "python": {
+      "test_archive*.py": 16,
+      "test_*build.py": 14,
+      "test_capture_ares.py": 10,
+      "test_cook_lighting.py": 6,
+      "test_lantern*.py": 35,
+      "test_meridian*.py": 29
+    },
+    "portable_c": 27,
+    "portable_c_log_sha256": "38d021f6be0d545089950d681ed47d69f4abc4dcff145849e0fc853cc5656fb3"
+  },
+  "limits": [
+    "Short Ares runs with host output disabled. Physical input, hardware, sustained play and the full acceptance suite remain unverified.",
+    "Prior failure in test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors - ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "Earlier skips for Windows symlink privilege and unavailable DL_THIEF_GOLD data.",
+    "One panel at a time on three surfaces, synchronous reads. Sampled moving lantern covers the ground floor and landing. Door state changes in one step."
+  ]
+}

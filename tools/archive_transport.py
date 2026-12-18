@@ -174,6 +174,7 @@ def compact(indices,table):
 
 def write_header(cooked,path):
     tiles,terms,offsets,widths,active_counts = [],[],[0],[],[]
+    uniform,solo_ends,pair_ends,lookup_terms = [],[],[],[]
     sizes = {p.name:p.size for p in transport_receivers()}
     lookup = [0]*64
     for name,texture,indices,table,_ in patches(cooked):
@@ -182,14 +183,42 @@ def write_header(cooked,path):
             dark = colors.copy()
             for i,(r,g,b) in enumerate(palette(active,DARK)):
                 dark[i] = (r<<11)|(g<<6)|(b<<1)|1
-            tiles.append((name,remapped,colors,dark))
+            # Pack the three Q14 channel sums in independent 16-bit lanes.
+            # The low two bits retain the quarter-step rounding bias.
+            radiance = [(4*ENERGY[c>>11]+2)<<32 | (4*ENERGY[(c>>6)&31]+2)<<16 |
+                        (4*ENERGY[(c>>1)&31]+2) for c in colors]
+            tiles.append((name,remapped,colors,dark,radiance))
+            for step in (1,2,3):
+                mid = colors.copy()
+                for j,(r,g,b) in enumerate(palette(active,(step,)*LIGHTS)):
+                    mid[j] = (r<<11)|(g<<6)|(b<<1)|1
+                uniform.append(mid)
             widths.append(sizes[name][0])
             active_counts.append(len(active))
             for i in range(LIGHTS):
+                # If only this fixture changes, entries that still round
+                # identically with it fully off cannot change at half power.
+                half,tail = [],[]
                 for index,row in enumerate(active):
                     rgb = row[3+3*i:6+3*i]
                     if any(rgb):
-                        terms.append((index,*rgb))
+                        full = colors[index]
+                        channels = (full>>11,(full>>6)&31,(full>>1)&31)
+                        def crosses(factor):
+                            return any(CHANNEL[max(0,ENERGY[code]-factor*delta)]!=code
+                                       for code,delta in zip(channels,rgb))
+                        # Two dimmers cannot cross a quantizer boundary if
+                        # neither removes at least half the necessary energy.
+                        bucket = terms if crosses(1) else half if crosses(2) else tail
+                        bucket.append(index<<48 | rgb[0]<<32 | rgb[1]<<16 | rgb[2])
+                solo_ends.append(len(terms))
+                terms.extend(half)
+                pair_ends.append(len(terms))
+                terms.extend(tail)
+                reverse = bytearray(256)
+                for ordinal,term in enumerate(terms[offsets[-1]:]):
+                    reverse[term>>48] = ordinal
+                lookup_terms.extend(reverse)
                 offsets.append(len(terms))
             lookup[texture] = len(tiles)
     shade, = [i for i,t in enumerate(tiles) if t[0]=="pier-shade"]
@@ -202,24 +231,28 @@ def write_header(cooked,path):
             lines.append("    "+",".join(map(str,values[i:i+32]))+",")
         lines.append("};")
     array("uint8_t archive_channel[4097]",CHANNEL)
-    array("uint16_t archive_energy[32]",ENERGY)
     array("uint8_t archive_tile[64]",lookup)
     array("uint8_t archive_width[ARCHIVE_TILES]",widths)
     array("uint16_t archive_active[ARCHIVE_TILES]",active_counts)
     array("uint32_t archive_offset[ARCHIVE_TILES*CHAMBER_GROUPS+1]",offsets)
+    array("uint32_t archive_solo_end[ARCHIVE_TILES*CHAMBER_GROUPS]",solo_ends)
+    array("uint32_t archive_pair_end[ARCHIVE_TILES*CHAMBER_GROUPS]",pair_ends)
+    array("uint8_t archive_ordinal[ARCHIVE_TILES*CHAMBER_GROUPS*256]",lookup_terms)
+    lines.append("static const uint16_t archive_uniform[][256] = {")
+    lines.extend("    {"+",".join(map(str,row))+"}," for row in uniform)
+    lines.append("};")
     for n,decl in enumerate(("uint8_t archive_indices[ARCHIVE_TILES][2048]",
                              "uint16_t archive_full[ARCHIVE_TILES][256]",
-                             "uint16_t archive_dark[ARCHIVE_TILES][256]"),1):
+                             "uint16_t archive_dark[ARCHIVE_TILES][256]",
+                             "uint64_t archive_radiance[ARCHIVE_TILES][256]"),1):
         lines.append("static const "+decl+" __attribute__((aligned(16))) = {")
         for tile in tiles:
             lines.append("    { /* "+tile[0]+" */")
             for start in range(0,len(tile[n]),32):
-                lines.append("        "+",".join(map(str,tile[n][start:start+32]))+",")
+                lines.append("        "+",".join(str(v)+("ULL" if n==4 else "") for v in tile[n][start:start+32])+",")
             lines.append("    },")
         lines.append("};")
-    lines.append("static const uint16_t archive_response[][4] = {")
-    lines.extend("    {"+",".join(map(str,r))+"}," for r in terms)
-    lines.append("};")
+    array("uint64_t archive_response[]",[f"0x{v:x}ULL" for v in terms])
     path.write_text("\n".join(lines)+"\n",encoding="ascii",newline="\n")
 
 

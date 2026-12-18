@@ -5,9 +5,9 @@ from collections import defaultdict
 from pathlib import Path
 
 if __package__:
-    from . import compile_level, meridian_architecture, meridian_props, meridian_surfaces
+    from . import compile_level, meridian_architecture, meridian_gate, meridian_props, meridian_surfaces
 else:
-    import compile_level, meridian_architecture, meridian_props, meridian_surfaces
+    import compile_level, meridian_architecture, meridian_gate, meridian_props, meridian_surfaces
 
 CONTENT = Path(__file__).resolve().parents[1]/"content"
 
@@ -44,6 +44,7 @@ class Scene:
         self.uv = defaultdict(list)
         self.entities = []
         self.assets = []
+        self.leaves = {}
 
     def mat(self, name, color, glow=(0,0,0), double=False):
         if name in self.materials:
@@ -88,6 +89,9 @@ class Scene:
         name = self.mat(patch.name, (0,0,0), (1,1,1))
         w,h = patch.size
         self.materials[name]["texture"] = dict(uri=f"meridian/{name}.png", width=w, height=h, format="CI8")
+        if name in meridian_gate.PANELS:
+            meridian_gate.split(self,patch,transform)
+            return
         u,v = 1-1/w, 1/h
         self.uv[name] = [(0,v), (u,v), (u,1), (0,v), (u,1), (0,1)]
         self.quad(name,*patch.corners)
@@ -117,8 +121,9 @@ class Scene:
                 lines.append("f "+" ".join(f"{i}/{i}/{i}" if name in self.uv else f"{i}//{i}" for i in face))
             uri = f"meridian/{name}.obj"
             self.assets.append(dict(id="mesh-"+name,uri=uri))
-            self.entities.append(dict(id="body-"+name,kind="static",model="mesh-"+name,
-                                      material="mat-"+name,transform=transform()))
+            if name not in self.leaves:
+                self.entities.append(dict(id="body-"+name,kind="static",model="mesh-"+name,
+                                          material="mat-"+name,transform=transform()))
             yield uri, "\n".join(lines)+"\n"
 
     def loot(self):
@@ -155,6 +160,8 @@ class Scene:
                                       color=[1,.39,.105],radius=3.6,intensity=2.35))
         self.entities.append(dict(id="rose-light",kind="light",transform=transform((-3.35,-.2,1.8)),
                                   color=[.32,.6,1],radius=4.4,intensity=1.85))
+        self.entities.append(dict(id="vestibule-light",kind="light",transform=transform(meridian_gate.PENDANT),
+                                  color=[.34,.68,1],radius=5.2,intensity=4))
 
 
 def generate():
@@ -163,8 +170,11 @@ def generate():
         scene.receiver(patch)
     meridian_architecture.build(scene)
     meridian_props.build(scene)
+    meridian_gate.vestibule(scene)
     meshes = dict(scene.export_meshes())
     scene.loot()
+    for pieces in scene.leaves.values():
+        scene.entities.extend(pieces)
     scene.patrol()
     scene.lighting()
     scene.entities.append(dict(id="arrival",kind="spawn",transform=transform((0,-8.78,0),180)))
@@ -183,6 +193,7 @@ def generate():
              dict(id="archive",position=[-4.62,0,1.61],yaw=223,pitch=-9),
              dict(id="return",position=[-1.39,0,-5.58],yaw=16,pitch=7)]
     starts = [{k:v for k,v in view.items() if k != "animation_time"} for view in views[1:2]+views[3:]]
+    starts.append(dict(id="threshold",position=[0,.54,-8.10],yaw=180,pitch=8))
     data = dict(version=2,title="DarkLantern64 - Meridian Chamber",environment=environment,
                 views=views,test_starts=starts,assets=scene.assets,asset_packs=["assets/guard/pack.json"],
                 materials=list(scene.materials.values()),entities=scene.entities)

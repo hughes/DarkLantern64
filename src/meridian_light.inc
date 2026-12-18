@@ -1,6 +1,7 @@
 /* Late, local illumination of the CI8 flagstones. Reuse the resident tile
  * and its mapping. Only the lit quads need a denser interpolation grid. */
-enum { LAMP_GRID = 8, LAMP_TILES = 12, CAGE_SIDES = 6, CAGE_RINGS = 7 };
+#include "meridian_probe.h"
+enum { LAMP_GRID = PROBE_SIDE, LAMP_TILES = PROBE_PANELS, CAGE_SIDES = 6, CAGE_RINGS = 7 };
 typedef struct {
     T3DVertPacked floor[LAMP_TILES][LAMP_GRID*LAMP_GRID/2];
     T3DVertPacked cage[32], shadow[5];
@@ -8,6 +9,7 @@ typedef struct {
 /* Align every DMA source, including the second and third frame slots. */
 _Static_assert(sizeof(LampBuffer)%16==0,"Meridian vertex buffer stride");
 static int lamp_tile_count;
+static bool lamp_grid_ready[GPU_FRAMES][LAMP_TILES];
 static LampBuffer lamp_buffers[GPU_FRAMES] __attribute__((aligned(16)));
 static rspq_block_t *lamp_grid_commands;
 
@@ -23,7 +25,7 @@ static void lamp_grid_prepare(void){
     lamp_grid_commands=rspq_block_end();
 }
 
-static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlMesh *mesh,
+static bool lamp_floor_legacy(const DlGame *g,const DlModelInstance *instance,const DlMesh *mesh,
                        GpuModel *model,unsigned frame){
     const DlLight *light=&g->lantern;
     if(light->intensity<=0 || mesh->vertex_count!=4 || !mesh->uvs ||
@@ -34,6 +36,7 @@ static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlM
     if(dx*dx+dz*dz+p.y*p.y>=radius2)return false;
     LampBuffer *buffer=&lamp_buffers[frame];
     assertf(lamp_tile_count<LAMP_TILES,"Meridian floor grid over capacity");
+    lamp_grid_ready[frame][lamp_tile_count]=false;
     T3DVertPacked *pairs=buffer->floor[lamp_tile_count++];
     float units=model->mesh->packed_units;
     for(int j=0;j<LAMP_GRID;++j)for(int i=0;i<LAMP_GRID;++i){
@@ -57,6 +60,48 @@ static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlM
     }
     data_cache_hit_writeback(pairs,sizeof buffer->floor[0]);
     rdpq_set_prim_color(rgb(169,78,18));
+    rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
+    t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
+    t3d_matrix_set(&model->matrices[frame][0],false);
+    t3d_vert_load(pairs,0,LAMP_GRID*LAMP_GRID);
+    rspq_block_run(lamp_grid_commands);
+    rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+    submitted_triangles+=2*(LAMP_GRID-1)*(LAMP_GRID-1);
+    return true;
+}
+
+static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlMesh *mesh,
+                       GpuModel *model,unsigned frame,int texture){
+    if(!dl_meridian_probes_enabled)
+        return lamp_floor_legacy(g,instance,mesh,model,frame);
+    if(texture<0||!probe_panel[texture]||mesh->vertex_count!=4)return false;
+    unsigned panel=probe_panel[texture]-1;
+    DlProbeMix mix;
+    if(!dl_probe_mix(&mix,panel,&g->lantern,g->door_open))return false;
+    ++lamp_tile_count;
+    T3DVertPacked *pairs=lamp_buffers[frame].floor[panel];
+    if(!lamp_grid_ready[frame][panel]){
+        const DlVec3 origin=mesh->vertices[0];
+        DlVec3 du=sub(mesh->vertices[1],origin),dv=sub(mesh->vertices[3],origin);
+        const float units=model->mesh->packed_units;
+        for(int j=0;j<LAMP_GRID;++j)for(int i=0;i<LAMP_GRID;++i){
+            int n=j*LAMP_GRID+i;
+            float u=i*(1.f/(LAMP_GRID-1)),v=j*(1.f/(LAMP_GRID-1));
+            DlVec3 p=add(origin,add(mul(du,u),mul(dv,v)));
+            T3DVertPacked *pair=&pairs[n/2];
+            int16_t *pos=n&1?pair->posB:pair->posA,*st=n&1?pair->stB:pair->stA;
+            pos[0]=roundf(p.x*units);pos[1]=roundf(p.y*units);pos[2]=roundf(p.z*units);
+            st[0]=roundf((g->level->textures[texture].width-1)*32*u);
+            st[1]=roundf((g->level->textures[texture].height-1)*32*(1-v));
+        }
+        lamp_grid_ready[frame][panel]=true;
+    }
+    for(unsigned i=0;i<LAMP_GRID*LAMP_GRID/2;++i){
+        pairs[i].rgbaA=dl_probe_color(&mix,2*i);
+        pairs[i].rgbaB=dl_probe_color(&mix,2*i+1);
+    }
+    data_cache_hit_writeback(pairs,sizeof lamp_buffers[frame].floor[panel]);
+    rdpq_set_prim_color(rgb(255,255,255));
     rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
     t3d_matrix_set(&model->matrices[frame][0],false);

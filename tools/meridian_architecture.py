@@ -208,7 +208,11 @@ def _landing(scene,m):
         scene.quad(m["dark"],(-w,y,h-.18),(w,y,h-.18),(w,y,h-.046),(-w,y,h-.046))
         scene.quad(m["gold"],(-w,y,h-.046),(w,y,h-.046),(w,y,h),(-w,y,h))
         if i != 2:  # The top landing is a separate Cycles receiver.
-            scene.quad(m["stone"],(-w,y,h),(w,y,h),(w,9,h),(-w,9,h))
+            # Keep the exposed side ledges beside the next narrower step.
+            # Two central samples catch the light through the open gate.
+            edge = ((-w,y,h),(0,y,h),(w,y,h),(w,9,h),(-w,9,h))
+            for j,p in enumerate(edge):
+                scene.tri(m["stone"],(0,y+.10,h),edge[j-1],p)
         for side in (-1,1):
             x = side*w
             _face(scene,m["dark"],(side,0,0),(x,y,h-.18),(x,9,h-.18),(x,9,h),(x,y,h))
@@ -230,8 +234,8 @@ def build(scene):
     scene.collider("arch-floor",(0,-1.25,-.16),(2*WALL,20.5,.32))
     for sign in (-1,1):
         scene.collider(f"arch-wall-{sign}",(sign*(WALL+.14),-1.25,5.9),(.28,20.5,11.8))
-    for name,y in (("south",-11.64),("north",9.14)):
-        scene.collider("arch-"+name,(0,y,5.9),(2*WALL,.28,11.8))
+    scene.collider("arch-south",(0,-11.64,5.9),(2*WALL,.28,11.8))
+    # The north wall, lintel and door share the vestibule's opening dimensions.
     for y in BAYS:
         _vault(scene,m,0,y,HALF,NAVE,NAVE_CUTS)
         for sign in (-1,1):

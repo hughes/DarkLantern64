@@ -17,7 +17,9 @@
 #ifdef DL_MERIDIAN
 #include "meridian_dust.h"
 #include "meridian_archive.h"
+#include "meridian_pages.h"
 bool dl_meridian_dust_enabled = true;
+bool dl_meridian_probes_enabled = true,dl_meridian_pages_enabled = true;
 #endif
 #ifdef DL_RENDER_T3D
 #include "render_batches.h"
@@ -1088,7 +1090,7 @@ static void chamber_hud_prepare(void){
         rdpq_text_print(NULL,1,12,17,"^01M E R I D I A N");
         if(caught)rdpq_text_print(NULL,1,116,17,"CAUGHT");
         rdpq_text_print(NULL,1,12,211,caught?"Caught by the watchman.  R  Restart":
-                        "A  Take    C  Move    Stick  Look    Z  Crouch");
+                        "A  Take / Gate   C  Move   Stick  Look   Z  Crouch");
         rdpq_text_printf(NULL,1,12,228,"^02L  Dust %-3s    L + D-pad  Lights    R  Reset",dust?"on":"off");
         chamber_controls[caught][dust]=rspq_block_end();
     }
@@ -1128,7 +1130,8 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
         rdpq_text_print(NULL,1,12,17,dl_archive.transport?"^01L I G H T S   CI8":"^01L I G H T S   Bake");
         rdpq_text_printf(NULL,1,12,211,"C < >   %s %3u%%     C-down   All",
                          dl_chamber_label(&dl_archive),dl_archive.levels[dl_archive.selected]*25);
-        rdpq_text_print(NULL,1,12,228,"^02Left  Dim   Right  Pier   Up  A/B   Down  Reset");
+        rdpq_text_printf(NULL,1,12,228,"^02Left Dim   C-up Pages %s   B Lamp %s",
+                         dl_meridian_pages_enabled?"on":"off",dl_meridian_probes_enabled?"baked":"simple");
     }else rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
     rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)g->loot_value);
     dl_profile_record(DL_PROFILE_HUD,mark);
@@ -1239,8 +1242,11 @@ static void capture_frame(surface_t *display){
     if(!capture_id)return;
     rspq_wait();
 #ifdef DL_MERIDIAN_NOCTURNE
-    debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu\n",
-           capture_id,(unsigned long)archive_key,archive_binds,archive_evals,(unsigned long)archive_ticks);
+    const DlMeridianPageStats *p=dl_pages_stats();
+    debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu gate=%d panels=%d pages=%u surface=%d reads=%u bytes=%u errors=%u evictions=%u reloads=%u fallback=%u\n",
+           capture_id,(unsigned long)archive_key,archive_binds,archive_evals,(unsigned long)archive_ticks,
+           (int)(cached_door&1u),lamp_tile_count,detail_drawn,p->ready,(unsigned)p->reads,(unsigned)p->bytes,
+           (unsigned)p->errors,(unsigned)p->evictions,(unsigned)p->reloads,(unsigned)p->fallback_frames);
 #endif
 #ifdef DL_MERIDIAN_COMPARE
     debugf("DL64 archive frame=%d desk=%u pier=%u transport=%d binds=%u evals=%u ticks=%lu visibility=%.6f\n",
@@ -1318,6 +1324,10 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
     start-=lab_ticks;
 #endif
     mark=dl_profile_mark();
+#ifdef DL_MERIDIAN
+    Camera page_camera=make_camera(game);
+    dl_pages_update(page_camera.eye,dl_meridian_pages_enabled?page_camera.forward:(DlVec3){0},display->buffer);
+#endif
     rdpq_attach(display,&depth_buffer);rdpq_clear(rgb(12,15,22));rdpq_clear_z(0xffff);
     background(game);
     dl_profile_record(DL_PROFILE_RENDER_SETUP,mark);

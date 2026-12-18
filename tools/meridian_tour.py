@@ -63,18 +63,27 @@ def verify_cues(views,lines):
         for power in view["levels"]:
             key = key*5+power
         if (int(cue["frame"])!=i or int(cue["key"])!=key+1 or
-                not 0<=int(cue["evals"])<=int(cue["binds"]) or int(cue["binds"])==0):
+                int(cue.get("gate",0))!=view.get("door_open",False) or int(cue.get("errors",0)) or
+                not 0<=int(cue["evals"])<=int(cue["binds"]) or
+                (int(cue["binds"])==0 and int(cue.get("pages",0))==0)):
             raise ValueError(f"Unexpected chamber lighting at frame {i}")
         view["palette"] = {k:int(v) for k,v in cue.items()}
 
 
 def run(args):
     views = meridian_nocturne.nocturne_views(args.stride) if args.nocturne else tour_views(args.stride)
+    if args.trials:
+        if __package__:
+            from .meridian_trials import trial_views
+        else:
+            from meridian_trials import trial_views
+        views = trial_views(args.stride)
+        args.nocturne = True
     rom = build.build_rom(args.sdk.resolve(),meridian=True,capture=True,meridian_tour=args.stride,
-                          meridian_nocturne=args.nocturne)
+                          meridian_nocturne=args.nocturne,meridian_trials=args.trials)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
-            or manifest["meridian_nocturne"]!=args.nocturne
+            or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["rom_sha256"] != object_cache.digest(rom) or manifest["renderer"] != "t3d"):
         raise ValueError("Meridian tour build mismatch")
     object_cache.assert_unchanged(manifest["input_hashes"])
@@ -98,6 +107,8 @@ def run(args):
     output = ROOT/"build/lantern-study/meridian"/("tour" if args.stride==1 else f"boards-{args.stride}")
     if args.nocturne:
         output = output.with_name("nocturne" if args.stride==1 else f"nocturne-boards-{args.stride}")
+    if args.trials:
+        output = output.with_name("trials" if args.stride==1 else f"trials-boards-{args.stride}")
     frames = meridian_movie.decode(log,len(views),output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
@@ -109,7 +120,7 @@ def run(args):
             raise ValueError("Unexpected tour simulation tick")
         view.update(pose=pose,sha256=object_cache.digest(path))
     if args.stride==1:
-        movie = output/("Nocturne.mp4" if args.nocturne else "Meridian.mp4")
+        movie = output/("Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
         # Only enlarge the actual 320x165 game viewport. No frame interpolation.
         filters = ("scale=1280:660:flags=neighbor,pad=1280:720:0:30:black,"
                    f"fade=in:0:12,fade=out:{len(frames)-20}:19")
@@ -131,6 +142,8 @@ if __name__ == "__main__":
     cli.add_argument("--ares",type=Path,default=Path(os.environ.get("ARES_EXE",str(
         Path(os.environ.get("LOCALAPPDATA",""))/"ares/ares.exe"))))
     cli.add_argument("--timeout",type=float,default=1200)
-    cli.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
+    modes = cli.add_mutually_exclusive_group()
+    modes.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
+    modes.add_argument("--trials",action="store_true",help="Record lamp, texture streaming and gate trials")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
     run(cli.parse_args())

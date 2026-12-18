@@ -1,4 +1,4 @@
-"""Compare five watchman lighting treatments at identical Ares camera poses."""
+"""Compare six watchman lighting treatments at identical Ares camera poses."""
 import argparse
 import json
 import math
@@ -22,6 +22,7 @@ MODES = {
     "limbs": "Glass + projected limbs",
     "i4": "Glass + I4 frames",
     "ci8": "Glass + CI8 palette",
+    "soft": "Glass + soft projected limbs",
 }
 
 
@@ -59,7 +60,7 @@ def moon_views(stride=1):
 
 
 def verify_poses(views,poses,cues,shadows,moon):
-    """Require one real patrol pose and five ordered, otherwise unchanged exposures."""
+    """Require one real patrol pose and six ordered, otherwise unchanged exposures."""
     copies = [dict(view) for view in views for _ in MODES]
     meridian_tour.verify_cues(copies,cues)
     meridian_tour.verify_shadows(copies,shadows,"midnight",False)
@@ -87,11 +88,12 @@ def verify_poses(views,poses,cues,shadows,moon):
                       "evictions","reloads","resident","fallback"):
             if copy["palette"][field]!=current["palette"][field]:
                 raise ValueError(f"Detail changed at exposure {idx+1}")
-        if mode==4:
-            raw = current["exposures"]["i4"]
-            if (data["sector"],data["phase"])!=(raw["sector"],raw["phase"]):
-                raise ValueError(f"Atlas timing changed at pose {i}")
-        current["exposures"][tuple(MODES)[mode]] = data
+        label = tuple(MODES)[mode]
+        if label in ("ci8","soft"):
+            reference = current["exposures"]["i4" if label=="ci8" else "limbs"]
+            if (data["sector"],data["phase"])!=(reference["sector"],reference["phase"]):
+                raise ValueError(f"Shadow timing changed at pose {i}")
+        current["exposures"][label] = data
 
 
 def export(log,views,output):
@@ -175,13 +177,17 @@ h1 {font:normal clamp(32px,4vw,50px)/1.2 Georgia,serif; margin:10px 0 6px}
 p {color:#b6c5d9; margin:8px 0}
 section {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:24px 0 16px}
 figure {margin:0; min-width:0}
+figure div {overflow:hidden}
 img {display:block; width:100%; height:auto; aspect-ratio:320/165; background:#060a12; image-rendering:pixelated}
+section.zoom img {transform:scale(2); transform-origin:50% 100%}
+section.zoom.across img {transform-origin:50% 75%}
 select,button {background:#152334; border:1px solid #435775; color:#e0e9f5;
                min-height:40px; padding:6px 14px; font:inherit; cursor:pointer}
 select {width:100%; color:#ffe0aa; height:44px; border-radius:3px 3px 0 0}
 button {border-radius:3px}
 button:hover,select:hover {background:#213852}
-#play {background:#ebc890; color:#141c28; width:84px}
+#play,#zoom[aria-pressed=true] {background:#ebc890; color:#141c28}
+#play {width:84px}
 nav,footer,#chapters {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 input {flex:1; min-width:80px; accent-color:#efcb92; cursor:pointer}
 footer {justify-content:space-between; font-variant-numeric:tabular-nums; margin-bottom:20px}
@@ -197,20 +203,23 @@ output {color:#e3c799}
 <main>
 <small>Meridian &nbsp; / &nbsp; Midnight &nbsp; / &nbsp; Ares capture</small>
 <h1>A moonlit patrol</h1>
-<p>The same walk through the rose window’s light, filmed five ways. Select a treatment above each view.</p>
+<p>The same walk through the rose window’s light, filmed six ways. Select a treatment above each view.</p>
 <section>
-<figure><select aria-label="Left treatment"></select><img alt="Left watchman comparison"></figure>
-<figure><select aria-label="Right treatment"></select><img alt="Right watchman comparison"></figure>
+<figure><select aria-label="Left treatment"></select><div><img alt="Left watchman comparison"></div></figure>
+<figure><select aria-label="Right treatment"></select><div><img alt="Right watchman comparison"></div></figure>
 </section>
 <nav aria-label="Playback controls">
 <button id="play">Play</button>
 <button id="back" aria-label="Previous pose">←</button>
 <input type="range" min="0" step="1" aria-label="Patrol pose">
 <button id="next" aria-label="Next pose">→</button>
+<button id="zoom" aria-pressed="false">Floor ×2</button>
 </nav>
 <footer><div id="chapters"></div><output></output></footer>
-<p>Compare projected limbs with two precomputed shadows. I4 selects a new silhouette each step.
-CI8 keeps the silhouette texture and animates its opacity palette.</p>
+<p>Pause on the floor shot and compare the edges near the boots and the helmet’s shadow.
+The soft version adds a blue-violet tint and widens the penumbra as each limb rises above the floor.</p>
+<p>For a precomputed shadow, I4 selects a new silhouette each step.
+CI8 keeps one texture per heading and animates its opacity palette.</p>
 <p>Each panel shows the game’s 320 × 165 viewport. The simulation pauses for every comparison.
 Playback speed is independent of gameplay performance.</p>
 </main>
@@ -218,6 +227,7 @@ Playback speed is independent of gameplay performance.</p>
 const data = {{data}};
 const slider = document.querySelector("input"), play = document.querySelector("#play");
 const menus = [...document.querySelectorAll("select")], imgs = document.querySelectorAll("img");
+const panels = document.querySelector("section"), zoom = document.querySelector("#zoom");
 const count = data.shots.length;
 slider.max = count-1;
 const frames = {};
@@ -229,8 +239,9 @@ for (const [id,label] of Object.entries(data.modes)) {
         return image;
     });
 }
-menus[0].value = "off";
-menus[1].value = "ci8";
+menus[0].value = "limbs";
+menus[1].value = "soft";
+zoom.onclick = () => zoom.setAttribute("aria-pressed",panels.classList.toggle("zoom"));
 const chapters = [...new Set(data.shots)].map(name => {
     const button = document.createElement("button");
     button.textContent = name;
@@ -241,6 +252,7 @@ const chapters = [...new Set(data.shots)].map(name => {
 let timer;
 function show(index) {
     slider.value = index;
+    panels.classList.toggle("across",data.shots[index] === "Across the floor");
     menus.forEach((menu,i) => { imgs[i].src = frames[menu.value][index].src; });
     for (const chapter of chapters) {
         chapter.setAttribute("aria-current",chapter.textContent === data.shots[index]);

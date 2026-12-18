@@ -54,19 +54,22 @@ class MoonTourTests(unittest.TestCase):
         self.assertLess(abs(164*right/depth),138,view["id"])
         self.assertLess(abs(164*up/depth),79,view["id"])
 
-    def test_check_five_exposures_per_pose(self):
+    def test_check_six_exposures_per_pose(self):
         views = tour.moon_views()[:1]
         poses = ["DL64 tour frame=0 tick=4 guard=-2.100,2.373"]
         cues = [f"DL64 cue frame={i} key=1 binds=3 evals=0 ticks=0 gate=0 panels=0 pages=16 "
                 "reads=16 bytes=49152 errors=0 evictions=0 reloads=0 fallback=0 lo=1 hi=0 resident=16"
-                for i in range(1,6)]
-        shadows = [f"DL64 shadows frame={i} palette=1 strength=4" for i in range(1,6)]
+                for i in range(1,7)]
+        shadows = [f"DL64 shadows frame={i} palette=1 strength=4" for i in range(1,7)]
         moon = [f"DL64 moon frame={i+1} mode={i} sector=0 phase=270 triangles={n}"
-                for i,n in enumerate((0,0,16,64,64))]
+                for i,n in enumerate((0,0,16,64,64,24))]
         tour.verify_poses(views,poses,cues,shadows,moon)
-        self.assertEqual(list(views[0]["exposures"]),list(tour.MODES))
-        with self.assertRaisesRegex(ValueError,"timing"):
-            tour.verify_poses(views,poses,cues,shadows,moon[:-1]+[moon[-1].replace("270","271")])
+        self.assertEqual(list(views[0]["exposures"]),["off","glass","limbs","i4","ci8","soft"])
+        for i in (4,5):
+            changed = moon.copy()
+            changed[i] = changed[i].replace("270","271")
+            with self.assertRaisesRegex(ValueError,"timing"):
+                tour.verify_poses(views,poses,cues,shadows,changed)
         with self.assertRaisesRegex(ValueError,"Detail"):
             tour.verify_poses(views,poses,cues[:-1]+[cues[-1].replace("lo=1","lo=2")],shadows,moon)
         with self.assertRaisesRegex(ValueError,"tick"):

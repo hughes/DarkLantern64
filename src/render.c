@@ -1173,7 +1173,7 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
     }else{
         rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
 #ifdef DL_MERIDIAN_MOONLAB
-        static const char *const names[MOON_MODES]={"Off","Glass","Limbs","I4","CI8"};
+        static const char *const names[MOON_MODES]={"Off","Glass","Limbs","I4","CI8","Soft"};
         rdpq_text_printf(NULL,1,171,228,"^02Z+R  Moon  %s",names[meridian_moon_mode]);
 #endif
     }

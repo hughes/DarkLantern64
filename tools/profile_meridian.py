@@ -20,7 +20,7 @@ WARMUP, FRAMES = 60, 120
 RATE, FPS = 46_875_000, 30
 
 
-MOON_MODES=("off","glass","limbs","i4","ci8")
+MOON_MODES=("off","glass","limbs","i4","ci8","soft")
 
 
 def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
@@ -159,7 +159,7 @@ def main():
         Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=120)
     modes=parser.add_mutually_exclusive_group()
-    modes.add_argument("--moonlab",action="store_true",help="Measure five window light and walk shadow modes")
+    modes.add_argument("--moonlab",action="store_true",help="Measure six window light and walk shadow modes")
     modes.add_argument("--lamps",action="store_true",help="Measure single, grouped and mixed changes during play")
     modes.add_argument("--bloom",action="store_true",help="Measure bloom with dust enabled in both phases")
     modes.add_argument("--brass",action="store_true",help="Measure polished brass during an orbit with bloom enabled")

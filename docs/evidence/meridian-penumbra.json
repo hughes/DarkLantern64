@@ -1,0 +1,414 @@
+{
+  "source_baseline": "729aac3676f851eb741614f4bc1613ab0655035a",
+  "changes": {
+    "src/meridian_shadow.inc": "5bc7e8e9e27db854d4e3238353345be4566d2fe285452c2e8ddb8e33b17705f5",
+    "src/meridian_penumbra.h": "f65c28f6d7f2e188332cd2ec0d6d41214ce27f87f66ea82f2359120e03df176c",
+    "src/render.c": "bfc88a68aec07894fcdcb4b290ee8c8464cf465c25434165248068739bc3c5f1",
+    "src/render.h": "c63875f26ed88e59048b78530a8e154d84a021eb64d768c24ebef25171e2a806",
+    "tools/profile_meridian.py": "30cab0b28787508e48cb58d828b7ae1f783be71237bf1d19974ec1c7e17986c0",
+    "tools/meridian_moon_tour.py": "76abb1bd3742ca496966b863958f8fbaf1b73d3079b2fefce68bf8d191350802",
+    "tests/test_meridian_moon_tour.py": "838fcc239c27be2d1b80cbf1cf96c262afb83837f5bc71a54fbc2aef70dc0a06",
+    "tests/test_meridian_penumbra.py": "9365fa4c123d880eb7fa460775f6d6f38143a60034ed8d1e32d18cb3358659b1"
+  },
+  "scene_sha256": "607df5036170daee6936603f66bb9f65739f6953525fd4e44d10cf7c099349da",
+  "source_sha256": "4fbc79ae3f71827b237e926600b8ddae3d53c8d4150e71875833d24232bef978",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "tests": {
+    "test_meridian*.py": 78,
+    "test_*build.py": 14,
+    "test_capture_ares.py": 10,
+    "portable_c": 27
+  },
+  "tour": {
+    "rom_bytes": 5390336,
+    "static_image_bytes": 3144680,
+    "rom_sha256": "f0e99a80f609fe5001f1acc92718c67201f53d57225b744e649d7de7a901eabd",
+    "build_id": "9dbd93ac01014414aca3f677ad60f5241313d8af0fc7120bd91853b53ed76a21",
+    "rom": "DarkLantern64-meridian-capture-dust-moonlab-procession-1-midnight-t3d.z64",
+    "started_at_utc": "2026-12-18T20:40:06Z",
+    "log_sha256": "d0870f21d48cef8b934af2ee96b318143d2049d70045abb9ae6c0cd32dff4e1e",
+    "poses": 72,
+    "frames": 432,
+    "mode_order": [
+      "off",
+      "glass",
+      "limbs",
+      "i4",
+      "ci8",
+      "soft"
+    ],
+    "fps": 15,
+    "frame_sequence_sha256": "7726273c6821d2eb0e81ec3822746f05f44d0aa79ff9ca2764f9263ae824098d",
+    "heading_sectors": [
+      0
+    ],
+    "pixel_differences": {
+      "off__glass": {
+        "min": 815,
+        "max": 7372,
+        "mean": 3449.5138888888887,
+        "nonidentical_poses": 72
+      },
+      "glass__limbs": {
+        "min": 209,
+        "max": 2057,
+        "mean": 1042.611111111111,
+        "nonidentical_poses": 72
+      },
+      "glass__i4": {
+        "min": 233,
+        "max": 2219,
+        "mean": 1199.111111111111,
+        "nonidentical_poses": 72
+      },
+      "glass__ci8": {
+        "min": 243,
+        "max": 2299,
+        "mean": 1231.0555555555557,
+        "nonidentical_poses": 72
+      },
+      "limbs__soft": {
+        "min": 168,
+        "max": 2352,
+        "mean": 1125.263888888889,
+        "nonidentical_poses": 72
+      },
+      "glass__soft": {
+        "min": 252,
+        "max": 2533,
+        "mean": 1262.013888888889,
+        "nonidentical_poses": 72
+      },
+      "ci8__soft": {
+        "min": 144,
+        "max": 2440,
+        "mean": 1230.6805555555557,
+        "nonidentical_poses": 72
+      }
+    },
+    "atlas_triangles": [
+      90
+    ],
+    "baseline": {
+      "identical_frames": 360,
+      "sha256": "9823533f8f1f3107540be55b8a6415fe342d6a5e42b9f98cbbabfbb3eada0de3"
+    },
+    "soft_triangles": [
+      18,
+      20,
+      22,
+      24
+    ]
+  },
+  "sweep": {
+    "rom_bytes": 5373952,
+    "static_image_bytes": 3130664,
+    "rom_sha256": "59ce76742cd2491bc2236ca198642fd5fd02bad1786468aae8916cc7d8835fd5",
+    "build_id": "0ea5c98c3186687c9d522d3236d2daa07e8b56929f66dc305a4794136d4f14e8",
+    "rom": "DarkLantern64-meridian-dust-moonlab-sweep-t3d.z64",
+    "started_at_utc": "2026-12-18T20:42:44Z",
+    "log_sha256": "4b18156323b6335226838e6465f454430a6aad4e9c9d80ee91acd38d5b785e7a",
+    "scope": "Ares, fixed two simulation ticks per frame, west patrol, all room lamps off. Normal guest audio, no capture readback or host output. No hardware timing claim.",
+    "camera": {
+      "route": "West aisle, elevated tracking",
+      "dust": true,
+      "brass": true,
+      "bloom": true
+    },
+    "warmup_frames_per_mode": 15,
+    "peak_sampled_heap_bytes": 4292672,
+    "modes": {
+      "off": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 23.208494577777778,
+          "min_ms": 18.255808,
+          "max_ms": 28.135957333333334,
+          "p50_ms": 24.013013333333333,
+          "p95_ms": 27.153941333333332,
+          "p99_ms": 27.918741333333333,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 166,
+          "presents": 119,
+          "repeats": 47,
+          "ticks": 130063695,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.052992,
+          "seconds": 2.77469216,
+          "native_refresh_hz": 59.826456568068444,
+          "presented_fps": 42.8876405518081
+        },
+        "frames": 120,
+        "audio_calls": 70,
+        "triangles": {
+          "triangles_min": 4186,
+          "triangles_max": 4540
+        }
+      },
+      "glass": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 25.706697955555555,
+          "min_ms": 21.297173333333333,
+          "max_ms": 30.535530666666666,
+          "p50_ms": 26.005248,
+          "p95_ms": 29.358869333333335,
+          "p99_ms": 30.512533333333334,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 184,
+          "presents": 120,
+          "repeats": 64,
+          "ticks": 144167950,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.351552,
+          "seconds": 3.0755829333333335,
+          "native_refresh_hz": 59.82605703972346,
+          "presented_fps": 39.01699372155878
+        },
+        "frames": 120,
+        "audio_calls": 77,
+        "triangles": {
+          "triangles_min": 4186,
+          "triangles_max": 4540
+        }
+      },
+      "limbs": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.174430755555555,
+          "min_ms": 21.521578666666667,
+          "max_ms": 31.081237333333334,
+          "p50_ms": 26.622570666666668,
+          "p95_ms": 29.8624,
+          "p99_ms": 30.811456,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 187,
+          "presents": 120,
+          "repeats": 67,
+          "ticks": 146519204,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.32192,
+          "seconds": 3.125743018666667,
+          "native_refresh_hz": 59.82577546626584,
+          "presented_fps": 38.39087195696204
+        },
+        "frames": 120,
+        "audio_calls": 79,
+        "triangles": {
+          "triangles_min": 4210,
+          "triangles_max": 4564
+        }
+      },
+      "i4": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.674839466666665,
+          "min_ms": 21.715669333333334,
+          "max_ms": 32.95016533333333,
+          "p50_ms": 27.015296,
+          "p95_ms": 30.950997333333333,
+          "p99_ms": 32.92469333333333,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 191,
+          "presents": 120,
+          "repeats": 71,
+          "ticks": 149652374,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.316906666666668,
+          "seconds": 3.1925839786666668,
+          "native_refresh_hz": 59.82614749566218,
+          "presented_fps": 37.58710837423802
+        },
+        "frames": 120,
+        "audio_calls": 81,
+        "triangles": {
+          "triangles_min": 4276,
+          "triangles_max": 4630
+        }
+      },
+      "ci8": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.941101866666667,
+          "min_ms": 22.330005333333332,
+          "max_ms": 32.368384,
+          "p50_ms": 27.107562666666666,
+          "p95_ms": 31.321642666666666,
+          "p99_ms": 32.183658666666666,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 192,
+          "presents": 119,
+          "repeats": 73,
+          "ticks": 150435869,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 18.78784,
+          "seconds": 3.209298538666667,
+          "native_refresh_hz": 59.826157550231585,
+          "presented_fps": 37.07975389832062
+        },
+        "frames": 120,
+        "audio_calls": 81,
+        "triangles": {
+          "triangles_min": 4276,
+          "triangles_max": 4630
+        }
+      },
+      "soft": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.28550897777778,
+          "min_ms": 21.870656,
+          "max_ms": 31.502442666666667,
+          "p50_ms": 26.687850666666666,
+          "p95_ms": 29.957610666666667,
+          "p99_ms": 31.115669333333333,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 188,
+          "presents": 119,
+          "repeats": 69,
+          "ticks": 147327175,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 18.732437333333333,
+          "seconds": 3.142979733333333,
+          "native_refresh_hz": 59.81584863756466,
+          "presented_fps": 37.862159509947844
+        },
+        "frames": 120,
+        "audio_calls": 80,
+        "triangles": {
+          "triangles_min": 4210,
+          "triangles_max": 4564
+        }
+      }
+    }
+  },
+  "playable": {
+    "rom_bytes": 5390336,
+    "static_image_bytes": 3128136,
+    "rom_sha256": "58a4cc44e1dea8662d29d8faad0a7a69703a978396e65e1601439c5b1948b79b",
+    "build_id": "4a2e8a8903dadf22523db1c01de3495c0afa9c2dbf08548903b77c5334dad5c8",
+    "rom": "DarkLantern64-meridian-dust-moonlab-t3d.z64",
+    "started_at_utc": "2026-12-18T20:43:05Z",
+    "log_sha256": "5d57cedd17d03d15d01ba663491f9ed531f249c498bdbe6ced8324777598b8cf",
+    "video": {
+      "vis": 1340,
+      "presents": 749,
+      "repeats": 591,
+      "ticks": 1049916599,
+      "tracked": true,
+      "max_gap_vis": 3,
+      "max_interval_ms": 18.259178666666667,
+      "seconds": 22.398220778666666,
+      "native_refresh_hz": 59.82618053645993,
+      "presented_fps": 33.440156135677974
+    },
+    "frames": 750,
+    "complete_windows": 22,
+    "audio_calls": 564,
+    "elapsed": {
+      "samples": 750,
+      "average_ms": 29.869469610666666,
+      "min_ms": 24.86144,
+      "max_ms": 36.129536,
+      "p50_ms": 30.236437333333335,
+      "p95_ms": 31.89092266666667,
+      "p99_ms": 34.317696,
+      "over_budget_frames": 17,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "four_mib": {
+    "rom_bytes": 5390336,
+    "static_image_bytes": 3128136,
+    "rom_sha256": "58a4cc44e1dea8662d29d8faad0a7a69703a978396e65e1601439c5b1948b79b",
+    "build_id": "4a2e8a8903dadf22523db1c01de3495c0afa9c2dbf08548903b77c5334dad5c8",
+    "rom": "DarkLantern64-meridian-dust-moonlab-t3d.z64",
+    "started_at_utc": "2026-12-18T20:43:32Z",
+    "log_sha256": "5df31bb7081bf5f4e5ee33f4508e28381d558e9cd628b7b5e50618a9257f9ed4"
+  },
+  "glass": {
+    "bytes": 18492,
+    "sha256": "aae7636c19fed178d95fbedf10d77b8ee93ad98e593ef0324597716cadfe25bf",
+    "inputs": {
+      "content/meridian/rose-02.png": "6301844242ed0cf38ea102496c6834bb33ee8120757ad9e9b60b0096ae10864b",
+      "content/meridian/rose-03.png": "55cd3919643f88341127940ddec6347f6e02d3ae9f587414a82bc0cefc8af7e3",
+      "content/meridian/rose-12.png": "531624dc6f50e6f4a00c4504f436fcc0eb7f66dede4a28715301cfa878e4e609",
+      "content/meridian/rose-13.png": "c3853f354ab1dbe2e5fdbf59d0f4176cfe7029ba452266c902eee3a65de0f610",
+      "content/assets/guard/guard.character.json": "b9d5a6b99f558485a86c74e51d7770f27ca1c78db9e160743a44d186bcf3c78c"
+    },
+    "vertices": 738,
+    "positions": 316
+  },
+  "atlas": {
+    "bytes": 98304,
+    "sha256": "ca893dfec91beeb017f77421af23f0e1af47591f9ee84014e2983d79fce3d5eb",
+    "crc32": 1537976214,
+    "sectors": 8,
+    "phases": 8,
+    "i4_bytes": 65536,
+    "ci8_bytes": 32768,
+    "held_out_midpoints": 64,
+    "i4_nearest": {
+      "mean_iou": 0.8656183697271421,
+      "worst_iou": 0.7775484024432721
+    },
+    "ci8_interpolation": {
+      "mean_iou": 0.9057463585058447,
+      "worst_iou": 0.8337829442851186
+    },
+    "inputs": {
+      "header_sha256": "0bfc190199e885559c2aad021493e847aebd7f0a0f72e2be741f3689750b6182",
+      "compiler_sha256": "b72bc0885782d829474e411596d69d6e863d4f57b2db806afdba51178f92cfec",
+      "sources": {
+        "animation.c": "e137908d0bc0f97bfbacb76d2faf8b7196c9903d638b50d4b2915c8f31daba77",
+        "animation.h": "5c97ded4186432f00a96582cd64f7f1f61bf70d3d41eee38ea125157da528392",
+        "game.h": "ff6a472ffe81b32543bcb88197ef7112c85a0f9caffa4c397f1a381419cadb2f",
+        "enemy_types.def": "c7dc61a6e285278279d633a0b4e41be904bc26897e78fb1f5c61b79ccffae1e4",
+        "render_transform.c": "4ca873fe658170836426e186bcc047098e3925411e1ac14b602e311e53aca9e8",
+        "render_transform.h": "0b9258c728c688184387265d74e7abfe9a6067dcb41c90d815fe3dbd9fabc655",
+        "render_camera.h": "fe1fa0001829200ad6d6bedc53b4b61904986dc34b68910c5d1b02c7f1154108"
+      },
+      "tool_sha256": "2d4bcf2827c42b12dab08f9ad2f692e43472377e719aa0aabeffa1923e0014af",
+      "cluster_sha256": "4d15dd7637711caafdfc309a7e97aa219e870d108bfb8f3d895b752bed8ee291"
+    }
+  },
+  "soft": {
+    "mask_bytes": 1024,
+    "format": "IA8",
+    "cell_width": 16,
+    "cell_height": 16,
+    "quads": 12,
+    "transfers_per_draw": 1
+  },
+  "limits": [
+    "Initial focused run encountered a temporary linker permission error reopening check.exe in test_meridian_uniform. The full focused rerun used a new temporary directory.",
+    "Short emulated tests. No original hardware, long patrol, manual controller or full acceptance result.",
+    "Existing test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors failure: ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "Earlier skips for Windows symlink privilege and unavailable DL_THIEF_GOLD data.",
+    "The lab's input snapshots include unrelated local editor tool metadata. ROMs are identified by their own SHA-256 hashes."
+  ]
+}

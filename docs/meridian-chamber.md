@@ -50,7 +50,8 @@ polished brass in both phases.
 
 Build the [moonlight experiment](meridian-moonlight.md) with
 `python tools/build.py --meridian --moonlab`. In this ROM, hold Z and
-tap R to cycle five treatments. The normal chamber keeps its existing
+tap R to cycle six treatments. The first press switches from CI8 to soft
+projected limbs. The normal chamber keeps its existing
 controls and lighting. The offline shadow study command above generates
 `build/meridian-shadow/review.html` with the original one-heading experiment.
 

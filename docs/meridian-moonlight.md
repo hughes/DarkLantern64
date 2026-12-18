@@ -1,7 +1,7 @@
 # Moonlight on the watchman
 
 The **Moonlight Lab** ROM projects stained glass onto the moving guard
-and compares three ways of casting his shadow on the nave floor. The
+and compares four ways of casting his shadow on the nave floor. The
 ordinary Meridian ROM keeps its original appearance. Neither version
 changes gameplay visibility, hearing or pathfinding.
 
@@ -16,17 +16,27 @@ python tools/profile_meridian.py --moonlab
 ```
 
 Load `build/DarkLantern64-meridian-dust-moonlab-t3d.z64` with 8 MiB.
-The experiment starts in CI8. Hold Z and tap R to cycle through Off,
-Glass, Limbs, I4 and CI8. The lower right of the HUD shows the selection.
+The experiment starts in CI8. Hold Z and tap R once for Soft. Subsequent
+presses cycle through Off, Glass, Limbs, I4, CI8 and Soft. The lower
+right of the HUD shows the selection.
 R alone still restarts the scene. Use L + C-down to extinguish the room
 lamps and look west of the armillary. The carried lamp stays on.
 
 Open `build/lantern-study/meridian/moon/review.html` after the tour to
 compare any two treatments on the same frame. The cameras follow the
 first 4.8 seconds of the patrol from the front, overhead and beside
-the lantern. The game advances four ticks between poses. Each set of five
+the lantern. The game advances four ticks between poses. Each set of six
 exposures reuses the camera, guard, lamp and texture residency. For a quick
 six-pose preview use `--stride 12` and open `moon-boards-12/review.html`.
+
+The viewer starts with Limbs on the left and Soft on the right. Select
+**Across the floor**, pause at pose 48 and press **Floor ×2**. Look at
+the boot contact, then trace the arm and shoulder to the right. Change
+the left selector to CI8 to compare against the baked walk.
+
+| Projected limbs | Soft projected limbs |
+| --- | --- |
+| ![Original limb shadows at pose 48](images/meridian-limbs.png) | ![Blue-violet penumbra at pose 48](images/meridian-penumbra.png) |
 
 | Before | Stained glass and CI8 |
 | --- | --- |
@@ -48,12 +58,26 @@ highlight after texture modulation in the RDP's second cycle. The distant
 fog path keeps that alpha for fog and applies just the vertex tint.
 
 The [floor pass](../src/meridian_shadow.inc) tests depth without writing
-it. All three methods project away from the moon, independently of the
-camera. The limb version projects twelve joint segments and shades them
-with a 1 KiB capsule mask. The other two use the same 10 × 6 vertex grid,
+it. All four methods project away from the moon, independently of the
+camera. Both limb modes project twelve joint segments and shade them
+with a 1 KiB capsule mask. I4 and CI8 use the same 10 × 6 vertex grid,
 with opacity sampled from the window pattern. Their 90 triangles follow
 the guard and scale with the distance to the light. The floor's existing
 contact shadow remains active in all modes.
+
+The [soft mask](../src/meridian_penumbra.h) is a single 32 × 32 IA8
+texture generated at startup. Four 16 × 16 cells give the boots, legs,
+coat and arms, and head increasingly soft profiles. The intensity channel
+controls the blue-violet tint and alpha controls how much the mask covers
+the stone. The core stays dark and the tint peaks in the fading edge.
+The cell stays fixed per bone, so lifting a foot cannot switch profiles.
+
+Each end of a projected segment retains its posed height above the
+floor. Each metre of height adds 7.7 cm to the outer radius and lowers
+opacity by 17% of the original value. These are artistic controls.
+Soft uses one mask upload and at most 24 triangles per draw. The lab
+keeps the original mask and the two baked atlases for comparison, so
+the additional mask takes 1 KiB of RAM.
 
 The [atlas](../tools/meridian_shadow_atlas.py) holds eight relative
 headings and eight phases per heading. I4 selects the nearest 1 KiB frame.
@@ -65,23 +89,31 @@ the CI8 route 2 KiB plus 512 bytes of palette data.
 
 | West tracking view | Presents/s | Mean ms | p95 ms | Worst ms | Over 33⅓ ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Original | 43.15 | 23.15 | 27.32 | 28.67 | 0/120 |
-| Glass | 39.02 | 25.67 | 29.61 | 31.68 | 0/120 |
-| Glass and limbs | 38.07 | 26.26 | 29.84 | 31.20 | 0/120 |
-| Glass and I4 | 37.27 | 26.69 | 31.15 | 35.61 | 1/120 |
-| Glass and CI8 | 37.08 | 26.90 | 31.30 | 34.61 | 1/120 |
+| Original | 42.89 | 23.21 | 27.15 | 28.14 | 0/120 |
+| Glass | 39.02 | 25.71 | 29.36 | 30.54 | 0/120 |
+| Glass and limbs | 38.39 | 26.17 | 29.86 | 31.08 | 0/120 |
+| Glass and soft limbs | 37.86 | 26.29 | 29.96 | 31.50 | 0/120 |
+| Glass and I4 | 37.59 | 26.67 | 30.95 | 32.95 | 0/120 |
+| Glass and CI8 | 37.08 | 26.94 | 31.32 | 32.37 | 0/120 |
 
-The [Ares timing run](evidence/meridian-moonlab.json) starts the same
+The [six-mode Ares run](evidence/meridian-penumbra.json) starts the same
 patrol for every mode with a 15-frame warmup and two simulation ticks
 per rendered frame. Guest audio, streaming, brass, bloom and dust are on.
 Host audio, video and framebuffer dumps are off. This short west view
 does less geometry work than the entrance lamp test. The figures cannot
 establish sustained performance on original hardware.
 
-The separate 5,373,952-byte playable ROM has a 3,123,504-byte startup
-image. At the entrance without input, CI8 averaged 32.45 presentations/s
-with 25 of 724 frames over budget. The 8 MiB boot and the expected 4 MiB
+Soft averaged 0.11 ms more than Limbs on this run, using the unrounded
+timings. The tour's 360 original frames matched the [five-mode
+baseline](evidence/meridian-moonlab.json) byte for byte. All 72 Soft
+frames differed from Limbs, with the same triangle counts at every pose.
+
+The separate 5,390,336-byte playable ROM has a 3,128,136-byte startup
+image. At the entrance without input, CI8 averaged 33.44 presentations/s
+with 17 of 750 frames over budget. The 8 MiB boot and the expected 4 MiB
 Expansion Pak warning both passed. Physical controls remain untested.
+The diagnostic tour's 3,144,680-byte startup image leaves 1,048 bytes
+under the 3 MiB build limit. Check this before adding more capture data.
 
 **Tradeoffs.** Across 64 unseen midpoint poses at the eight baked headings,
 mean silhouette overlap was 86.56% for I4 and 90.57% for CI8. Both dropped

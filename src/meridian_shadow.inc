@@ -1,6 +1,7 @@
 /* Floor-only occlusion of the rose. Geometry and IA16 TLUTs have different
  * lifetimes: RSP fences release vertices, display reacquisition frees TLUTs. */
 #include "meridian_shadow.h"
+#include "meridian_penumbra.h"
 static void *chamber_preload(const char *path,int bytes,uint32_t checksum);
 static unsigned archive_slot;
 static const uint8_t *moon_atlas;
@@ -9,6 +10,7 @@ static float moon_stride;
 static uint16_t moon_alpha[GPU_FRAMES][256] __attribute__((aligned(16)));
 static T3DVertPacked moon_floor[GPU_FRAMES][30] __attribute__((aligned(16)));
 static uint8_t moon_capsule[32*32] __attribute__((aligned(16)));
+static uint8_t moon_soft_mask[32*32] __attribute__((aligned(16)));
 
 static void moon_shadow_prepare(void){
     moon_atlas=chamber_preload("/meridian.shadow",DL_ATLAS_BYTES,DL_ATLAS_CRC32);
@@ -16,33 +18,36 @@ static void moon_shadow_prepare(void){
     for(int j=0;j<32;++j)for(int i=0;i<32;++i){
         float x=i-15.5f,y=fmaxf(0,fabsf(j-15.5f)-8)*2;
         moon_capsule[32*j+i]=(uint8_t)clampf((15.5f-sqrtf(x*x+y*y))*35,0,255);
+        moon_soft_mask[32*j+i]=moon_soft_texel(i,j);
     }
     data_cache_hit_writeback(moon_capsule,sizeof moon_capsule);
+    data_cache_hit_writeback(moon_soft_mask,sizeof moon_soft_mask);
 }
 
 /* Bind-space endpoints of the watchman in tools/blender/guard_character.py.
  * Use the same world skin transforms as the textured actor. */
-typedef struct { uint8_t bone; DlVec3 a,b; float radius; } MoonLimb;
+typedef struct { uint8_t bone,band; DlVec3 a,b; float radius; } MoonLimb;
 static const MoonLimb moon_limbs[]={
-    {3,{0,.78f,0},{0,1.45f,0},.244f},
-    {13,{0,1.51f,0},{0,1.79f,0},.16f},
-    {5,{.25f,1.4f,0},{.36f,1.12f,0},.11f},
-    {9,{-.25f,1.4f,0},{-.36f,1.12f,0},.11f},
-    {6,{.36f,1.12f,0},{.39f,.85f,.02f},.087f},
-    {10,{-.36f,1.12f,0},{-.39f,.85f,.02f},.087f},
-    {14,{.105f,.88f,0},{.115f,.50f,.018f},.114f},
-    {17,{-.105f,.88f,0},{-.115f,.50f,.018f},.114f},
-    {15,{.115f,.50f,.018f},{.115f,.11f,0},.085f},
-    {18,{-.115f,.50f,.018f},{-.115f,.11f,0},.085f},
-    {16,{.115f,.075f,-.04f},{.115f,.065f,.19f},.086f},
-    {19,{-.115f,.075f,-.04f},{-.115f,.065f,.19f},.086f}
+    {3, MOON_COAT,{0,.78f,0},{0,1.45f,0},.244f},
+    {13,MOON_HEAD,{0,1.51f,0},{0,1.79f,0},.16f},
+    {5, MOON_COAT,{.25f,1.4f,0},{.36f,1.12f,0},.11f},
+    {9, MOON_COAT,{-.25f,1.4f,0},{-.36f,1.12f,0},.11f},
+    {6, MOON_COAT,{.36f,1.12f,0},{.39f,.85f,.02f},.087f},
+    {10,MOON_COAT,{-.36f,1.12f,0},{-.39f,.85f,.02f},.087f},
+    {14,MOON_LEG,{.105f,.88f,0},{.115f,.50f,.018f},.114f},
+    {17,MOON_LEG,{-.105f,.88f,0},{-.115f,.50f,.018f},.114f},
+    {15,MOON_LEG,{.115f,.50f,.018f},{.115f,.11f,0},.085f},
+    {18,MOON_LEG,{-.115f,.50f,.018f},{-.115f,.11f,0},.085f},
+    {16,MOON_BOOT,{.115f,.075f,-.04f},{.115f,.065f,.19f},.086f},
+    {19,MOON_BOOT,{-.115f,.075f,-.04f},{-.115f,.065f,.19f},.086f}
 };
 enum { MOON_LIMBS_COUNT=sizeof moon_limbs/sizeof *moon_limbs };
 static DlVec3 moon_poses[MOON_LIMBS_COUNT][2];
 static bool moon_posed;
 static DlVec3 moon_land(DlVec3 p){
     float t=20.85f/(20.85f-p.y);
-    return (DlVec3){7.3f+(p.x-7.3f)*t,.009f,-29+(p.z+29)*t};
+    /* Project XZ now and keep the caster height until we expand the quad. */
+    return (DlVec3){7.3f+(p.x-7.3f)*t,p.y,-29+(p.z+29)*t};
 }
 
 static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard){
@@ -55,7 +60,8 @@ static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard){
     if(meridian_moon_mode<MOON_LIMBS)return;
     /* Fall back to the skeleton at rest or between headings. This also
      * avoids posing any capsule on a well-aligned atlas frame. */
-    if(meridian_moon_mode!=MOON_LIMBS&&moon_atlas&&guard->animation_speed>=.4f){
+    if((meridian_moon_mode==MOON_I4||meridian_moon_mode==MOON_CI8)&&
+       moon_atlas&&guard->animation_speed>=.4f){
         float dx=guard->position.x-7.3f,dz=guard->position.z+29;
         float angle=guard->yaw-atan2f(dx,dz)+DL_ATLAS_LIGHT_YAW-3.141592654f;
         if(fabsf(remainderf(angle,.785398163f))<.28798f)return;
@@ -76,31 +82,46 @@ static unsigned moon_opacity(DlVec3 p){
     return (unsigned)(218*edge*meridian_glass_strength(p));
 }
 
-static void moon_corner(T3DVertPacked *pairs,int n,DlVec3 p,unsigned alpha,int u,int v){
-    moon_vertex(pairs,n,p,0x04051500u|alpha);
+static void moon_corner(T3DVertPacked *pairs,int n,DlVec3 p,uint32_t color,int u,int v){
+    moon_vertex(pairs,n,p,color);
     int16_t *st=n&1?pairs[n/2].stB:pairs[n/2].stA;
     st[0]=u; st[1]=v;
 }
 
-static void moon_limb_draw(T3DVertPacked *pairs){
+static void moon_limb_draw(T3DVertPacked *pairs,bool soft){
     unsigned count=0;
     for(unsigned i=0;i<MOON_LIMBS_COUNT;++i){
-        DlVec3 a=moon_poses[i][0],b=moon_poses[i][1],dir=sub(b,a);
+        DlVec3 a=moon_poses[i][0],b=moon_poses[i][1];
+        float h0=a.y,h1=b.y;
+        a.y=b.y=.009f;
+        DlVec3 dir=sub(b,a);
         unsigned start=moon_opacity(a),end=moon_opacity(b);
         unsigned mid=moon_opacity(mul(add(a,b),.5f));
         if(start+end+mid<24)continue;
-        float radius=moon_limbs[i].radius;
-        dir=mul(dir,radius/sqrtf(.000001f+dot(dir,dir)));
-        DlVec3 side={-dir.z,0,dir.x};
-        a=sub(a,dir); b=add(b,dir);
         start=(start+mid)/2;end=(end+mid)/2;
-        moon_corner(pairs,count++,sub(a,side),start,0,0);
-        moon_corner(pairs,count++,add(a,side),start,992,0);
-        moon_corner(pairs,count++,add(b,side),end,992,992);
-        moon_corner(pairs,count++,sub(b,side),end,0,992);
+        float r0=moon_limbs[i].radius,r1=r0;
+        int u=0,v=0,size=31*32;
+        uint32_t tint=0x04051500u;
+        if(soft){
+            /* Fixed cell per bone avoids popping between profiles. The
+             * two ends widen and fade independently as the joint rotates. */
+            unsigned band=moon_limbs[i].band;
+            u=(band&1)*16*32;v=(band>>1)*16*32;size=15*32;
+            tint=0x493a9900u;
+            r0=moon_soft_radius(r0,h0);r1=moon_soft_radius(r1,h1);
+            start=moon_soft_opacity(start,h0);end=moon_soft_opacity(end,h1);
+        }
+        float length=sqrtf(.000001f+dot(dir,dir));
+        DlVec3 d0=mul(dir,r0/length),d1=mul(dir,r1/length);
+        DlVec3 s0={-d0.z,0,d0.x},s1={-d1.z,0,d1.x};
+        a=sub(a,d0);b=add(b,d1);
+        moon_corner(pairs,count++,sub(a,s0),tint|start,u,v);
+        moon_corner(pairs,count++,add(a,s0),tint|start,u+size,v);
+        moon_corner(pairs,count++,add(b,s1),tint|end,u+size,v+size);
+        moon_corner(pairs,count++,sub(b,s1),tint|end,u,v+size);
     }
     if(!count)return;
-    surface_t mask=surface_make_linear(moon_capsule,FMT_I8,32,32);
+    surface_t mask=surface_make_linear(soft?moon_soft_mask:moon_capsule,soft?FMT_IA8:FMT_I8,32,32);
     rdpq_tex_upload(TILE0,&mask,NULL);
     data_cache_hit_writeback(pairs,count/2*sizeof *pairs);
     t3d_vert_load(pairs,0,count);
@@ -125,7 +146,7 @@ static void moon_atlas_draw(T3DVertPacked *pairs,DlVec3 feet,float dx,float dz){
         DlVec3 p={feet.x+s*dx-t*dz,.009f,feet.z+s*dz+t*dx};
         unsigned alpha=moon_opacity(p);
         if(alpha>peak)peak=alpha;
-        moon_corner(pairs,y*10+x,p,alpha,(int)(2048*u)-16,(int)(1024*v)-16);
+        moon_corner(pairs,y*10+x,p,0x04051500u|alpha,(int)(2048*u)-16,(int)(1024*v)-16);
     }
     if(peak<12)return;
     bool ci8=meridian_moon_mode==MOON_CI8;
@@ -159,12 +180,14 @@ static void moon_shadow(const DlGame *g,unsigned frame){
     moon_sector=moon_heading(guard->yaw,dx,dz);
     moon_phase=moon_walk_phase(guard->animation_distance,moon_stride);
     if(meridian_moon_mode<MOON_LIMBS||fabsf(p.y)>.04f||p.z< -8||p.x>1.5f)return;
-    bool limbs=posed||meridian_moon_mode==MOON_LIMBS||!moon_atlas||guard->animation_speed<.4f;
+    bool soft=meridian_moon_mode==MOON_SOFT;
+    bool limbs=soft||posed||meridian_moon_mode==MOON_LIMBS||!moon_atlas||guard->animation_speed<.4f;
     if(limbs&&!posed)return;
-    rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,SHADE),(TEX0,0,SHADE,0)));
+    if(soft)rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+    else rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,SHADE),(TEX0,0,SHADE,0)));
     rdpq_mode_filter(FILTER_BILINEAR);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH);
-    if(limbs)moon_limb_draw(moon_floor[frame]);
+    if(limbs)moon_limb_draw(moon_floor[frame],soft);
     else moon_atlas_draw(moon_floor[frame],p,dx,dz);
     if(moon_triangles){
         t3d_tri_sync();

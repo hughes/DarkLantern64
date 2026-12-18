@@ -12,6 +12,9 @@
 #include "tick.h"
 #include "dl_music.h"
 #include "stream_rom.h"
+#ifdef DL_LANTERN_LAB
+#include "lantern_lab.h"
+#endif
 #ifdef DL_INPUT_REPLAY
 #include "input_replay.h"
 static DlLauncher *replay_launcher;
@@ -177,6 +180,10 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
         .jump = pressed.l,
     };
     /* Digital look aliases also support the project's Ares arrow keys. */
+#ifdef DL_LANTERN_LAB
+    dl_lab_controls(pressed);
+    input.use = input.noise = input.jump = false;
+#endif
     if (pad.btn.d_up) input.look = 1;
     if (pad.btn.d_down) input.look = -1;
     if (pad.btn.d_left) input.turn = -1;
@@ -239,6 +246,9 @@ static void start_level(DlGame *game, const DlLauncher *launcher, DlRenderStats 
     dl_render_release_scene();
     dl_stream_rom_close();
     const DlLevel *level = dl_launcher_active_level(launcher);
+#ifdef DL_LANTERN_LAB
+    level = dl_lab_start(level);
+#endif
     if(level->stream)dl_stream_rom_start(game,level,launcher->active_start);
     else assertf(dl_game_start(game, level, launcher->active_start), "Invalid level start preset");
     level=game->level;
@@ -957,7 +967,11 @@ int main(void) {
 #ifdef DL_INPUT_REPLAY
     replay_launcher=&launcher;replay_stats=&stats;
 #endif
+#ifdef DL_LANTERN_LAB
+    debugf("DL64 controls stick=look dpad=look c_up_down=move c_left_right=strafe l=mode z=crouch a=amber b=blue r=restart start=debug\n");
+#else
     debugf("DL64 controls stick=look dpad=look c_up_down=move c_left_right=strafe l=jump z=crouch a=use b=noise r=restart start=debug z_start=level_menu\n");
+#endif
     debugf("DL64 menu_ready levels=%d initial=%s mode=%s\n",dl_bundle.level_count,
         dl_bundle.levels[launcher.selected_level].id,launcher.menu_open?"menu":"direct");
 #ifdef DL_AUTOPLAY
@@ -1095,9 +1109,15 @@ int main(void) {
         uint32_t perf_stage=dl_stream_rom_service_stage();
         uint32_t perf_sim_before=(uint32_t)clock.tick;
 #endif
+#ifdef DL_LANTERN_SWEEP
+        dl_lab_sweep(&game,stats.frames);
+#endif
 #ifdef DL_CAPTURE
         unsigned view=stats.frames/30;
         if(view>=DL_CAPTURE_VIEW_COUNT)view=DL_CAPTURE_VIEW_COUNT-1;
+#ifdef DL_LANTERN_LAB
+        dl_lab_capture(view);
+#endif
         game.player=dl_capture_views[view].position;
         game.yaw=dl_capture_views[view].yaw;game.pitch=dl_capture_views[view].pitch;
         game.door_open=dl_capture_views[view].door_open;
@@ -1179,6 +1199,9 @@ int main(void) {
                     dl_guard_state_name(enemy->state),enemy->patrol_index,enemy->sees_player,enemy->heard_sound,enemy->awareness);
             }
             debugf("DL64 materials textures=%d uploads=%d\n",game.level->texture_count,dl_render_texture_upload_count());
+#ifdef DL_LANTERN_LAB
+            dl_lab_report();
+#endif
             debugf("DL64 scene_work models=%d visible=%d camera_vertices=%d\n",
                 dl_render_model_count(),dl_render_visible_model_count(),dl_render_transformed_vertex_count());
             dl_render_report_animation();
@@ -1195,6 +1218,12 @@ int main(void) {
         dl_stream_rom_submitted();
         ++stats.frames;
         dl_profile_frame_end();
+#ifdef DL_LANTERN_SWEEP
+        if(stats.frames==LAB_END){
+            dl_profile_report();
+            debugf("DL64 lantern_sweep_complete\n");
+        }
+#endif
 #if DL_RUNTIME_TRACE
         dl_stream_rom_trace_flush();
 #endif

@@ -1,4 +1,7 @@
 #include "dl_profile.h"
+#ifdef DL_LANTERN_SWEEP
+#include "lantern_lab.h"
+#endif
 
 #include <assert.h>
 #include <stdio.h>
@@ -234,6 +237,9 @@ void dl_profile_frame_end(void) {
     ++frames;
     boundary = end;
     active = false;
+#ifdef DL_LANTERN_SWEEP
+    dl_lab_sample(elapsed, elapsed - frame_ticks[DL_PROFILE_DISPLAY_WAIT]);
+#endif
     /* End-to-end boundaries include previous reporting/bookkeeping in OTHER
      * on the next frame. No forced RSP/RDP sync is introduced by profiling. */
     if (elapsed_ticks >= TICKS_PER_SECOND) dl_profile_report();

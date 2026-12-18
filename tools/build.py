@@ -136,7 +136,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               bafford_expanded_test=False, bafford_expanded_test_capture=False,
               bafford_district_test=False, bafford_district_test_capture=False,
               bafford_district_performance_test=False, runtime_trace=False, disable_render_diagnostics=False,
-              clean_build=False, build_tag=None):
+              clean_build=False, build_tag=None, lantern_lab=False, lantern_sweep=False):
+    if lantern_sweep and (not lantern_lab or capture or start_preset is not None or debug_overlay):
+        raise ValueError("The Lantern Lab timing sweep is separate from captures, presets and overlays")
+    if lantern_lab:
+        fixture = ROOT / "content/lantern_lab.json"
+        if (level is not None and Path(level).resolve() != fixture) or bundle is not None or renderer != "t3d":
+            raise ValueError("--lantern-lab requires the standalone Lantern Lab and Tiny3D")
+        if input_replay is not None or scale_bench:
+            raise ValueError("Lantern Lab uses its own interactive and capture controls")
+        level = fixture
     if build_tag is not None:
         build_tag_name(build_tag)
     start = time.perf_counter()
@@ -221,6 +230,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-preset-" + start_preset
     if capture:
         name += "-capture"
+    if lantern_lab:
+        name += "-transport"
+    if lantern_sweep:
+        name += "-sweep"
     if scale_bench:
         name += "-scale"
     if disable_model_cull:
@@ -334,6 +347,17 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if disable_render_diagnostics:
         common += ["-DDL_DISABLE_RENDER_DIAGNOSTICS=1"]
     extra_headers = []
+    if lantern_lab:
+        if __package__:
+            from .lantern_transport import write_header
+        else:
+            from lantern_transport import write_header
+        transport_header = work / "lantern_data.h"
+        write_header(level, cooked_dir / "generated", transport_header)
+        extra_headers.append(transport_header)
+        common += ["-DDL_LANTERN_LAB=1"]
+        if lantern_sweep:
+            common += ["-DDL_LANTERN_SWEEP=1"]
     if replay is not None:
         selected = catalog["levels"][catalog["initial_level"]]
         package=json.loads((Path(selected["cooked_dir"])/"generated/play.json").read_bytes())
@@ -369,6 +393,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                                          "static_lighting.c", "lighting_policy.c", "lighting_bake.c", "mission.c", "world_stream.c",
                                          "stream_scene.c", "stream_coordinator.c", "stream_rom.c", "runtime_trace.c", "runtime_diagnostics.c")]
     sources += generated_sources
+    if lantern_lab:
+        sources.append(ROOT / "src/lantern_lab.c")
     if runtime_trace:
         sources.append(ROOT / "src/runtime_trace_text.c")
     if scale_bench:
@@ -582,7 +608,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "runtime_trace": runtime_trace, "runtime_debug_map": str(debug_map_path.relative_to(ROOT)),
               "runtime_debug_map_sha256": hashlib.sha256(debug_map_path.read_bytes()).hexdigest(),
               "static_image_bytes": image_bytes, "elapsed_seconds": round(time.perf_counter() - start, 3),
-              "autoplay": autoplay, "debug_overlay": debug_overlay, "capture": capture,
+              "autoplay": autoplay, "debug_overlay": debug_overlay, "capture": capture, "lantern_lab": lantern_lab,
+              "lantern_sweep": lantern_sweep,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,
               "render_diagnostics": not disable_render_diagnostics,
@@ -754,6 +781,7 @@ def main():
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("N64_INST", "C:/n64-toolchain")))
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--autoplay", action="store_true")
+    parser.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
     parser.add_argument("--input-replay",type=Path,help="Replay native tick commands in a diagnostic ROM")
     parser.add_argument("--debug-overlay", action="store_true", help="Start with the timing overlay visible")
     parser.add_argument("--runtime-trace", action="store_true", help="Opt in to bounded runtime lifecycle tracing and snapshots")
@@ -808,7 +836,7 @@ def main():
                             bafford_district_test_capture=args.bafford_district_test_capture,
                             bafford_district_performance_test=args.bafford_district_performance_test,
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
-                            clean_build=args.clean_build, build_tag=args.build_tag)
+                            clean_build=args.clean_build, build_tag=args.build_tag, lantern_lab=args.lantern_lab)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

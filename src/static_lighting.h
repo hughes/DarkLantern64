@@ -20,5 +20,9 @@ bool dl_static_lighting_eligible(const DlLevel *level, int model_index);
  * scratch. output can point at the matching range of the renderer cache. */
 bool dl_static_lighting_model(const DlLevel *level, int model_index, bool door_open,
                               DlStaticLightingColor *output, size_t triangle_capacity);
+/* Same triangle and corner order, front-side linear irradiance before
+ * material color, emission, exposure or display conversion. */
+bool dl_static_lighting_front(const DlLevel *level, int model_index, bool door_open,
+                             DlVec3 (*output)[3], size_t triangle_capacity);
 
 #endif

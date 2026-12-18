@@ -11,6 +11,9 @@
 #include "lighting_policy.h"
 #include "dl_music.h"
 #include "stream_rom.h"
+#ifdef DL_LANTERN_LAB
+#include "lantern_lab.h"
+#endif
 #ifdef DL_RENDER_T3D
 #include "render_batches.h"
 #include "render_lighting.h"
@@ -1069,6 +1072,12 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
     DlProfileMark mark=dl_profile_mark();
     box(0,0,SCREEN_W,VIEW_TOP,rgb(9,12,17));box(0,24,SCREEN_W,26,rgb(131,97,45));
     box(0,VIEW_BOTTOM,SCREEN_W,SCREEN_H,rgb(9,12,17));box(0,VIEW_BOTTOM,SCREEN_W,VIEW_BOTTOM+1,rgb(131,97,45));
+#ifdef DL_LANTERN_LAB
+    dl_lab_hud(g->visibility);
+    dl_profile_record(DL_PROFILE_HUD,mark);
+    if(stats->debug)profile_hud(g,stats);
+    return;
+#endif
     box(60,198,127,204,rgb(31,39,43));
     box(60,198,60+(int)(67*clampf(g->visibility,0,1)),204,rgb(212,172,83));
     box(192,198,253,204,rgb(31,39,43));
@@ -1201,6 +1210,9 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
      * wakes the queue without waiting for graphics or draining the pipeline. */
     rspq_flush();
     surface_t *display=display_get();
+#ifdef DL_LANTERN_LAB
+    dl_lab_target(display);
+#endif
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     uint32_t start=TICKS_READ();
     mark=dl_profile_mark();

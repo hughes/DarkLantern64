@@ -37,9 +37,9 @@ static void color(uint8_t out[4],const DlLevel *level,const DlModelInstance *mod
     out[2]=(uint8_t)(int)clampf(model->color[2]*sqrtf(fmaxf(0,light.z*exposure))+model->emissive[2],0,255);
     out[3]=255;
 }
-bool dl_static_lighting_model(const DlLevel *level,int index,bool door_open,
-                              DlStaticLightingColor *output,size_t capacity){
-    if(!output||!dl_static_lighting_eligible(level,index))return false;
+static bool bake_model(const DlLevel *level,int index,bool door_open,
+                       DlStaticLightingColor *output,DlVec3 (*linear)[3],size_t capacity){
+    if(!dl_static_lighting_eligible(level,index))return false;
     const DlModelInstance *model=&level->models[index];
     const DlMesh *mesh=&level->meshes[model->mesh];
     if(!mesh->vertices||!mesh->indices||mesh->vertex_count<=0||mesh->vertex_count>DL_MAX_MESH_VERTICES||
@@ -69,9 +69,18 @@ bool dl_static_lighting_model(const DlLevel *level,int index,bool door_open,
         for(int c=0;c<3;++c){
             DlVec3 n=mesh->normals?dl_render_normal(mesh->normals[mesh->indices[t*3+c]],model->scale,sine,cosine,opened):normal;
             DlVec3 front=dl_surface_light(&game,add(points[c],mul(n,0.035f)),n);
+            if(linear){linear[t][c]=front;continue;}
             DlVec3 back=model->double_sided?dl_surface_light(&game,add(points[c],mul(n,-0.035f)),mul(n,-1)):front;
             color(output[t].front[c],level,model,front);color(output[t].back[c],level,model,back);
         }
     }
     return true;
+}
+bool dl_static_lighting_model(const DlLevel *level,int index,bool door_open,
+                              DlStaticLightingColor *output,size_t capacity){
+    return output&&bake_model(level,index,door_open,output,NULL,capacity);
+}
+bool dl_static_lighting_front(const DlLevel *level,int index,bool door_open,
+                             DlVec3 (*output)[3],size_t capacity){
+    return output&&bake_model(level,index,door_open,NULL,output,capacity);
 }

@@ -456,6 +456,10 @@ static void geometry_gpu(const DlGame *g){
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     Camera camera=make_camera(g);DlCameraBasis basis={camera.right,camera.up,camera.forward};
     bool lighting_changed=cached_door!=dl_game_lighting_revision(g);
+#ifdef DL_LANTERN_LAB
+    bool lamps_changed, wall_changed;
+    dl_lab_take_lighting_change(&lamps_changed, &wall_changed);
+#endif
     ++animation_frames;visible_models=transformed_vertices=0;submitted_triangles=texture_uploads=0;
     ++gpu_lighting_frames;
     unsigned animated=0,drawn=0,full=0,overlays=0;int bound_texture=-2;
@@ -516,6 +520,19 @@ static void geometry_gpu(const DlGame *g){
             transform_model_vertices(g,i,pose);
         dl_profile_record(DL_PROFILE_TRANSFORMS,mark);
         mark=dl_profile_mark();
+#ifdef DL_LANTERN_LAB
+        /* Defer the wall's vertex relight until the user selects Vertex.
+         * The indexed wall already contains the complete shaded color. */
+        if(instance->texture==0 ? wall_changed : lamps_changed){
+            for(int t=0;t<mesh->index_count/3;++t){
+                unsigned triangle=cache->triangle_start+t;
+                NightColors *colors=&night_colors[0][triangle];
+                for(unsigned c=0;c<3;++c)
+                    colors->front[c]=night_color(g,instance,dl_lab_vertex(3*triangle+c));
+            }
+            for(unsigned f=0;f<GPU_FRAMES;++f)model->color_state[f]=-1;
+        }
+#endif
         if(!grouped&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed)))
             light_model(g,i,dynamic||!g->level->environment.enabled||multiple_doors);
         if(!cache->visible){dl_profile_record(DL_PROFILE_LIGHTING,mark);continue;}
@@ -527,6 +544,18 @@ static void geometry_gpu(const DlGame *g){
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
+#ifdef DL_LANTERN_LAB
+        if(texture!=bound_texture){
+            if(texture==0&&dl_lab_indexed()){
+                dl_lab_upload();
+                ++texture_uploads;
+                bound_texture=texture;
+            }else{
+                if(texture==0)dl_lab_vertex_bind();
+                rdpq_mode_tlut(TLUT_NONE);
+            }
+        }
+#endif
         if(texture!=bound_texture){
             rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
             if(texture>=0){

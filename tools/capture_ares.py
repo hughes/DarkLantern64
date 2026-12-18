@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,13 +121,18 @@ def decode_captures(text, expected_count=None, expected_dimensions=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--level", type=Path, default=ROOT / "content/moonlit_courtyard.json")
+    scenes = parser.add_mutually_exclusive_group()
+    scenes.add_argument("--level", type=Path)
+    scenes.add_argument("--lantern-lab", action="store_true", help="Capture eight Lantern Lab comparisons")
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("N64_INST", "C:/n64-toolchain")))
     parser.add_argument("--ares", type=Path, default=Path(os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=180)
+    parser.add_argument("--headless", action="store_true",
+                        help="Disable host video and audio output in an isolated settings copy")
     parser.add_argument("--renderer", choices=("cpu", "t3d"), default="t3d",
                         help="Renderer to capture; Tiny3D preserves the CPU capture report")
     args = parser.parse_args(argv)
+    args.level = args.level or ROOT / ("content/lantern_lab.json" if args.lantern_lab else "content/moonlit_courtyard.json")
     try:
         validate_timeout(args.timeout)
         views = validate_views(json.loads(args.level.read_text()))
@@ -134,12 +140,20 @@ def main(argv=None):
         from build import build_rom, scene_paths
         from smoke_ares import exercise
         level, cooked, _ = scene_paths(args.level)
-        rom = build_rom(args.sdk, level=level, capture=True, renderer=args.renderer)
+        rom = build_rom(args.sdk, level=level, capture=True, renderer=args.renderer, lantern_lab=args.lantern_lab)
         settings = ROOT / ".dev/ares/settings-8mb.bml"
         if not settings.is_file():
             settings = args.ares.parent / "settings.bml"
-        result = exercise(args.ares, settings, rom, "capture-" + level.stem, "DL64 capture_complete", args.timeout,
-                          hashlib.sha256(rom.read_bytes()).hexdigest())
+        with tempfile.TemporaryDirectory(dir=cooked) as staging:
+            if args.headless:
+                from prepare_ares import set_value
+                lines = settings.read_text(encoding="utf-8-sig").splitlines()
+                set_value(lines, "Video/Driver", "None")
+                set_value(lines, "Audio/Driver", "None")
+                settings = Path(staging) / "settings.bml"
+                settings.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            result = exercise(args.ares, settings, rom, "capture-" + level.stem, "DL64 capture_complete", args.timeout,
+                              hashlib.sha256(rom.read_bytes()).hexdigest())
         log = ROOT / result["log"]
         frames = decode_captures(log.read_text(), expected_count=len(views), expected_dimensions=(320, 240))
         output = Path(result["tested_rom"]).parent
@@ -150,9 +164,11 @@ def main(argv=None):
             Image.frombytes("RGB", (width, height), pixels).save(destination)
             captures.append({"view": views[ident-1], "image": str(destination),
                              "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
-        report = dict(result, renderer=args.renderer, captures=captures,
+        report = dict(result, renderer=args.renderer, captures=captures, headless=args.headless,
                       measurement="Raw RDP framebuffer before VI filtering; capture timings are diagnostic only")
         report_path = cooked / ("captures.json" if args.renderer == "cpu" else "captures-t3d.json")
+        if args.lantern_lab:
+            report_path = cooked / "captures-transport.json"
         report_path.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps(report, indent=2))
         return 0

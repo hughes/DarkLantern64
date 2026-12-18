@@ -1,10 +1,10 @@
 # Meridian research decision
 
-**Keep [issue #7](https://github.com/hughes/DarkLantern64/issues/7) open.**
-The [Vigil demonstrator](meridian-chamber.md#vigil) is complete. The issue
-still calls for a repeatable recording on an original N64 with an Expansion
-Pak and a comparison against conventional rendering at comparable cost.
-The available measurements cover Ares.
+**The [Vigil demonstrator](meridian-chamber.md#vigil) is complete.**
+The project can close [issue #7](https://github.com/hughes/DarkLantern64/issues/7)
+once the showcase reaches `main`. The matched full-room comparison and
+original N64 measurements are deferred. No console with an Expansion Pak
+was available. The performance results below cover Ares only.
 
 The December 18 [Vigil record](evidence/meridian-vigil.json) covers the
 gameplay defaults in `348dbaf`. At the entrance without input, the ROM
@@ -13,7 +13,7 @@ averaged 34.79 presentations/s for 22.33 seconds. Elapsed time averaged
 34.46 ms. Four of 777 frames exceeded 33⅓ ms. The 900-frame movie used
 fixed ticks, synchronous readback and prewarmed camera cuts.
 
-### Evidence still needed for closure
+### Deferred research
 
 1. **Match the views and light states.** Compare the offline reference,
    conventional ROM shading and CI8 on the same moving chamber route.
@@ -35,7 +35,7 @@ also inform the production decision. Spatial acoustics remains optional.
 
 ## Milestone evidence
 
-| Milestone | Demonstrated | Still open |
+| Milestone | Demonstrated | Deferred |
 | --- | --- | --- |
 | 0 · Reference and harness | [Editable Blender master and seven cameras](../art/README.md#the-meridian-chamber), [walkable Tiny3D room](../content/meridian.json), [repeatable patrol, loot and door tests](../tests/meridian_game.c). | Match Cycles, conventional shading and transport for the same moving route and multiple lamp states. The room's fixed-bake toggle isolates palette changes. The conventional vertex comparison covers one wall. |
 | 1 · Palette transport | [Lantern Lab](evidence/lantern-lab.json) compares Vertex, CI4 and CI8. Across 21 held-out settings, response fitting reduced CI8 RGB RMSE from 4.26 to 3.37 on 0–255 channels. CI4 scored 7.53. [Archive](evidence/meridian-archive.json) matched all 27 full-power pairs pixel for pixel. Turning both lamps off changed 29,782 desk-view pixels between modes while gameplay exposure agreed. | Capture moving shadow edges against the offline reference. Split CI8 improved error to 3.02 but doubled binds and introduced disagreement along the overlap. Measure actual TLUT traffic and filtering artifacts. |

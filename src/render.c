@@ -14,6 +14,11 @@
 #ifdef DL_LANTERN_LAB
 #include "lantern_lab.h"
 #endif
+#ifdef DL_MERIDIAN
+#include "meridian_dust.h"
+#include "meridian_archive.h"
+bool dl_meridian_dust_enabled = true;
+#endif
 #ifdef DL_RENDER_T3D
 #include "render_batches.h"
 #include "render_lighting.h"
@@ -1068,12 +1073,64 @@ static void profile_hud(const DlGame *g,const DlRenderStats *stats){
         seeing,hearing,stats->memory_bytes/(1024*1024),stats->heap_used/1024);
 }
 #include "render_hud_cache.inc"
+#ifdef DL_MERIDIAN
+/* Like the regular HUD, keep the invariant glyphs in display lists.
+ * This standalone ROM uses one font and one chamber for its lifetime. */
+static rspq_block_t *chamber_controls[2][2],*chamber_state[DL_CHASE+1];
+static void chamber_hud_prepare(void){
+    for(int i=DL_PATROL;i<=DL_CHASE;++i){
+        rspq_block_begin();
+        rdpq_text_print(NULL,1,116,17,dl_guard_state_name(i));
+        chamber_state[i]=rspq_block_end();
+    }
+    for(int caught=0;caught<2;++caught)for(int dust=0;dust<2;++dust){
+        rspq_block_begin();
+        rdpq_text_print(NULL,1,12,17,"^01M E R I D I A N");
+        if(caught)rdpq_text_print(NULL,1,116,17,"CAUGHT");
+        rdpq_text_print(NULL,1,12,211,caught?"Caught by the watchman.  R  Restart":
+                        "A  Take    C  Move    Stick  Look    Z  Crouch");
+        rdpq_text_printf(NULL,1,12,228,"^02L  Dust %-3s    L + D-pad  Lights    R  Reset",dust?"on":"off");
+        chamber_controls[caught][dust]=rspq_block_end();
+    }
+}
+#endif
 static void hud(const DlGame *g,const DlRenderStats *stats){
     DlProfileMark mark=dl_profile_mark();
     box(0,0,SCREEN_W,VIEW_TOP,rgb(9,12,17));box(0,24,SCREEN_W,26,rgb(131,97,45));
     box(0,VIEW_BOTTOM,SCREEN_W,SCREEN_H,rgb(9,12,17));box(0,VIEW_BOTTOM,SCREEN_W,VIEW_BOTTOM+1,rgb(131,97,45));
 #ifdef DL_LANTERN_LAB
     dl_lab_hud(g->visibility);
+    dl_profile_record(DL_PROFILE_HUD,mark);
+    if(stats->debug)profile_hud(g,stats);
+    return;
+#endif
+#ifdef DL_MERIDIAN
+#ifdef DL_MERIDIAN_COMPARE
+    box(12,218,144,222,rgb(49,43,38));
+    box(173,218,305,222,rgb(49,43,38));
+    if(dl_archive.desk)box(12,218,12+33*dl_archive.desk,222,rgb(242,189,112));
+    if(dl_archive.pier)box(173,218,173+33*dl_archive.pier,222,rgb(235,143,68));
+    rdpq_text_print(NULL,1,12,17,dl_archive.transport?"^01C I 8   R E L I G H T I N G":"^01O R I G I N A L   B A K E");
+    rdpq_text_print(NULL,1,199,17,"West archive");
+    rdpq_text_printf(NULL,1,12,210,"Desk candles   %3u%%",dl_archive.desk*25);
+    rdpq_text_printf(NULL,1,173,210,"Pier lamp   %3u%%",dl_archive.pier*25);
+    dl_profile_record(DL_PROFILE_HUD,mark);
+    return;
+#endif
+    const DlEnemy *watchman=g->enemy_count?&g->enemies[0]:NULL;
+    if(watchman){
+        box(116,20,190,22,rgb(45,42,38));
+        int progress=(int)(74*watchman->awareness);
+        if(progress>0)box(116,20,116+progress,22,rgb(246,112,45));
+        if(!g->caught)rspq_block_run(chamber_state[watchman->state]);
+    }
+    if(joypad_get_inputs(JOYPAD_PORT_1).btn.l&&!g->caught){
+        rdpq_text_print(NULL,1,12,17,dl_archive.transport?"^01L I G H T S   CI8":"^01L I G H T S   Bake");
+        rdpq_text_printf(NULL,1,12,211,"C < >   %s %3u%%     C-down   All",
+                         dl_chamber_label(&dl_archive),dl_archive.levels[dl_archive.selected]*25);
+        rdpq_text_print(NULL,1,12,228,"^02Left  Dim   Right  Pier   Up  A/B   Down  Reset");
+    }else rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
+    rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)g->loot_value);
     dl_profile_record(DL_PROFILE_HUD,mark);
     if(stats->debug)profile_hud(g,stats);
     return;
@@ -1122,6 +1179,9 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
 void dl_render_init(void){
 #ifdef DL_RENDER_T3D
     t3d_init((T3DInitParams){0});
+#ifdef DL_MERIDIAN
+    moon_prepare();
+#endif
     dl_profile_set_geometry_evidence(true);
     for(int i=0;i<GPU_FRAMES;++i){
         gpu_viewports[i]=t3d_viewport_create();
@@ -1137,6 +1197,9 @@ void dl_render_init(void){
     rdpq_font_style(font,1,&(rdpq_fontstyle_t){.color={236,192,107,255}});
     rdpq_font_style(font,2,&(rdpq_fontstyle_t){.color={149,160,169,255}});
     rdpq_text_register_font(1,font);
+#ifdef DL_MERIDIAN
+    chamber_hud_prepare();
+#endif
 }
 int dl_render_triangle_count(void){return submitted_triangles;}
 int dl_render_texture_upload_count(void){return texture_uploads;}
@@ -1168,10 +1231,27 @@ static void background(const DlGame *game){
 /* Diagnostic builds only: export the actual completed RGBA5551 framebuffer.
  * The explicit GPU wait and dump are outside normal performance captures. */
 static int capture_id;
+#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE)
+#include "meridian_movie.inc"
+#endif
 void dl_render_request_capture(int id){capture_id=id;}
 static void capture_frame(surface_t *display){
     if(!capture_id)return;
     rspq_wait();
+#ifdef DL_MERIDIAN_NOCTURNE
+    debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu\n",
+           capture_id,(unsigned long)archive_key,archive_binds,archive_evals,(unsigned long)archive_ticks);
+#endif
+#ifdef DL_MERIDIAN_COMPARE
+    debugf("DL64 archive frame=%d desk=%u pier=%u transport=%d binds=%u evals=%u ticks=%lu visibility=%.6f\n",
+        capture_id,dl_archive.desk,dl_archive.pier,dl_archive.transport,archive_binds,archive_evals,
+        (unsigned long)archive_ticks,archive_visibility);
+#endif
+#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE)
+    meridian_movie_frame(display,capture_id);
+    capture_id=0;
+    return;
+#endif
     debugf("DL64 capture_begin id=%d width=%d height=%d format=rgba5551\n",capture_id,SCREEN_W,SCREEN_H);
     const char hex[]="0123456789abcdef";
     char row[SCREEN_W*4+1];
@@ -1209,12 +1289,34 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
      * asleep with pending commands after the preceding detach flush. This
      * wakes the queue without waiting for graphics or draining the pipeline. */
     rspq_flush();
+#ifdef DL_LANTERN_LAB
+    /* Recombine resident CPU colors while the previous display is in flight.
+     * Keep this work separate from both waits, including in the stats HUD. */
+    dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
+    mark=dl_profile_mark();
+    gpu_lab_relight(game);
+#ifdef DL_LANTERN_SWEEP
+    dl_lab_relight_ticks(animation_elapsed_ticks(mark));
+#endif
+    dl_profile_record(DL_PROFILE_LIGHTING,mark);
+    uint32_t lab_ticks=TICKS_READ()-mark.ticks;
+    mark=dl_profile_mark();
+#endif
     surface_t *display=display_get();
+#ifdef DL_MERIDIAN
+    archive_target(display);
+#ifdef DL_MERIDIAN_COMPARE
+    archive_visibility=game->visibility;
+#endif
+#endif
 #ifdef DL_LANTERN_LAB
     dl_lab_target(display);
 #endif
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     uint32_t start=TICKS_READ();
+#ifdef DL_LANTERN_LAB
+    start-=lab_ticks;
+#endif
     mark=dl_profile_mark();
     rdpq_attach(display,&depth_buffer);rdpq_clear(rgb(12,15,22));rdpq_clear_z(0xffff);
     background(game);

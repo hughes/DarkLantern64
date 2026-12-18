@@ -1,0 +1,55 @@
+"""Exercise the authored Meridian watchman, lantern and loot in the portable core."""
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from tools import compile_level, cook_lighting
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class MeridianGameTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        source = ROOT / "content/meridian.json"
+        state = compile_level.validate(json.loads(source.read_bytes()), source.parent)
+        header = compile_level.header(state["resolved_document"], state)
+        compiler, cls.env, _ = cook_lighting.host_compiler()
+        tmp = tempfile.TemporaryDirectory(prefix="meridian-game-")
+        cls.addClassCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        (folder / "demo_level.h").write_text(header, encoding="utf-8")
+        cls.executable = folder / "meridian-game.exe"
+        cook_lighting.run([compiler, *cook_lighting.FLAGS, "-DDL_MERIDIAN=1",
+                           "-I" + tmp.name, "-I" + str(ROOT / "src"),
+                           ROOT / "src/game.c", ROOT / "src/animation.c", ROOT / "src/meridian_lantern.c",
+                           ROOT / "src/meridian_archive.c",
+                           ROOT / "tests/meridian_game.c", "-lm", "-o", cls.executable], cls.env)
+
+    def check_route(self, route):
+        result = subprocess.run([self.executable, route], env=self.env, timeout=30, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_watchman_patrol_and_moving_lantern(self):
+        self.check_route("patrol")
+
+    def test_watchman_line_of_sight_exposure_chase_and_capture(self):
+        self.check_route("exposure")
+
+    def test_archive_lamps_quarter_steps_occlusion_and_reset(self):
+        self.check_route("archive")
+
+    def test_watchman_uses_archive_lights_in_both_display_modes(self):
+        self.check_route("archive-perception")
+
+    def test_twelve_lamps_change_gameplay_visibility_independently(self):
+        self.check_route("chamber-lights")
+
+    def test_chamber_selection_group_dimming_and_reset(self):
+        self.check_route("chamber-controls")
+
+    def test_walk_from_spawn_up_the_gallery_and_collect_all_three_treasures(self):
+        self.check_route("loot")

@@ -1,0 +1,5772 @@
+{
+  "version": 2,
+  "title": "DarkLantern64 - Meridian Chamber",
+  "environment": {
+    "ambient": [
+      0.063,
+      0.085,
+      0.146
+    ],
+    "moon_direction": [
+      0.29,
+      0.54,
+      -0.79
+    ],
+    "moon_color": [
+      0.35,
+      0.58,
+      1
+    ],
+    "moon_intensity": 0.24,
+    "fog_color": [
+      0.035,
+      0.054,
+      0.11
+    ],
+    "fog_near": 32,
+    "fog_far": 40,
+    "sky_top": [
+      0.009,
+      0.017,
+      0.04
+    ],
+    "sky_bottom": [
+      0.022,
+      0.034,
+      0.057
+    ],
+    "exposure": 1
+  },
+  "views": [
+    {
+      "id": "clear",
+      "position": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw": 220,
+      "pitch": 13,
+      "animation_time": 2
+    },
+    {
+      "id": "rays",
+      "position": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw": 220,
+      "pitch": 13,
+      "animation_time": 2
+    },
+    {
+      "id": "drift",
+      "position": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw": 220,
+      "pitch": 13,
+      "animation_time": 4
+    },
+    {
+      "id": "nave",
+      "position": [
+        0,
+        0,
+        8.78
+      ],
+      "yaw": 180,
+      "pitch": 12
+    },
+    {
+      "id": "gate",
+      "position": [
+        2.62,
+        0,
+        -1.02
+      ],
+      "yaw": 201,
+      "pitch": 21
+    },
+    {
+      "id": "gallery",
+      "position": [
+        4.92,
+        3.6,
+        -5.35
+      ],
+      "yaw": 303,
+      "pitch": -20
+    },
+    {
+      "id": "archive",
+      "position": [
+        -4.62,
+        0,
+        1.61
+      ],
+      "yaw": 223,
+      "pitch": -9
+    },
+    {
+      "id": "return",
+      "position": [
+        -1.39,
+        0,
+        -5.58
+      ],
+      "yaw": 16,
+      "pitch": 7
+    }
+  ],
+  "test_starts": [
+    {
+      "id": "rays",
+      "position": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw": 220,
+      "pitch": 13
+    },
+    {
+      "id": "nave",
+      "position": [
+        0,
+        0,
+        8.78
+      ],
+      "yaw": 180,
+      "pitch": 12
+    },
+    {
+      "id": "gate",
+      "position": [
+        2.62,
+        0,
+        -1.02
+      ],
+      "yaw": 201,
+      "pitch": 21
+    },
+    {
+      "id": "gallery",
+      "position": [
+        4.92,
+        3.6,
+        -5.35
+      ],
+      "yaw": 303,
+      "pitch": -20
+    },
+    {
+      "id": "archive",
+      "position": [
+        -4.62,
+        0,
+        1.61
+      ],
+      "yaw": 223,
+      "pitch": -9
+    },
+    {
+      "id": "return",
+      "position": [
+        -1.39,
+        0,
+        -5.58
+      ],
+      "yaw": 16,
+      "pitch": 7
+    }
+  ],
+  "assets": [
+    {
+      "id": "mesh-rose-00",
+      "uri": "meridian/rose-00.obj"
+    },
+    {
+      "id": "mesh-rose-01",
+      "uri": "meridian/rose-01.obj"
+    },
+    {
+      "id": "mesh-rose-02",
+      "uri": "meridian/rose-02.obj"
+    },
+    {
+      "id": "mesh-rose-03",
+      "uri": "meridian/rose-03.obj"
+    },
+    {
+      "id": "mesh-rose-04",
+      "uri": "meridian/rose-04.obj"
+    },
+    {
+      "id": "mesh-rose-10",
+      "uri": "meridian/rose-10.obj"
+    },
+    {
+      "id": "mesh-rose-11",
+      "uri": "meridian/rose-11.obj"
+    },
+    {
+      "id": "mesh-rose-12",
+      "uri": "meridian/rose-12.obj"
+    },
+    {
+      "id": "mesh-rose-13",
+      "uri": "meridian/rose-13.obj"
+    },
+    {
+      "id": "mesh-rose-14",
+      "uri": "meridian/rose-14.obj"
+    },
+    {
+      "id": "mesh-left-00",
+      "uri": "meridian/left-00.obj"
+    },
+    {
+      "id": "mesh-left-01",
+      "uri": "meridian/left-01.obj"
+    },
+    {
+      "id": "mesh-right-00",
+      "uri": "meridian/right-00.obj"
+    },
+    {
+      "id": "mesh-right-01",
+      "uri": "meridian/right-01.obj"
+    },
+    {
+      "id": "mesh-nave-00",
+      "uri": "meridian/nave-00.obj"
+    },
+    {
+      "id": "mesh-nave-01",
+      "uri": "meridian/nave-01.obj"
+    },
+    {
+      "id": "mesh-nave-02",
+      "uri": "meridian/nave-02.obj"
+    },
+    {
+      "id": "mesh-nave-03",
+      "uri": "meridian/nave-03.obj"
+    },
+    {
+      "id": "mesh-nave-10",
+      "uri": "meridian/nave-10.obj"
+    },
+    {
+      "id": "mesh-nave-11",
+      "uri": "meridian/nave-11.obj"
+    },
+    {
+      "id": "mesh-nave-12",
+      "uri": "meridian/nave-12.obj"
+    },
+    {
+      "id": "mesh-nave-13",
+      "uri": "meridian/nave-13.obj"
+    },
+    {
+      "id": "mesh-nave-20",
+      "uri": "meridian/nave-20.obj"
+    },
+    {
+      "id": "mesh-nave-21",
+      "uri": "meridian/nave-21.obj"
+    },
+    {
+      "id": "mesh-nave-22",
+      "uri": "meridian/nave-22.obj"
+    },
+    {
+      "id": "mesh-nave-23",
+      "uri": "meridian/nave-23.obj"
+    },
+    {
+      "id": "mesh-archive-00",
+      "uri": "meridian/archive-00.obj"
+    },
+    {
+      "id": "mesh-archive-01",
+      "uri": "meridian/archive-01.obj"
+    },
+    {
+      "id": "mesh-archive-10",
+      "uri": "meridian/archive-10.obj"
+    },
+    {
+      "id": "mesh-archive-11",
+      "uri": "meridian/archive-11.obj"
+    },
+    {
+      "id": "mesh-archive-20",
+      "uri": "meridian/archive-20.obj"
+    },
+    {
+      "id": "mesh-archive-21",
+      "uri": "meridian/archive-21.obj"
+    },
+    {
+      "id": "mesh-charts-00",
+      "uri": "meridian/charts-00.obj"
+    },
+    {
+      "id": "mesh-charts-01",
+      "uri": "meridian/charts-01.obj"
+    },
+    {
+      "id": "mesh-charts-10",
+      "uri": "meridian/charts-10.obj"
+    },
+    {
+      "id": "mesh-charts-11",
+      "uri": "meridian/charts-11.obj"
+    },
+    {
+      "id": "mesh-charts-20",
+      "uri": "meridian/charts-20.obj"
+    },
+    {
+      "id": "mesh-charts-21",
+      "uri": "meridian/charts-21.obj"
+    },
+    {
+      "id": "mesh-clock-00",
+      "uri": "meridian/clock-00.obj"
+    },
+    {
+      "id": "mesh-clock-10",
+      "uri": "meridian/clock-10.obj"
+    },
+    {
+      "id": "mesh-clock-20",
+      "uri": "meridian/clock-20.obj"
+    },
+    {
+      "id": "mesh-landing",
+      "uri": "meridian/landing.obj"
+    },
+    {
+      "id": "mesh-arch-lapis",
+      "uri": "meridian/arch-lapis.obj"
+    },
+    {
+      "id": "mesh-arch-gold",
+      "uri": "meridian/arch-gold.obj"
+    },
+    {
+      "id": "mesh-arch-dark",
+      "uri": "meridian/arch-dark.obj"
+    },
+    {
+      "id": "mesh-arch-plaster",
+      "uri": "meridian/arch-plaster.obj"
+    },
+    {
+      "id": "mesh-arch-trim",
+      "uri": "meridian/arch-trim.obj"
+    },
+    {
+      "id": "mesh-arch-stone",
+      "uri": "meridian/arch-stone.obj"
+    },
+    {
+      "id": "mesh-pier-shade",
+      "uri": "meridian/pier-shade.obj"
+    },
+    {
+      "id": "mesh-pier",
+      "uri": "meridian/pier.obj"
+    },
+    {
+      "id": "mesh-arch-slate",
+      "uri": "meridian/arch-slate.obj"
+    },
+    {
+      "id": "mesh-arch-baluster",
+      "uri": "meridian/arch-baluster.obj"
+    },
+    {
+      "id": "mesh-arch-rail",
+      "uri": "meridian/arch-rail.obj"
+    },
+    {
+      "id": "mesh-prop-verde",
+      "uri": "meridian/prop-verde.obj"
+    },
+    {
+      "id": "mesh-prop-brass",
+      "uri": "meridian/prop-brass.obj"
+    },
+    {
+      "id": "mesh-prop-bronze",
+      "uri": "meridian/prop-bronze.obj"
+    },
+    {
+      "id": "mesh-prop-gold",
+      "uri": "meridian/prop-gold.obj"
+    },
+    {
+      "id": "mesh-prop-ink",
+      "uri": "meridian/prop-ink.obj"
+    },
+    {
+      "id": "mesh-prop-amber",
+      "uri": "meridian/prop-amber.obj"
+    },
+    {
+      "id": "mesh-prop-fire",
+      "uri": "meridian/prop-fire.obj"
+    },
+    {
+      "id": "mesh-prop-oak",
+      "uri": "meridian/prop-oak.obj"
+    },
+    {
+      "id": "mesh-prop-wax",
+      "uri": "meridian/prop-wax.obj"
+    },
+    {
+      "id": "mesh-goblet",
+      "uri": "assets/loot/loot-goblet.obj"
+    },
+    {
+      "id": "mesh-jewel",
+      "uri": "assets/loot/loot-jewel.obj"
+    },
+    {
+      "id": "mesh-purse",
+      "uri": "assets/loot/loot-purse.obj"
+    }
+  ],
+  "asset_packs": [
+    "assets/guard/pack.json"
+  ],
+  "materials": [
+    {
+      "id": "mat-rose-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-02",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-02.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-03",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-03.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-04",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-04.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-10",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-10.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-11",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-11.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-12",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-12.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-13",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-13.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-14",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/rose-14.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-left-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/left-00.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-left-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/left-01.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-right-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/right-00.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-right-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/right-01.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-02",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-02.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-03",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-03.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-10",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-10.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-11",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-11.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-12",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-12.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-13",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-13.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-20",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-21",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-21.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-22",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-22.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-nave-23",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/nave-23.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-10",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-10.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-11",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-11.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-20",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-archive-21",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/archive-21.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-01",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-10",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-10.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-11",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-11.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-20",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-charts-21",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/charts-21.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-clock-00",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/clock-00.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-clock-10",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/clock-10.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-clock-20",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/clock-20.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-landing",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/landing.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-pier",
+      "color": [
+        0.65,
+        0.65,
+        0.78,
+        1
+      ],
+      "emissive": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/pier.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-pier-shade",
+      "color": [
+        0.65,
+        0.65,
+        0.78,
+        1
+      ],
+      "emissive": [
+        0.48,
+        0.48,
+        0.48
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "meridian/pier-shade.png",
+        "width": 32,
+        "height": 64,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-arch-stone",
+      "color": [
+        0.66,
+        0.55,
+        0.426,
+        1
+      ],
+      "emissive": [
+        0.01848,
+        0.0154,
+        0.011928
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-trim",
+      "color": [
+        0.831,
+        0.719,
+        0.521,
+        1
+      ],
+      "emissive": [
+        0.040719,
+        0.035231,
+        0.025529
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-dark",
+      "color": [
+        0.206,
+        0.287,
+        0.298,
+        1
+      ],
+      "emissive": [
+        0.004326,
+        0.006027,
+        0.006258
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-gold",
+      "color": [
+        0.891,
+        0.599,
+        0.203,
+        1
+      ],
+      "emissive": [
+        0.123849,
+        0.083261,
+        0.028217
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-lapis",
+      "color": [
+        0.145,
+        0.238,
+        0.478,
+        1
+      ],
+      "emissive": [
+        0.009135,
+        0.014994,
+        0.030114
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-plaster",
+      "color": [
+        0.213,
+        0.358,
+        0.342,
+        1
+      ],
+      "emissive": [
+        0.009159,
+        0.015394,
+        0.014706
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-slate",
+      "color": [
+        0.318,
+        0.35,
+        0.415,
+        1
+      ],
+      "emissive": [
+        0.006678,
+        0.00735,
+        0.008715
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-arch-baluster",
+      "color": [
+        0.697,
+        0.586,
+        0.43,
+        1
+      ],
+      "emissive": [
+        0.025789,
+        0.021682,
+        0.01591
+      ],
+      "double_sided": true
+    },
+    {
+      "id": "mat-arch-rail",
+      "color": [
+        0.947,
+        0.657,
+        0.265,
+        1
+      ],
+      "emissive": [
+        0.22728,
+        0.15768,
+        0.0636
+      ],
+      "double_sided": true
+    },
+    {
+      "id": "mat-prop-verde",
+      "color": [
+        0.165,
+        0.371,
+        0.276,
+        1
+      ],
+      "emissive": [
+        0.018,
+        0.047,
+        0.043
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-bronze",
+      "color": [
+        0.554,
+        0.263,
+        0.102,
+        1
+      ],
+      "emissive": [
+        0.056,
+        0.021,
+        0.007
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-brass",
+      "color": [
+        0.904,
+        0.523,
+        0.185,
+        1
+      ],
+      "emissive": [
+        0.145,
+        0.066,
+        0.013
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-gold",
+      "color": [
+        1,
+        0.792,
+        0.36,
+        1
+      ],
+      "emissive": [
+        0.304,
+        0.178,
+        0.046
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-ink",
+      "color": [
+        0.067,
+        0.126,
+        0.195,
+        1
+      ],
+      "emissive": [
+        0.009,
+        0.018,
+        0.028
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-amber",
+      "color": [
+        0.687,
+        0.253,
+        0.045,
+        1
+      ],
+      "emissive": [
+        1,
+        0.424,
+        0.058
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-fire",
+      "color": [
+        0.883,
+        0.642,
+        0.202,
+        1
+      ],
+      "emissive": [
+        1,
+        0.758,
+        0.291
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-oak",
+      "color": [
+        0.424,
+        0.214,
+        0.112,
+        1
+      ],
+      "emissive": [
+        0.019,
+        0.009,
+        0.003
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-prop-wax",
+      "color": [
+        0.976,
+        0.768,
+        0.498,
+        1
+      ],
+      "emissive": [
+        0.098,
+        0.065,
+        0.036
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-loot",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.35,
+        0.29,
+        0.19
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "assets/loot/mat-loot-atlas.png",
+        "width": 32,
+        "height": 32,
+        "format": "CI8"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "id": "arch-floor",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          -0.16,
+          1.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          7.85,
+          0.16,
+          10.25
+        ]
+      }
+    },
+    {
+      "id": "arch-wall--1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -7.99,
+          5.9,
+          1.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.14,
+          5.9,
+          10.25
+        ]
+      }
+    },
+    {
+      "id": "arch-wall-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.99,
+          5.9,
+          1.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.14,
+          5.9,
+          10.25
+        ]
+      }
+    },
+    {
+      "id": "arch-south",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          5.9,
+          11.64
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          7.85,
+          5.9,
+          0.14
+        ]
+      }
+    },
+    {
+      "id": "arch-north",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          5.9,
+          -9.14
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          7.85,
+          5.9,
+          0.14
+        ]
+      }
+    },
+    {
+      "id": "arch-pier--1--9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -4.25,
+          2.56,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster--1--9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -7.6425,
+          2.575,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier-1--9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.25,
+          2.56,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster-1--9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.6425,
+          2.575,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier--1--3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -4.25,
+          2.56,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster--1--3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -7.6425,
+          2.575,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier-1--3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.25,
+          2.56,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster-1--3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.6425,
+          2.575,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier--1-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -4.25,
+          2.56,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster--1-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -7.6425,
+          2.575,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier-1-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.25,
+          2.56,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster-1-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.6425,
+          2.575,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier--1-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -4.25,
+          2.56,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster--1-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -7.6425,
+          2.575,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-pier-1-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.25,
+          2.56,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.707,
+          2.56,
+          0.707
+        ]
+      }
+    },
+    {
+      "id": "arch-pilaster-1-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.6425,
+          2.575,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2075,
+          2.575,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.09,
+          6.69
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.09,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.18,
+          6.37
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.18,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-2",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.27,
+          6.05
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.27,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.36,
+          5.73
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.36,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-4",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.45,
+          5.41
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.45,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-5",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.54,
+          5.09
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.54,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-6",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.63,
+          4.77
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.63,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-7",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.72,
+          4.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.72,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-8",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.81,
+          4.13
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.81,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.9,
+          3.81
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.9,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-10",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          0.99,
+          3.49
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          0.99,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-11",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.08,
+          3.17
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.08,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-12",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.17,
+          2.85
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.17,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-13",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.26,
+          2.53
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.26,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-14",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.35,
+          2.21
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.35,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-15",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.44,
+          1.89
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.44,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-16",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.53,
+          1.57
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.53,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-17",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.62,
+          1.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.62,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-18",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.71,
+          0.93
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.71,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-19",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.415,
+          1.8,
+          0.61
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.435,
+          1.8,
+          0.16
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-rail-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.12,
+          0.89,
+          6.05
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.0735,
+          0.89,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-rail-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.12,
+          1.34,
+          4.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.0735,
+          1.34,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-rail-2",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.12,
+          1.79,
+          2.85
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.0735,
+          1.79,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "arch-stair-rail-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.12,
+          2.24,
+          1.25
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.0735,
+          2.24,
+          0.8
+        ]
+      }
+    },
+    {
+      "id": "arch-gallery",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.14,
+          3.412,
+          -4.275
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.71,
+          0.188,
+          4.725
+        ]
+      }
+    },
+    {
+      "id": "arch-gallery-rail",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.61,
+          4.055,
+          -4.275
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.084,
+          0.455,
+          4.725
+        ]
+      }
+    },
+    {
+      "id": "arch-return",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.87,
+          4.032,
+          0.397
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.283,
+          0.432,
+          0.0655
+        ]
+      }
+    },
+    {
+      "id": "arch-support-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.62,
+          1.61,
+          0.34
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.3585,
+          1.61,
+          0.3585
+        ]
+      }
+    },
+    {
+      "id": "arch-support-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.62,
+          1.61,
+          -5.97
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.3585,
+          1.61,
+          0.3585
+        ]
+      }
+    },
+    {
+      "id": "arch-gate-step-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          0.09,
+          -7.56
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          3.46,
+          0.09,
+          1.44
+        ]
+      }
+    },
+    {
+      "id": "arch-gate-step-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          0.27,
+          -7.785
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          3.26,
+          0.09,
+          1.215
+        ]
+      }
+    },
+    {
+      "id": "arch-gate-step-2",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          0.45,
+          -8.01
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          3.06,
+          0.09,
+          0.99
+        ]
+      }
+    },
+    {
+      "id": "prop-armillary",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          0.484,
+          -1.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.72,
+          0.484,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "prop-chart-desk",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -6.31,
+          0.415,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.428,
+          0.415,
+          1.076
+        ]
+      }
+    },
+    {
+      "id": "prop-surveyor",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.47,
+          0.224,
+          6.68
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.1305,
+          0.044,
+          0.1305
+        ]
+      }
+    },
+    {
+      "id": "prop-candelabrum-west",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -2.39,
+          1.315,
+          -7.44
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.233,
+          0.775,
+          0.233
+        ]
+      }
+    },
+    {
+      "id": "prop-candelabrum-east",
+      "kind": "static",
+      "transform": {
+        "position": [
+          2.39,
+          1.315,
+          -7.44
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.233,
+          0.775,
+          0.233
+        ]
+      }
+    },
+    {
+      "id": "prop-gallery-plinth",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.46,
+          4.03,
+          -6.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.3185,
+          0.43,
+          0.3185
+        ]
+      }
+    },
+    {
+      "id": "body-rose-00",
+      "kind": "static",
+      "model": "mesh-rose-00",
+      "material": "mat-rose-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-01",
+      "kind": "static",
+      "model": "mesh-rose-01",
+      "material": "mat-rose-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-02",
+      "kind": "static",
+      "model": "mesh-rose-02",
+      "material": "mat-rose-02",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-03",
+      "kind": "static",
+      "model": "mesh-rose-03",
+      "material": "mat-rose-03",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-04",
+      "kind": "static",
+      "model": "mesh-rose-04",
+      "material": "mat-rose-04",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-10",
+      "kind": "static",
+      "model": "mesh-rose-10",
+      "material": "mat-rose-10",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-11",
+      "kind": "static",
+      "model": "mesh-rose-11",
+      "material": "mat-rose-11",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-12",
+      "kind": "static",
+      "model": "mesh-rose-12",
+      "material": "mat-rose-12",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-13",
+      "kind": "static",
+      "model": "mesh-rose-13",
+      "material": "mat-rose-13",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-rose-14",
+      "kind": "static",
+      "model": "mesh-rose-14",
+      "material": "mat-rose-14",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-left-00",
+      "kind": "static",
+      "model": "mesh-left-00",
+      "material": "mat-left-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-left-01",
+      "kind": "static",
+      "model": "mesh-left-01",
+      "material": "mat-left-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-right-00",
+      "kind": "static",
+      "model": "mesh-right-00",
+      "material": "mat-right-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-right-01",
+      "kind": "static",
+      "model": "mesh-right-01",
+      "material": "mat-right-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-00",
+      "kind": "static",
+      "model": "mesh-nave-00",
+      "material": "mat-nave-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-01",
+      "kind": "static",
+      "model": "mesh-nave-01",
+      "material": "mat-nave-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-02",
+      "kind": "static",
+      "model": "mesh-nave-02",
+      "material": "mat-nave-02",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-03",
+      "kind": "static",
+      "model": "mesh-nave-03",
+      "material": "mat-nave-03",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-10",
+      "kind": "static",
+      "model": "mesh-nave-10",
+      "material": "mat-nave-10",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-11",
+      "kind": "static",
+      "model": "mesh-nave-11",
+      "material": "mat-nave-11",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-12",
+      "kind": "static",
+      "model": "mesh-nave-12",
+      "material": "mat-nave-12",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-13",
+      "kind": "static",
+      "model": "mesh-nave-13",
+      "material": "mat-nave-13",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-20",
+      "kind": "static",
+      "model": "mesh-nave-20",
+      "material": "mat-nave-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-21",
+      "kind": "static",
+      "model": "mesh-nave-21",
+      "material": "mat-nave-21",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-22",
+      "kind": "static",
+      "model": "mesh-nave-22",
+      "material": "mat-nave-22",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-nave-23",
+      "kind": "static",
+      "model": "mesh-nave-23",
+      "material": "mat-nave-23",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-00",
+      "kind": "static",
+      "model": "mesh-archive-00",
+      "material": "mat-archive-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-01",
+      "kind": "static",
+      "model": "mesh-archive-01",
+      "material": "mat-archive-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-10",
+      "kind": "static",
+      "model": "mesh-archive-10",
+      "material": "mat-archive-10",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-11",
+      "kind": "static",
+      "model": "mesh-archive-11",
+      "material": "mat-archive-11",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-20",
+      "kind": "static",
+      "model": "mesh-archive-20",
+      "material": "mat-archive-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-archive-21",
+      "kind": "static",
+      "model": "mesh-archive-21",
+      "material": "mat-archive-21",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-00",
+      "kind": "static",
+      "model": "mesh-charts-00",
+      "material": "mat-charts-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-01",
+      "kind": "static",
+      "model": "mesh-charts-01",
+      "material": "mat-charts-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-10",
+      "kind": "static",
+      "model": "mesh-charts-10",
+      "material": "mat-charts-10",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-11",
+      "kind": "static",
+      "model": "mesh-charts-11",
+      "material": "mat-charts-11",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-20",
+      "kind": "static",
+      "model": "mesh-charts-20",
+      "material": "mat-charts-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-charts-21",
+      "kind": "static",
+      "model": "mesh-charts-21",
+      "material": "mat-charts-21",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-clock-00",
+      "kind": "static",
+      "model": "mesh-clock-00",
+      "material": "mat-clock-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-clock-10",
+      "kind": "static",
+      "model": "mesh-clock-10",
+      "material": "mat-clock-10",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-clock-20",
+      "kind": "static",
+      "model": "mesh-clock-20",
+      "material": "mat-clock-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-landing",
+      "kind": "static",
+      "model": "mesh-landing",
+      "material": "mat-landing",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-lapis",
+      "kind": "static",
+      "model": "mesh-arch-lapis",
+      "material": "mat-arch-lapis",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-gold",
+      "kind": "static",
+      "model": "mesh-arch-gold",
+      "material": "mat-arch-gold",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-dark",
+      "kind": "static",
+      "model": "mesh-arch-dark",
+      "material": "mat-arch-dark",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-plaster",
+      "kind": "static",
+      "model": "mesh-arch-plaster",
+      "material": "mat-arch-plaster",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-trim",
+      "kind": "static",
+      "model": "mesh-arch-trim",
+      "material": "mat-arch-trim",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-stone",
+      "kind": "static",
+      "model": "mesh-arch-stone",
+      "material": "mat-arch-stone",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-pier-shade",
+      "kind": "static",
+      "model": "mesh-pier-shade",
+      "material": "mat-pier-shade",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-pier",
+      "kind": "static",
+      "model": "mesh-pier",
+      "material": "mat-pier",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-slate",
+      "kind": "static",
+      "model": "mesh-arch-slate",
+      "material": "mat-arch-slate",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-baluster",
+      "kind": "static",
+      "model": "mesh-arch-baluster",
+      "material": "mat-arch-baluster",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-arch-rail",
+      "kind": "static",
+      "model": "mesh-arch-rail",
+      "material": "mat-arch-rail",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-verde",
+      "kind": "static",
+      "model": "mesh-prop-verde",
+      "material": "mat-prop-verde",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-brass",
+      "kind": "static",
+      "model": "mesh-prop-brass",
+      "material": "mat-prop-brass",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-bronze",
+      "kind": "static",
+      "model": "mesh-prop-bronze",
+      "material": "mat-prop-bronze",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-gold",
+      "kind": "static",
+      "model": "mesh-prop-gold",
+      "material": "mat-prop-gold",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-ink",
+      "kind": "static",
+      "model": "mesh-prop-ink",
+      "material": "mat-prop-ink",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-amber",
+      "kind": "static",
+      "model": "mesh-prop-amber",
+      "material": "mat-prop-amber",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-fire",
+      "kind": "static",
+      "model": "mesh-prop-fire",
+      "material": "mat-prop-fire",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-oak",
+      "kind": "static",
+      "model": "mesh-prop-oak",
+      "material": "mat-prop-oak",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "body-prop-wax",
+      "kind": "static",
+      "model": "mesh-prop-wax",
+      "material": "mat-prop-wax",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "goblet",
+      "kind": "loot",
+      "value": 50,
+      "loot_highlight": true,
+      "interaction_radius": 1.9,
+      "model": "mesh-goblet",
+      "material": "mat-loot",
+      "transform": {
+        "position": [
+          -6.2,
+          0.85,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "jewel",
+      "kind": "loot",
+      "value": 125,
+      "loot_highlight": true,
+      "interaction_radius": 1.9,
+      "model": "mesh-jewel",
+      "material": "mat-loot",
+      "transform": {
+        "position": [
+          6.46,
+          4.48,
+          -6.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "purse",
+      "kind": "loot",
+      "value": 25,
+      "loot_highlight": true,
+      "interaction_radius": 1.9,
+      "model": "mesh-purse",
+      "material": "mat-loot",
+      "transform": {
+        "position": [
+          1.18,
+          0.56,
+          -7.72
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-0",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          -2.1,
+          0,
+          2.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-1",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          -2.1,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-2",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          -1.16,
+          0,
+          -4.55
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-3",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          1.16,
+          0,
+          -4.55
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-4",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          2.1,
+          0,
+          -3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-5",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          2.1,
+          0,
+          2.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-6",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          1.16,
+          0,
+          3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "watch-7",
+      "kind": "waypoint",
+      "transform": {
+        "position": [
+          -1.16,
+          0,
+          3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "meridian-watchman",
+      "kind": "guard",
+      "model": "mesh-guard",
+      "material": "mat-guard",
+      "transform": {
+        "position": [
+          -2.1,
+          0,
+          2.45
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "enemy_type": "watchman",
+      "behavior": "patrol",
+      "patrol": [
+        "watch-0",
+        "watch-1",
+        "watch-2",
+        "watch-3",
+        "watch-4",
+        "watch-5",
+        "watch-6",
+        "watch-7"
+      ],
+      "speed": 1.16,
+      "sight_range": 4.25,
+      "hearing_range": 4.25
+    },
+    {
+      "id": "candle-0",
+      "kind": "light",
+      "transform": {
+        "position": [
+          0,
+          1.88,
+          -1.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-1",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -6.27,
+          1.35,
+          -0.74
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-2",
+      "kind": "light",
+      "transform": {
+        "position": [
+          5.47,
+          0.38,
+          6.68
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-3",
+      "kind": "light",
+      "transform": {
+        "position": [
+          7.32,
+          5.12,
+          -7.97
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-4",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -3.14,
+          2.84,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-5",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -3.14,
+          2.62,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-6",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -4.25,
+          2.68,
+          -1.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-7",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -2.39,
+          2.5,
+          -7.44
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-8",
+      "kind": "light",
+      "transform": {
+        "position": [
+          3.14,
+          2.84,
+          9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-9",
+      "kind": "light",
+      "transform": {
+        "position": [
+          3.14,
+          2.62,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-10",
+      "kind": "light",
+      "transform": {
+        "position": [
+          4.25,
+          2.68,
+          -1.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "candle-11",
+      "kind": "light",
+      "transform": {
+        "position": [
+          2.39,
+          2.5,
+          -7.44
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.39,
+        0.105
+      ],
+      "radius": 3.6,
+      "intensity": 2.35
+    },
+    {
+      "id": "rose-light",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -3.35,
+          1.8,
+          0.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        0.32,
+        0.6,
+        1
+      ],
+      "radius": 4.4,
+      "intensity": 1.85
+    },
+    {
+      "id": "arrival",
+      "kind": "spawn",
+      "transform": {
+        "position": [
+          0,
+          0,
+          8.78
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

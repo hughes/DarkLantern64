@@ -1,0 +1,142 @@
+"""Compare Meridian Chamber dust off and on at the same camera pose in one Ares run."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import tempfile
+
+if __package__:
+    from . import build, object_cache, prepare_ares, profile_report, smoke_ares
+else:
+    import build, object_cache, prepare_ares, profile_report, smoke_ares
+
+
+ROOT = build.ROOT
+LEVEL = Path("content/meridian.json")
+END = "DL64 meridian_sweep_complete"
+WARMUP, FRAMES = 60, 120
+RATE, FPS = 46_875_000, 30
+
+
+def analyze(log):
+    """Match each phase marker to its own complete, contiguous profile windows."""
+    raw = log.read_bytes()
+    lines = raw.decode("utf-8", errors="replace").splitlines()
+    if lines.count(END) != 1:
+        raise ValueError("Missing or repeated Meridian completion marker")
+    measured = raw.partition(END.encode())[0]
+    windows, partial = profile_report.parse_windows(measured.decode("utf-8", errors="replace"))
+    if partial or any(w["ticks_per_second"] != RATE or w["debug"] for w in windows):
+        raise ValueError("Expected complete Meridian profiles without an overlay")
+
+    # The profiler also closes windows on each elapsed second, so the number
+    # of windows in a phase varies with the actual guest frame rate.
+    markers = []
+    count = 0
+    for line in lines:
+        if line.startswith("DL64 profile_end "):
+            count += 1
+        elif line.startswith("DL64 meridian_phase"):
+            markers.append((line, count))
+        elif line == END:
+            break
+    if len(markers) != 4 or markers[-1][1] != len(windows):
+        raise ValueError("Expected two complete Meridian warmup and measurement pairs")
+    modes = {}
+    start = 0
+    for i, (marker, stop) in enumerate(markers):
+        dust = i // 2
+        phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", WARMUP)
+        selected = windows[start:stop]
+        if (marker != f"DL64 meridian_phase dust={dust} phase={phase} frames={frames}"
+                or sum(w["frames"] for w in selected) != frames):
+            raise ValueError(f"Unexpected Meridian phase or frame count at {marker}")
+        if phase == "measured":
+            report = profile_report.make_report(measured, log, target_fps=FPS,
+                                                skip_windows=start, max_windows=stop-start)
+            workload = report.get("workload", {})
+            if (not report["exact_frame_samples_available"] or not report["audio_calls"]
+                    or not report.get("video", {}).get("tracked") or not report["video"]["presents"]
+                    or workload.get("frames") != FRAMES or workload["geometry_modes"] != [1]
+                    or not workload["triangles_min"]):
+                raise ValueError("Missing guest timing, VI, audio or Tiny3D workload evidence")
+            waits = [elapsed - work for w in selected
+                     for elapsed, work in zip(w["samples"]["elapsed"], w["samples"]["work"], strict=True)]
+            modes["on" if dust else "off"] = dict(
+                frames=FRAMES, windows=report["selected_window_ids"], **report["distributions"],
+                display_wait=profile_report.distribution(waits, RATE, FPS), video=report["video"],
+                workload=workload, audio_calls=report["audio_calls"], slots=report["slots"])
+        start = stop
+
+    delta = {metric: {key: modes["on"][metric][key] - modes["off"][metric][key]
+                      for key in ("average_ms", "p95_ms", "p99_ms", "max_ms", "over_budget_frames")}
+             for metric in ("work", "elapsed", "display_wait")}
+    return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
+                camera=dict(feet=[3.35, 0, 2.09], yaw_degrees=220, pitch_degrees=13),
+                ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=WARMUP,
+                modes=modes, on_minus_off=delta,
+                scope="Ares fixed-camera diagnostic with host video and sound disabled. "
+                      "Guest gameplay, audio and the dust clock advance normally. "
+                      "Work excludes display and fence waits. VI counts observe scanout. "
+                      "Differences compare summary statistics across successive windows. "
+                      "No RDP completion timing, sustained gameplay or hardware claim.")
+
+
+def run(sdk, ares, timeout):
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("Timeout must be positive and finite")
+    exe_hash = object_cache.digest(ares)
+    settings = ROOT / ".dev/ares/settings-8mb.bml"
+    if not settings.is_file():
+        settings = ares.parent / "settings.bml"
+    original = settings.read_bytes()
+    lines = original.decode("utf-8-sig").splitlines()
+    for path in ("Video/Driver", "Audio/Driver"):
+        prepare_ares.set_value(lines, path, "None")
+
+    rom = build.build_rom(sdk, meridian=True, meridian_sweep=True)
+    raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
+    manifest = json.loads(raw)
+    if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
+            or manifest.get("renderer") != "t3d" or manifest.get("capture") is not False
+            or manifest.get("debug_overlay") is not False or manifest.get("autoplay") is not False
+            or Path(manifest["level"]) != LEVEL or manifest.get("rom_sha256") != object_cache.digest(rom)):
+        raise ValueError("Expected the source-matched Tiny3D Meridian sweep ROM")
+    object_cache.assert_unchanged(manifest["input_hashes"])
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as staging:
+        private = Path(staging) / "settings.bml"
+        private.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        result = smoke_ares.exercise(ares, private, rom, "meridian-sweep", END, timeout,
+                                     manifest["rom_sha256"], provenance={"build_id": manifest["signature"]})
+    if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
+        raise ValueError("ROM or emulator changed during sweep")
+    object_cache.assert_unchanged(manifest["input_hashes"])
+    report = analyze(ROOT / result["log"])
+    report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
+                  scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
+                  rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],
+                  ares=str(ares), ares_sha256=exe_hash, settings_sha256=object_cache.digest(ROOT / result["settings"]),
+                  source_settings_sha256=hashlib.sha256(original).hexdigest(),
+                  **{k: result[k] for k in ("rom_sha256", "tested_rom", "log", "run_status", "settings",
+                                            "boot", "started_at_utc", "peak_sampled_heap_bytes")})
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("N64_INST", "C:/n64-toolchain")))
+    parser.add_argument("--ares", type=Path, default=Path(os.environ.get("ARES_EXE", str(
+        Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
+    parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--output", type=Path, default=ROOT / "build/lantern-study/meridian/sweep.json")
+    args = parser.parse_args()
+    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout)
+    profile_report.write_report(args.output, report)
+    print(json.dumps(report, indent=2))
+    print(args.output)
+
+
+if __name__ == "__main__":
+    main()

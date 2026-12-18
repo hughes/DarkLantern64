@@ -39,6 +39,19 @@ class LanternStudyTests(unittest.TestCase):
         self.assertEqual(result["rmse"], 2)
         self.assertEqual(result["temporal_rmse"], 0)
 
+    def test_two_patch_error_counts_each_row_once_and_compares_both_duplicates(self):
+        stride = study.SIZE[0] * 3
+        wall = b"".join(bytes([row]) * stride for row in range(32))
+        top = {s: wall[:17 * stride] for s in study.STATES}
+        bottom = {s: wall[15 * stride:] for s in study.STATES}
+        # Change only the extra filtering rows under one lamp setting.
+        top[0, 4] = top[0, 4][:-stride] + bytes([16 + 7]) * stride
+        bottom[0, 4] = bytes([15 + 5]) * stride + bottom[0, 4][stride:]
+        frames, overlap = study.join_halves(bottom, top)
+        self.assertEqual(frames, {s: wall for s in study.STATES})
+        self.assertAlmostEqual(overlap["overlap_rmse"], math.sqrt((7**2 + 5**2) / 50), places=5)
+        self.assertEqual(overlap["overlap_worst_channel_error"], 7)
+
     def test_wall_report_identifies_inputs_and_counts_actual_payloads(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "study"
@@ -62,3 +75,12 @@ class LanternStudyTests(unittest.TestCase):
                     self.assertEqual(len(result["view_rmse"]), 5)
                     self.assertGreater(result["held_out_rmse"], 0)
                     self.assertGreaterEqual(result["worst_state"]["rmse"], result["rmse"])
+                    split = report["two_patches"][fmt + "_" + method]
+                    per_patch = indices * 17 // 32
+                    self.assertEqual(split["bytes"], dict(
+                        packed_indices=2 * per_patch, q12_table=2 * table,
+                        static_payload=2 * (per_patch + table), rgba16_palette=2 * palette,
+                        tmem_with_tlut_reservation=per_patch + 2048))
+                    self.assertEqual(split["entries"], 2 * result["entries"])
+                    self.assertGreater(split["overlap_rmse"], 0)
+                    self.assertGreaterEqual(split["overlap_worst_channel_error"], split["overlap_rmse"])

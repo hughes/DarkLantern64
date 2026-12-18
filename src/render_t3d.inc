@@ -32,6 +32,9 @@ typedef struct {
     unsigned command_count,commands_written;
     int color_state[GPU_FRAMES];
     bool color_fog[GPU_FRAMES];
+#ifdef DL_MERIDIAN
+    bool color_highlight[GPU_FRAMES];
+#endif
     DlRenderPoseCache transform;
 } GpuModel;
 typedef struct {
@@ -50,6 +53,21 @@ static size_t gpu_peak_bytes;
 static T3DViewport gpu_viewports[GPU_FRAMES];
 static rspq_syncpoint_t gpu_fences[GPU_FRAMES];
 static unsigned gpu_frame;
+#ifdef DL_MERIDIAN
+/* Eight shafts share one CI8 carving. Preserve triangle order and switch
+ * only the TLUT where the geometry crosses into the next bay. */
+static uint8_t pier_control[64];
+static unsigned pier_fixture(const DlMesh *mesh,unsigned index){
+    DlVec3 p=mesh->vertices[mesh->indices[index]];
+    return (p.x<0?4:8)+(p.z>6?0:p.z>0?1:p.z>-6?2:3);
+}
+#endif
+#if DL_LANTERN_PATCHES == 2
+/* The only textured mesh is a 16 x 8 grid, bottom row first. Split its
+ * command stream on the horizontal seam without changing vertex indices. */
+enum { LAB_HALF_INDICES = 16 * 4 * 6 };
+static unsigned lab_upper_command;
+#endif
 static union { DlLightingPair pairs[MAX_MESH_VERTICES];uint32_t words[MAX_MESH_VERTICES][2]; } gpu_colors;
 #define gpu_group_colors gpu_colors.pairs
 _Static_assert(sizeof(DlLightingColor)==4&&sizeof(DlLightingPair)==8,"RSP color word layout");
@@ -300,6 +318,19 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             gpu_job.copy_offset+=bytes;if(gpu_job.copy_offset==vertex_bytes){gpu_job.copy_offset=0;++gpu_job.copy_buffer;}return;
         }
         for(unsigned b=0;b<batches->batch_count;++b)model->command_count+=(batches->batches[b].index_count+GPU_COMMAND_INDICES-1)/GPU_COMMAND_INDICES;
+#ifdef DL_MERIDIAN
+        if(!strcmp(g->level->models[index].id,"body-pier-shade")){
+            model->command_count+=7;
+            assertf(model->command_count<=sizeof pier_control,"Pier command overflow");
+        }
+#endif
+#if DL_LANTERN_PATCHES == 2
+        if(entry->key.texture_width){
+            assertf(mesh->index_count==2*LAB_HALF_INDICES,"Expected Lantern Lab wall grid");
+            ++model->command_count; /* At most one block straddles the seam. */
+            lab_upper_command=0;
+        }
+#endif
         model->commands=calloc(model->command_count,sizeof *model->commands);assertf(model->commands||!model->command_count,"Cannot allocate staged RSP command table");
         gpu_job.stage=8;return;
     }
@@ -307,6 +338,23 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         if(gpu_job.command_batch<batches->batch_count){
             const DlRenderBatch *batch=&batches->batches[gpu_job.command_batch];
             unsigned end=gpu_job.command_index+GPU_COMMAND_INDICES;if(end>batch->index_count)end=batch->index_count;
+#ifdef DL_MERIDIAN
+            if(!strcmp(g->level->models[index].id,"body-pier-shade")){
+                unsigned lamp=pier_fixture(mesh,batch->index_offset+gpu_job.command_index);
+                assertf(model->commands_written<model->command_count,"Unexpected pier split");
+                pier_control[model->commands_written]=lamp;
+                for(unsigned n=gpu_job.command_index+3;n<end;n+=3)
+                    if(pier_fixture(mesh,batch->index_offset+n)!=lamp){end=n;break;}
+            }
+#endif
+#if DL_LANTERN_PATCHES == 2
+            if(entry->key.texture_width){
+                unsigned first=batch->index_offset+gpu_job.command_index;
+                if(first==LAB_HALF_INDICES)lab_upper_command=model->commands_written;
+                if(first<LAB_HALF_INDICES&&batch->index_offset+end>LAB_HALF_INDICES)
+                    end=LAB_HALF_INDICES-batch->index_offset;
+            }
+#endif
             rspq_block_begin();
             if(!gpu_job.command_index)for(unsigned n=0;n<batch->group_count;++n){
                 const DlRenderBatchGroup *group=&batches->groups[batch->group_offset+n];
@@ -317,6 +365,16 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             t3d_tri_sync();model->commands[model->commands_written++]=rspq_block_end();
             gpu_job.command_index=end;if(end==batch->index_count){gpu_job.command_index=0;++gpu_job.command_batch;}return;
         }
+#if DL_LANTERN_PATCHES == 2
+        if(entry->key.texture_width){
+            assertf(lab_upper_command&&lab_upper_command<model->commands_written,"Missing wall patch");
+            model->command_count=model->commands_written;
+        }
+#endif
+#ifdef DL_MERIDIAN
+        if(!strcmp(g->level->models[index].id,"body-pier-shade"))
+            model->command_count=model->commands_written;
+#endif
         free(gpu_job.uvs);memset(&gpu_job,0,sizeof gpu_job);entry->ready=true;
     }
 }
@@ -372,6 +430,10 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
     bool night=g->level->environment.enabled;
     if(night){
         DlVec3 light=mul(add(dl_surface_light(g,lower,(DlVec3){0,1,0}),dl_surface_light(g,upper,(DlVec3){0,1,0})),0.5f);
+#ifdef DL_MERIDIAN
+        /* The two sky-facing probes miss light from below the belt. */
+        light=add(light,mul(g->lantern.color,.285f*g->lantern.intensity));
+#endif
         color_t color=night_color(g,model,light);body=(DlLightingColor){color.r,color.g,color.b,color.a};
     }else dl_lighting_scalar_prepare(g,model,0.5f*(dl_visibility(g,lower)+dl_visibility(g,upper)),&scalar);
     gpu_probe_ticks+=animation_elapsed_ticks(mark);mark=dl_profile_mark();
@@ -382,6 +444,9 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
     else dl_lighting_scalar_groups(&scalar,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
     gpu_normal_ticks+=animation_elapsed_ticks(mark);
 }
+#ifdef DL_MERIDIAN
+#include "meridian_archive_props.inc"
+#endif
 static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grouped,float highlight,bool fog,const Camera *camera){
     DlProfileMark mark=dl_profile_mark();
     const DlModelInstance *instance=&g->level->models[index];
@@ -413,6 +478,17 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
         }
         for(unsigned v=0;v<batches->vertex_count;++v){
             DlRenderVertexRef ref=batches->vertices[v];color_t color;
+#ifdef DL_MERIDIAN
+            if(index==ARCHIVE_FIRE&&archive_rims[ref.source_vertex]){
+                /* Scale from the original height, after the vertex-buffer fence. */
+                float y=mesh->vertices[ref.source_vertex].y;
+                float rim=mesh->vertices[archive_rims[ref.source_vertex]-1].y;
+                unsigned level=dl_archive.levels[archive_wick_lamp[ref.source_vertex]];
+                if(level<4)y=rim+(y-rim)*(.25f*level);
+                int16_t *position=v&1?packed[v/2].posB:packed[v/2].posA;
+                position[1]=(int16_t)roundf(y*model->mesh->packed_units);
+            }
+#endif
             if(grouped){
                 DlLightingPair pair=gpu_group_colors[model->mesh->normal_groups[ref.source_vertex]];
                 color=gpu_native(side?pair.back:pair.front);
@@ -448,18 +524,61 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
     model->color_fog[frame]=fog;
     gpu_color_ticks+=animation_elapsed_ticks(mark);
 }
+#ifdef DL_LANTERN_LAB
+/* Only the CPU-side night cache and invalidation flags change here. The RSP
+ * reads packed vertex buffers, which we still update only after its fence. */
+static void gpu_lab_relight(const DlGame *g){
+    assertf(cached_level==g->level&&night_colors[0],"Lantern Lab scene must be prepared");
+    DlLabLighting lab=dl_lab_take_lighting_change();
+    if(!lab.surroundings&&!lab.wall)return;
+    for(int i=0;i<g->level->model_count;++i){
+        const DlModelInstance *instance=&g->level->models[i];
+        /* The indexed wall is fully shaded. Defer it until Vertex is selected. */
+        if(!(instance->texture==0 ? lab.wall : lab.surroundings))continue;
+        const DlMesh *mesh=&g->level->meshes[instance->mesh];
+        unsigned first=models[i].triangle_start;
+        for(int t=0;t<mesh->index_count/3;++t){
+            NightColors *colors=&night_colors[0][first+t];
+            for(unsigned c=0;c<3;++c){
+                unsigned key=lab.keys[3*(first+t)+c];
+#ifdef DL_LANTERN_PER_CORNER
+                colors->front[c]=night_color(g,instance,dl_lab_response(key));
+#else
+                /* Irradiance is shared. RGB also depends on this model's
+                 * albedo and emission, so reuse it only within the model. */
+                DlLabVertex *entry=&lab.vertices[key];
+                if(!entry->model)entry->light=dl_lab_response(key);
+                if(entry->model!=instance){
+                    entry->color=night_color(g,instance,entry->light);
+                    entry->model=instance;
+                }
+                colors->front[c]=entry->color;
+#endif
+            }
+        }
+        for(unsigned f=0;f<GPU_FRAMES;++f)gpu_models[i]->color_state[f]=-1;
+    }
+}
+#endif
+#ifdef DL_MERIDIAN
+#include "meridian_render.inc"
+#include "meridian_archive_render.inc"
+#endif
 static void geometry_gpu(const DlGame *g){
     if(cached_level!=g->level){DlProfileMark mark=dl_profile_mark();build_cache(g);dl_profile_record(DL_PROFILE_CACHE,mark);}
+#ifdef DL_MERIDIAN
+    archive_props_update(g,&dl_archive);
+#endif
     unsigned frame=gpu_frame++%GPU_FRAMES;
+#ifdef DL_MERIDIAN
+    lamp_tile_count=0;
+    const T3DMat4FP *room_matrix=NULL;
+#endif
     DlProfileMark mark=dl_profile_mark();
     if(gpu_fences[frame])rspq_syncpoint_wait(gpu_fences[frame]);
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     Camera camera=make_camera(g);DlCameraBasis basis={camera.right,camera.up,camera.forward};
     bool lighting_changed=cached_door!=dl_game_lighting_revision(g);
-#ifdef DL_LANTERN_LAB
-    bool lamps_changed, wall_changed;
-    dl_lab_take_lighting_change(&lamps_changed, &wall_changed);
-#endif
     ++animation_frames;visible_models=transformed_vertices=0;submitted_triangles=texture_uploads=0;
     ++gpu_lighting_frames;
     unsigned animated=0,drawn=0,full=0,overlays=0;int bound_texture=-2;
@@ -502,6 +621,18 @@ static void geometry_gpu(const DlGame *g){
             }
             const DlAnimMatrix *world=&model->transform.world;
             int count=mesh->animation?mesh->animation->bone_count:1;
+#ifdef DL_MERIDIAN
+            /* Exported masonry, fixtures and floor tiles share one world
+             * transform and quantization. Keep actor and loot poses separate. */
+            bool room_pose=instance->role==DL_MODEL_STATIC&&!mesh->animation&&
+                model->mesh->packed_units==1024&&instance->position.x==0&&instance->position.y==0&&
+                instance->position.z==0&&instance->rotation.x==0&&instance->rotation.y==0&&
+                instance->rotation.z==0&&instance->scale.x==1&&instance->scale.y==1&&instance->scale.z==1;
+            if(room_pose&&room_matrix){
+                model->matrices[frame][0]=*room_matrix;
+                count=0;
+            }else if(room_pose)room_matrix=model->matrices[frame];
+#endif
             for(int b=0;b<count;++b){
                 DlAnimMatrix joint=*world,view;T3DMat4 matrix;
                 if(mesh->animation)dl_render_affine_compose(&joint,world,&animation_skin[b]);
@@ -512,7 +643,7 @@ static void geometry_gpu(const DlGame *g){
                         "RSP modelview exceeds 16.16 range (model %d); split oversized geometry",i);
                 dl_render_matrix_column_major(matrix.m,&view);t3d_mat4_to_fixed(&model->matrices[frame][b],&matrix);
             }
-            data_cache_hit_writeback(model->matrices[frame],count*sizeof(T3DMat4FP));
+            data_cache_hit_writeback(model->matrices[frame],(mesh->animation?mesh->animation->bone_count:1)*sizeof(T3DMat4FP));
         }
         /* Small dynamic flat props retain the reference lighting path. Smooth
          * guards do no CPU vertex deformation or per-face cross products. */
@@ -520,38 +651,31 @@ static void geometry_gpu(const DlGame *g){
             transform_model_vertices(g,i,pose);
         dl_profile_record(DL_PROFILE_TRANSFORMS,mark);
         mark=dl_profile_mark();
-#ifdef DL_LANTERN_LAB
-        /* Defer the wall's vertex relight until the user selects Vertex.
-         * The indexed wall already contains the complete shaded color. */
-        if(instance->texture==0 ? wall_changed : lamps_changed){
-            for(int t=0;t<mesh->index_count/3;++t){
-                unsigned triangle=cache->triangle_start+t;
-                NightColors *colors=&night_colors[0][triangle];
-                for(unsigned c=0;c<3;++c)
-                    colors->front[c]=night_color(g,instance,dl_lab_vertex(3*triangle+c));
-            }
-            for(unsigned f=0;f<GPU_FRAMES;++f)model->color_state[f]=-1;
-        }
-#endif
         if(!grouped&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed)))
             light_model(g,i,dynamic||!g->level->environment.enabled||multiple_doors);
         if(!cache->visible){dl_profile_record(DL_PROFILE_LIGHTING,mark);continue;}
         if(grouped)gpu_actor_colors(g,i,pose);
         float highlight=instance->loot_highlight?dl_loot_highlight_lift(g->elapsed,sqrtf(dot(rel,rel)),(float)i*0.73f):0;
         bool fog=center.z+cache->bounds_radius>(g->level->environment.enabled?g->level->environment.fog_near:8);
-        if(dynamic||instance->loot_highlight||fog||model->color_fog[frame]||model->color_state[frame]!=(int)dl_game_lighting_revision(g))
+        bool update_loot=instance->loot_highlight;
+#ifdef DL_MERIDIAN
+        /* Outside eight metres the lift is zero. Restore the original
+         * colors once in every previously highlighted frame slot. */
+        update_loot=highlight>0||model->color_highlight[frame];
+        model->color_highlight[frame]=highlight>0;
+#endif
+        if(dynamic||update_loot||fog||model->color_fog[frame]||model->color_state[frame]!=(int)dl_game_lighting_revision(g))
             gpu_update_colors(g,i,frame,grouped,highlight,fog,&camera);
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
 #ifdef DL_LANTERN_LAB
         if(texture!=bound_texture){
-            if(texture==0&&dl_lab_indexed()){
-                dl_lab_upload();
+            if(texture==0){
+                dl_lab_bind(textures[0],0);
                 ++texture_uploads;
                 bound_texture=texture;
             }else{
-                if(texture==0)dl_lab_vertex_bind();
                 rdpq_mode_tlut(TLUT_NONE);
             }
         }
@@ -559,16 +683,40 @@ static void geometry_gpu(const DlGame *g){
         if(texture!=bound_texture){
             rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
             if(texture>=0){
+#ifdef DL_MERIDIAN
+                if(dl_archive.transport&&archive_tile[texture])
+                    archive_bind(archive_tile[texture]-1);
+                else
+#endif
                 rdpq_sprite_upload(TILE0,textures[texture],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
                 rdpq_mode_filter(FILTER_BILINEAR);++texture_uploads;
             }
             bound_texture=texture;
         }
+#ifdef DL_MERIDIAN
+        if(lamp_floor(g,instance,mesh,model,frame)){
+            dl_profile_record(DL_PROFILE_TRIANGLES,mark);
+            continue;
+        }
+#endif
         t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
         for(int side=0;side<(instance->double_sided?2:1);++side){
             t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(texture>=0?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
             t3d_segment_set(T3D_SEGMENT_1,model->vertices[frame][side]);
-            for(unsigned command=0;command<model->command_count;++command)rspq_block_run(model->commands[command]);
+            for(unsigned command=0;command<model->command_count;++command){
+#ifdef DL_MERIDIAN
+                if(command&&dl_archive.transport&&texture>=0&&archive_tile[texture]==PIER_SHADE_TILE+1&&
+                   dl_archive.levels[pier_control[command]]!=dl_archive.levels[pier_control[command-1]])
+                    chamber_tlut(PIER_SHADE_TILE,pier_control[command]);
+#endif
+#if DL_LANTERN_PATCHES == 2
+                if(texture==0&&command==lab_upper_command&&dl_lab_indexed()){
+                    dl_lab_bind(textures[0],1);
+                    ++texture_uploads;
+                }
+#endif
+                rspq_block_run(model->commands[command]);
+            }
         }
         submitted_triangles+=mesh->index_count/3;
         if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;
@@ -576,7 +724,11 @@ static void geometry_gpu(const DlGame *g){
     }
     if(lighting_changed)report_lighting_policy(g,true);
     cached_door=dl_game_lighting_revision(g);
-    mark=dl_profile_mark();t3d_tri_sync();gpu_fences[frame]=rspq_syncpoint_new();
+    mark=dl_profile_mark();
+#ifdef DL_MERIDIAN
+    meridian_draw(g,&camera,frame);
+#endif
+    t3d_tri_sync();gpu_fences[frame]=rspq_syncpoint_new();
     rdpq_set_scissor(0,0,SCREEN_W,SCREEN_H);rdpq_set_mode_fill(rgb(0,0,0));
     dl_profile_record(DL_PROFILE_TRIANGLES,mark);
     /* RSP submission counts are candidates, not post-clip/pixel counters.

@@ -15,6 +15,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+MOTION_FPS = 12
+MOTION_COUNT = 6 * MOTION_FPS
 
 
 def validate_timeout(value):
@@ -64,9 +66,18 @@ def validate_views(data):
     return views
 
 
-def decode_captures(text, expected_count=None, expected_dimensions=None):
-    if expected_count is not None and (type(expected_count) is not int or not 1 <= expected_count <= 8):
-        raise ValueError("Expected capture count must be from 1 to 8")
+def meridian_sequence(views):
+    """Append a deterministic, fixed-pose sequence to the still comparisons."""
+    if [v["id"] for v in views[:3]] != ["clear", "rays", "drift"]:
+        raise ValueError("Expected the Meridian dust controls first")
+    return views + [dict(views[1], id=f"grain-{i:03}", animation_time=i/MOTION_FPS)
+                    for i in range(MOTION_COUNT)]
+
+
+def decode_captures(text, expected_count=None, expected_dimensions=None, *, motion=False):
+    limit = 8 + MOTION_COUNT if motion else 8
+    if expected_count is not None and (type(expected_count) is not int or not 1 <= expected_count <= limit):
+        raise ValueError(f"Expected capture count must be from 1 to {limit}")
     frames, current, complete = {}, None, False
     for line in text.splitlines():
         if line.startswith("DL64 capture_begin"):
@@ -119,11 +130,28 @@ def decode_captures(text, expected_count=None, expected_dimensions=None):
     return frames
 
 
+def verify_lantern_transitions(frames):
+    """Reject a stale wall even if only the HUD or the surrounding stone changes."""
+    def wall(frame):
+        width, _, rgb = frames[frame]
+        return b"".join(rgb[3*(y*width+96):3*(y*width+224)] for y in range(88, 152))
+
+    if wall(1) == wall(2) or wall(3) == wall(4):
+        raise ValueError("Expected lamp changes to relight the wall in both Vertex and CI8")
+    if frames[1] != frames[5]:
+        raise ValueError("Returning to Vertex at the same lamp weights changed the framebuffer")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     scenes = parser.add_mutually_exclusive_group()
     scenes.add_argument("--level", type=Path)
     scenes.add_argument("--lantern-lab", action="store_true", help="Capture eight Lantern Lab comparisons")
+    scenes.add_argument("--meridian", action="store_true", help="Capture the Meridian Chamber with dust")
+    parser.add_argument("--motion", action="store_true", help="Also capture six seconds of Meridian dust at 12 Hz")
+    parser.add_argument("--patches", type=int, choices=(1, 2), default=1, help="Indexed Lantern Lab wall patches")
+    parser.add_argument("--per-corner", action="store_true", help="Capture uncached Lantern Lab lighting")
+    parser.add_argument("--transitions", action="store_true", help="Check returning to Vertex after CI8 relighting")
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("N64_INST", "C:/n64-toolchain")))
     parser.add_argument("--ares", type=Path, default=Path(os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=180)
@@ -132,30 +160,70 @@ def main(argv=None):
     parser.add_argument("--renderer", choices=("cpu", "t3d"), default="t3d",
                         help="Renderer to capture; Tiny3D preserves the CPU capture report")
     args = parser.parse_args(argv)
-    args.level = args.level or ROOT / ("content/lantern_lab.json" if args.lantern_lab else "content/moonlit_courtyard.json")
+    if args.motion and not args.meridian:
+        parser.error("--motion requires --meridian")
+    fixture = "meridian" if args.meridian else "lantern_lab" if args.lantern_lab else "moonlit_courtyard"
+    args.level = args.level or ROOT / "content" / (fixture + ".json")
     try:
         validate_timeout(args.timeout)
-        views = validate_views(json.loads(args.level.read_text()))
+        scene_bytes = args.level.read_bytes()
+        views = validate_views(json.loads(scene_bytes))
+        if args.motion:
+            views = meridian_sequence(views)
         from PIL import Image
-        from build import build_rom, scene_paths
-        from smoke_ares import exercise
+        if __package__:
+            from . import object_cache
+            from .build import build_rom, scene_paths
+            from .prepare_ares import set_value
+            from .smoke_ares import exercise
+        else:
+            import object_cache
+            from build import build_rom, scene_paths
+            from prepare_ares import set_value
+            from smoke_ares import exercise
         level, cooked, _ = scene_paths(args.level)
-        rom = build_rom(args.sdk, level=level, capture=True, renderer=args.renderer, lantern_lab=args.lantern_lab)
+        rom = build_rom(args.sdk, level=level, capture=True, renderer=args.renderer, lantern_lab=args.lantern_lab,
+                        lantern_patches=args.patches, lantern_per_corner=args.per_corner,
+                        lantern_transitions=args.transitions, meridian=args.meridian, meridian_motion=args.motion)
+        provenance = {}
+        rom_hash = hashlib.sha256(rom.read_bytes()).hexdigest()
+        if args.meridian or args.lantern_lab:
+            manifest = json.loads((ROOT / "build" / rom.stem / "build.json").read_bytes())
+            if (manifest.get("rom_sha256") != rom_hash or manifest.get("capture") is not True
+                    or manifest.get("renderer") != "t3d" or Path(manifest.get("level") or "") != level.relative_to(ROOT)
+                    or manifest.get("meridian") is not args.meridian or manifest.get("meridian_sweep") is not False
+                    or manifest.get("meridian_motion") is not args.motion
+                    or manifest.get("lantern_lab") is not args.lantern_lab or manifest.get("lantern_sweep") is not False
+                    or level.read_bytes() != scene_bytes):
+                raise ValueError(f"Expected the source-matched {fixture} capture ROM")
+            object_cache.assert_unchanged(manifest["input_hashes"])
+            provenance = {"build_id": manifest["signature"], "source_sha256": manifest["source_sha256"]}
+        if args.lantern_lab:
+            if __package__:
+                from .lantern_transport import VIEWS, TRANSITIONS
+            else:
+                from lantern_transport import VIEWS, TRANSITIONS
+            if (manifest["lantern_patches"] != args.patches or manifest["lantern_per_corner"] != args.per_corner
+                    or manifest["lantern_transitions"] != args.transitions):
+                raise ValueError("Expected the selected Lantern Lab capture ROM")
+            settings_by_view = TRANSITIONS if args.transitions else VIEWS
+            views = [dict(view, id=name, mode=("Vertex", "CI4", "CI8")[mode], amber=amber, blue=blue)
+                     for view, (name, (mode, amber, blue)) in zip(views, settings_by_view.items(), strict=True)]
         settings = ROOT / ".dev/ares/settings-8mb.bml"
         if not settings.is_file():
             settings = args.ares.parent / "settings.bml"
         with tempfile.TemporaryDirectory(dir=cooked) as staging:
             if args.headless:
-                from prepare_ares import set_value
                 lines = settings.read_text(encoding="utf-8-sig").splitlines()
                 set_value(lines, "Video/Driver", "None")
                 set_value(lines, "Audio/Driver", "None")
                 settings = Path(staging) / "settings.bml"
                 settings.write_text("\n".join(lines) + "\n", encoding="utf-8")
             result = exercise(args.ares, settings, rom, "capture-" + level.stem, "DL64 capture_complete", args.timeout,
-                              hashlib.sha256(rom.read_bytes()).hexdigest())
+                              rom_hash, provenance=provenance)
         log = ROOT / result["log"]
-        frames = decode_captures(log.read_text(), expected_count=len(views), expected_dimensions=(320, 240))
+        frames = decode_captures(log.read_text(), expected_count=len(views), expected_dimensions=(320, 240),
+                                 motion=args.motion)
         output = Path(result["tested_rom"]).parent
         captures = []
         for ident, (width, height, pixels) in sorted(frames.items()):
@@ -167,8 +235,23 @@ def main(argv=None):
         report = dict(result, renderer=args.renderer, captures=captures, headless=args.headless,
                       measurement="Raw RDP framebuffer before VI filtering; capture timings are diagnostic only")
         report_path = cooked / ("captures.json" if args.renderer == "cpu" else "captures-t3d.json")
+        if args.meridian or args.lantern_lab:
+            object_cache.assert_unchanged(manifest["input_hashes"])
+        if args.meridian:
+            report.update(meridian=True, **provenance)
+            if args.motion:
+                report["motion_fps"] = MOTION_FPS
+                report["motion"] = captures[-MOTION_COUNT:]
+                report["captures"] = captures[:-MOTION_COUNT]
+            report_path = cooked / "captures-meridian.json"
         if args.lantern_lab:
-            report_path = cooked / "captures-transport.json"
+            suffix = ("-per-corner" if args.per_corner else "") + ("-2" if args.patches == 2 else "")
+            if args.transitions:
+                verify_lantern_transitions(frames)
+                suffix += "-transitions"
+            report.update(lantern_patches=args.patches, lantern_per_corner=args.per_corner,
+                          lantern_transitions=args.transitions)
+            report_path = cooked / f"captures-transport{suffix}.json"
         report_path.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps(report, indent=2))
         return 0

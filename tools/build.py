@@ -136,7 +136,33 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               bafford_expanded_test=False, bafford_expanded_test_capture=False,
               bafford_district_test=False, bafford_district_test_capture=False,
               bafford_district_performance_test=False, runtime_trace=False, disable_render_diagnostics=False,
-              clean_build=False, build_tag=None, lantern_lab=False, lantern_sweep=False):
+              clean_build=False, build_tag=None, lantern_lab=False, lantern_sweep=False,
+              lantern_per_corner=False, lantern_patches=1, lantern_transitions=False,
+              meridian=False, meridian_sweep=False, meridian_motion=False, meridian_tour=0,
+              archive_compare=False, meridian_nocturne=False):
+    if meridian_nocturne and not meridian_tour:
+        raise ValueError("Meridian Nocturne needs a tour capture")
+    if archive_compare and (archive_compare not in ("motion","stills") or not (meridian and capture)
+                            or meridian_tour or meridian_motion or debug_overlay):
+        raise ValueError("The archive comparison requires a dedicated Meridian capture ROM")
+    if meridian_tour and (not (meridian and capture) or meridian_motion or meridian_tour not in (1, 12, 24)):
+        raise ValueError("The Meridian tour needs a dedicated capture ROM and a supported frame stride")
+    if meridian_motion and not (meridian and capture):
+        raise ValueError("The Meridian motion sequence requires a Meridian capture ROM")
+    if meridian_sweep and (not meridian or capture or start_preset is not None or debug_overlay):
+        raise ValueError("The Meridian timing sweep requires Meridian without captures, presets or overlays")
+    if meridian:
+        fixture = ROOT / "content/meridian.json"
+        if (lantern_lab or bundle is not None or renderer != "t3d"
+                or (level is not None and Path(level).resolve() != fixture)):
+            raise ValueError("--meridian requires the standalone Meridian Chamber and Tiny3D")
+        if input_replay is not None or autoplay or scale_bench:
+            raise ValueError("Meridian uses its own interactive and capture controls")
+        level = fixture
+    if lantern_transitions and not (lantern_lab and capture):
+        raise ValueError("The Lantern Lab transition sequence requires a capture ROM")
+    if lantern_patches not in (1, 2) or (not lantern_lab and (lantern_patches != 1 or lantern_per_corner)):
+        raise ValueError("One or two wall patches and the per-corner control require Lantern Lab")
     if lantern_sweep and (not lantern_lab or capture or start_preset is not None or debug_overlay):
         raise ValueError("The Lantern Lab timing sweep is separate from captures, presets and overlays")
     if lantern_lab:
@@ -232,8 +258,22 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-capture"
     if lantern_lab:
         name += "-transport"
-    if lantern_sweep:
+    if meridian:
+        name += "-dust"
+    if meridian_motion:
+        name += "-motion"
+    if archive_compare:
+        name += "-archive-"+archive_compare
+    if meridian_tour:
+        name += ("-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
+    if lantern_sweep or meridian_sweep:
         name += "-sweep"
+    if lantern_per_corner:
+        name += "-per-corner"
+    if lantern_patches == 2:
+        name += "-split"
+    if lantern_transitions:
+        name += "-transitions"
     if scale_bench:
         name += "-scale"
     if disable_model_cull:
@@ -347,15 +387,30 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if disable_render_diagnostics:
         common += ["-DDL_DISABLE_RENDER_DIAGNOSTICS=1"]
     extra_headers = []
+    if meridian:
+        common += ["-DDL_MERIDIAN=1"]
+        if __package__:
+            from . import archive_transport, archive_vertices
+        else:
+            import archive_transport, archive_vertices
+        tables, props = work/"archive_data.h", work/"archive_props.h"
+        archive_transport.write_header(cooked_dir,tables)
+        archive_vertices.write_header(cooked_dir/"generated",props)
+        extra_headers.extend([tables,props])
+        if meridian_sweep:
+            common += ["-DDL_MERIDIAN_SWEEP=1"]
     if lantern_lab:
         if __package__:
             from .lantern_transport import write_header
         else:
             from lantern_transport import write_header
         transport_header = work / "lantern_data.h"
-        write_header(level, cooked_dir / "generated", transport_header)
+        write_header(level, cooked_dir / "generated", transport_header,
+                     patches=lantern_patches, transitions=lantern_transitions)
         extra_headers.append(transport_header)
-        common += ["-DDL_LANTERN_LAB=1"]
+        common += ["-DDL_LANTERN_LAB=1", f"-DDL_LANTERN_PATCHES={lantern_patches}"]
+        if lantern_per_corner:
+            common += ["-DDL_LANTERN_PER_CORNER=1"]
         if lantern_sweep:
             common += ["-DDL_LANTERN_SWEEP=1"]
     if replay is not None:
@@ -372,8 +427,31 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if capture:
         common += ["-DDL_CAPTURE=1"]
         data = json.loads(level.read_text())
-        from capture_ares import validate_views
+        if __package__:
+            from .capture_ares import validate_views, meridian_sequence
+        else:
+            from capture_ares import validate_views, meridian_sequence
         views = validate_views(data)
+        if archive_compare:
+            if __package__:
+                from .archive_compare import comparison_views
+            else:
+                from archive_compare import comparison_views
+            views = comparison_views(archive_compare=="motion")
+            common += ["-DDL_MERIDIAN_COMPARE=1"]
+        if meridian_motion:
+            views = meridian_sequence(views)
+        if meridian_tour:
+            if __package__:
+                from .meridian_tour import tour_views
+                from .meridian_nocturne import nocturne_views
+            else:
+                from meridian_tour import tour_views
+                from meridian_nocturne import nocturne_views
+            views = nocturne_views(meridian_tour) if meridian_nocturne else tour_views(meridian_tour)
+            common += ["-DDL_MERIDIAN_TOUR=1"]
+            if meridian_nocturne:
+                common += ["-DDL_MERIDIAN_NOCTURNE=1"]
         rows = []
         for view in views:
             door_open = view.get("door_open", False)
@@ -386,13 +464,29 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             rows.append("{{" + position + "}," + f"{math.radians(values[3]):.6f}f,{math.radians(values[4]):.6f}f," + ("true" if door_open else "false") + f",{float(view.get('animation_time',0)):.6f}f," + json.dumps(view.get("animation_clip", "")) + f",{math.radians(view.get('head_yaw',0)):.6f}f,{math.radians(view.get('head_pitch',0)):.6f}f" + "}")
         capture_header = work / "capture_views.h"
         capture_header.write_text("static const struct { DlVec3 position; float yaw,pitch; bool door_open; float animation_time; const char *animation_clip; float head_yaw,head_pitch; } dl_capture_views[]={" +
-                                  ",".join(rows) + "};\n#define DL_CAPTURE_VIEW_COUNT " + str(len(rows)) + "\n")
+                                  ",".join(rows) + "};\n#define DL_CAPTURE_VIEW_COUNT " + str(len(rows)) + "\n" +
+                                  "#define DL_CAPTURE_STRIDE " + ("1" if meridian else "30") + "\n")
+        if archive_compare:
+            settings = ["{%d,%d,%d}"%(v["desk"],v["pier"],v["transport"]) for v in views]
+            with capture_header.open("a") as out:
+                out.write("static const uint8_t archive_settings[][3]={"+",".join(settings)+"};\n")
+        if meridian_nocturne:
+            settings = []
+            for v in views:
+                if len(v["levels"])!=12 or any(type(p) is not int or not 0<=p<=4 for p in v["levels"]):
+                    raise ValueError("Invalid Nocturne lamp cue")
+                settings.append("{"+",".join(map(str,v["levels"]))+"}")
+            with capture_header.open("a") as out:
+                out.write("static const uint8_t chamber_settings[][12]={"+",".join(settings)+"};\n")
         extra_headers.append(capture_header)
     sources = [ROOT / "src" / f for f in ("game.c", "tick.c", "main.c", "dl_profile.c", "dl_music.c", "launch.c", "animation.c",
                                          "render_lighting.c", "render_batches.c", "render_transform.c", "render_texture_packing.c",
                                          "static_lighting.c", "lighting_policy.c", "lighting_bake.c", "mission.c", "world_stream.c",
                                          "stream_scene.c", "stream_coordinator.c", "stream_rom.c", "runtime_trace.c", "runtime_diagnostics.c")]
     sources += generated_sources
+    if meridian:
+        sources.extend([ROOT / "src/meridian_dust.c", ROOT / "src/meridian_lantern.c",
+                        ROOT / "src/meridian_archive.c"])
     if lantern_lab:
         sources.append(ROOT / "src/lantern_lab.c")
     if runtime_trace:
@@ -609,7 +703,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "runtime_debug_map_sha256": hashlib.sha256(debug_map_path.read_bytes()).hexdigest(),
               "static_image_bytes": image_bytes, "elapsed_seconds": round(time.perf_counter() - start, 3),
               "autoplay": autoplay, "debug_overlay": debug_overlay, "capture": capture, "lantern_lab": lantern_lab,
-              "lantern_sweep": lantern_sweep,
+              "lantern_sweep": lantern_sweep, "lantern_per_corner": lantern_per_corner,
+              "lantern_patches": lantern_patches if lantern_lab else None,
+              "lantern_transitions": lantern_transitions,
+              "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
+              "meridian_tour": meridian_tour,
+              "meridian_nocturne": meridian_nocturne,
+              "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,
               "render_diagnostics": not disable_render_diagnostics,
@@ -714,6 +814,7 @@ def run_portable_tests():
     run([shading_output], env=env)
 
     render_checks = {
+        "test_meridian_dust": ["src/meridian_dust.c"],
         "test_render_lighting": ["src/render_lighting.c", "src/render_transform.c", "src/animation.c"],
         "test_render_batches": ["src/render_batches.c"],
         "test_render_transform": ["src/render_transform.c", "src/animation.c"],
@@ -781,7 +882,11 @@ def main():
     parser.add_argument("--sdk", type=Path, default=Path(os.environ.get("N64_INST", "C:/n64-toolchain")))
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--autoplay", action="store_true")
-    parser.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
+    fixtures = parser.add_mutually_exclusive_group()
+    fixtures.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
+    fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
+    parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
+                        help="Split the Lantern Lab wall across independently fitted palettes")
     parser.add_argument("--input-replay",type=Path,help="Replay native tick commands in a diagnostic ROM")
     parser.add_argument("--debug-overlay", action="store_true", help="Start with the timing overlay visible")
     parser.add_argument("--runtime-trace", action="store_true", help="Opt in to bounded runtime lifecycle tracing and snapshots")
@@ -815,6 +920,8 @@ def main():
     parser.add_argument("--test", action="store_true")
     args = parser.parse_args()
     try:
+        if args.editor and args.meridian:
+            raise ValueError("--meridian builds a ROM. Open the scene with --editor --level content/meridian.json")
         if args.editor and (args.bundle is not None or args.start_level is not None or args.start_preset is not None or args.menu_test):
             raise ValueError("The editor opens one --level; bundle and test-start options build game ROMs")
         if args.test:
@@ -836,7 +943,8 @@ def main():
                             bafford_district_test_capture=args.bafford_district_test_capture,
                             bafford_district_performance_test=args.bafford_district_performance_test,
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
-                            clean_build=args.clean_build, build_tag=args.build_tag, lantern_lab=args.lantern_lab)
+                            clean_build=args.clean_build, build_tag=args.build_tag, lantern_lab=args.lantern_lab,
+                            lantern_patches=args.lantern_patches, meridian=args.meridian)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

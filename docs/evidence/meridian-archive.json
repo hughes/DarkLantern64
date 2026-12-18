@@ -1,0 +1,289 @@
+{
+  "source_sha256": "d513688524135ed6535a1c665c8d965db2c58f81668d7070afd5861205284e07",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "master_sha256": "2845cd67a82d775fa5c2a0c8fb2afbf3ad299946fe77916f10ace7c4ba3effe3",
+  "transport_sha256": "19f169b885b29c82201527ae7dab7ee24e1190ebd2d42e2eeb6e1a7929b034cb",
+  "groups": {
+    "Desk": [
+      "Chart-maker | candlelight",
+      "Chart-maker | three flames"
+    ],
+    "Pier": [
+      "Lantern 03 | amber",
+      "Lantern 03 | chased cage",
+      "Votives | floor pool.001",
+      "Votives | pier foot.001"
+    ]
+  },
+  "active_entries": {
+    "nave-01": 1,
+    "nave-02": 163,
+    "nave-03": 75,
+    "nave-11": 0,
+    "nave-12": 35,
+    "nave-13": 31,
+    "archive-00": 2,
+    "archive-01": 3,
+    "archive-10": 220,
+    "archive-11": 104,
+    "archive-20": 190,
+    "archive-21": 75
+  },
+  "entrance": {
+    "build_id": "143f3d43120fd10a54f3ec693a2c53ccd4f162257ae10e43fc45714c34058925",
+    "rom_sha256": "d61cbc22b0e19864cdef1067eadadbc494295d1c6558332b01d799d067bbe486",
+    "rom_bytes": 835584,
+    "static_image_bytes": 1218800,
+    "log_sha256": "60cc6abd6e7f2cc945e2aacc3d320cc1dc45f23c34f387b478fd7c9ffe487dce",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "scope": "Ares with no controller input. Both archive lights at full power. Guard on patrol.",
+    "windows": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "frames": 866,
+    "video": {
+      "vis": 1334,
+      "presents": 866,
+      "repeats": 468,
+      "ticks": 1045215834,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.090538666666667,
+      "seconds": 22.297937792,
+      "native_refresh_hz": 59.82616026844462,
+      "presented_fps": 38.837672258225666
+    },
+    "elapsed": {
+      "samples": 866,
+      "average_ms": 25.741327026943804,
+      "min_ms": 21.113536,
+      "max_ms": 33.30976,
+      "p50_ms": 25.12736,
+      "p95_ms": 31.219477333333334,
+      "p99_ms": 32.109482666666665,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "archive": {
+    "build_id": "b14047e282b358b625d840e40b945827c93a7c88c54eb816407d3b8891ad50d4",
+    "rom_sha256": "62063b094d9f59a0c902fa9827179c4e15780f2c83e58498cd629246067a2db9",
+    "rom_bytes": 835584,
+    "static_image_bytes": 1218800,
+    "log_sha256": "eb12d7f98a03c43563e5c420da7bf82338ee04af00e4aac14b9ca4f545148a2f",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "scope": "Ares with no controller input. Both archive lights at full power. Guard caught the idle player at 20.28 seconds.",
+    "windows": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "frames": 1321,
+    "video": {
+      "vis": 1321,
+      "presents": 1321,
+      "repeats": 0,
+      "ticks": 1035029804,
+      "tracked": true,
+      "max_gap_vis": 1,
+      "max_interval_ms": 20.402709333333334,
+      "seconds": 22.080635818666668,
+      "native_refresh_hz": 59.82617578807421,
+      "presented_fps": 59.82617578807421
+    },
+    "elapsed": {
+      "samples": 1321,
+      "average_ms": 16.715089457481703,
+      "min_ms": 11.933290666666666,
+      "max_ms": 22.297536,
+      "p50_ms": 16.683349333333332,
+      "p95_ms": 18.955562666666665,
+      "p99_ms": 19.552768,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "comparison": {
+    "build_id": "456a344a3519f2eb269cfebc4abf14e099848970bad1d9beb135bad0aedfdc83",
+    "rom_sha256": "71a87e45b60d456eafad8aeb14d9bcc57f31d5c67b967f3bd0aa8d13ad850414",
+    "rom_bytes": 835584,
+    "static_image_bytes": 1233416,
+    "log_sha256": "77765d9f0bdcd534f9505f40bca4fc9cb67f8c217e85f05617f7c0a2d5edddb3",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "scope": "Matched 320x165 RDP viewport before VI filtering. Readback frames excluded from timing.",
+    "prior": {
+      "rom_sha256": "269e2093999b60319ea94fff4510d91ae0f8564015e22afe0c03e25481591a11",
+      "original_camera": {
+        "id": "archive",
+        "position": [
+          -4.62,
+          0,
+          1.61
+        ],
+        "yaw": 223,
+        "pitch": -9
+      },
+      "prior_image_sha256": "e7124448c32eaaeff3d12de09c5b0197a3c97c804280838260b005ced29b62f6",
+      "changed_pixels": 0,
+      "max_rgb_delta": 0,
+      "rgb_rmse": 0.0
+    },
+    "frames": 264,
+    "pairs": 132,
+    "motion_fps": 12,
+    "video_sha256": "18518073c6d753f864d78fabb4cc213020c02c93f67f2189dc7167230db07eb6",
+    "illustration_sha256": "9a35a3c3958ebd652429a8ed4548c0296f65bf79a6c0f5cb5ae2b3eb3feb5ecd",
+    "pairs_at_full_power": 27,
+    "pairs_with_exposure_mismatch": 0,
+    "stills": [
+      {
+        "view": "Previous camera",
+        "desk": 4,
+        "pier": 4,
+        "visibility": 0.466564,
+        "changed_pixels": 0,
+        "original_sha256": "2f46dd9db146c821912c22b8a306cba06bd34bd84a08d3d18a08a7640f03d827",
+        "ci8_sha256": "c9d8b1d4bd1869391d8ebe644ee72f79f307afd4302787a279cd3af6ef83a678"
+      },
+      {
+        "view": "Both lit",
+        "desk": 4,
+        "pier": 4,
+        "visibility": 1.0,
+        "changed_pixels": 0,
+        "original_sha256": "5148b9e3781a54045e456d166e80647b94c6c068232750ddf402980777547e74",
+        "ci8_sha256": "7707277f6b2e70dc14d7245474d5dc442f51269810e91d3f7497a9b1f13dac7b"
+      },
+      {
+        "view": "Desk only",
+        "desk": 4,
+        "pier": 0,
+        "visibility": 0.900136,
+        "changed_pixels": 20040,
+        "original_sha256": "8c9cdb6a7cbb37ab05a2c3a63e6cd1f995bc3cb6c761ce8aaa71f84c15bd32f9",
+        "ci8_sha256": "9e163818d059c9f7805556b6f8f750529e46101996a6ea1123e93cf2558c6d64"
+      },
+      {
+        "view": "Pier only",
+        "desk": 0,
+        "pier": 4,
+        "visibility": 0.841274,
+        "changed_pixels": 18227,
+        "original_sha256": "7c5952faa948bbf8da0f8fb21720f0136242008c76e8885ac051e567f6631bd0",
+        "ci8_sha256": "fa5d7a09402e8f4e43ed80a352de7491dc013cabfd6c17df9970c7aded484217"
+      },
+      {
+        "view": "Mixed light",
+        "desk": 1,
+        "pier": 2,
+        "visibility": 0.800269,
+        "changed_pixels": 24495,
+        "original_sha256": "1375ed66067369d5a6206732df47b56f8db27e8ef1c02ce7e735e3c51dc5224d",
+        "ci8_sha256": "ce1210230c62fc8a6027a7288b3c562e541bd3c3d64831cb382f76549a018ac6"
+      },
+      {
+        "view": "Both out",
+        "desk": 0,
+        "pier": 0,
+        "visibility": 0.618392,
+        "changed_pixels": 29782,
+        "original_sha256": "5a760a8a8da408ac06c830f0b4fccc12cd37b3429ad2966d19be7e5fdfa70617",
+        "ci8_sha256": "3c0c47ec443b42a2556d5f0e0742b2660f4bded6fd5d51a74f277ac8cf8d4ac1"
+      },
+      {
+        "view": "Aisle lit",
+        "desk": 4,
+        "pier": 4,
+        "visibility": 1.0,
+        "changed_pixels": 0,
+        "original_sha256": "402fc93b6169ab2e2e71569276200c594194f7f693318ee1c82499b2e82a84ee",
+        "ci8_sha256": "c1541af7a9c63464e31daec10f31ec423bf664b23ee23370012081b63dd35122"
+      },
+      {
+        "view": "Aisle dark",
+        "desk": 0,
+        "pier": 0,
+        "visibility": 1.0,
+        "changed_pixels": 20767,
+        "original_sha256": "d2fe9428e2cd985726ada1a49f861cd953d4e40bcbb83bec8f6ea5ec3755fd0a",
+        "ci8_sha256": "ca83ec09b72b2e59400eac0b58fc56a826d5845f5b123c65623120f96442630f"
+      },
+      {
+        "view": "Floor",
+        "desk": 4,
+        "pier": 0,
+        "visibility": 0.466564,
+        "changed_pixels": 16789,
+        "original_sha256": "48cf1b194d9f4596b9d701c7bfd22620736ac63419cd4747b29b58064d6d018d",
+        "ci8_sha256": "bb0eb7c3fbcbc99a1848f726657375ac82f1755742daf11a60bb86aee6fc53a8"
+      },
+      {
+        "view": "Moonlight",
+        "desk": 0,
+        "pier": 0,
+        "visibility": 0.866211,
+        "changed_pixels": 19807,
+        "original_sha256": "48ff12b16bc658299d1e48dcc30185bf8f567872dc15aecef1d9b9d4ebda9f21",
+        "ci8_sha256": "6757c85e1eac28ff0441c55910c97eb8e0f2cdd243dab0c63fd384378b2cd41a"
+      },
+      {
+        "view": "Oblique",
+        "desk": 0,
+        "pier": 1,
+        "visibility": 0.337126,
+        "changed_pixels": 30434,
+        "original_sha256": "05d102424e89d293ccf894308d2b2b264b71e6054b6785911880f26a3399ab26",
+        "ci8_sha256": "1c53ad1e572fc6d5920d2be4048b8597e472ae9a3b8a9a66a35b4c055ca7de81"
+      },
+      {
+        "view": "Relit",
+        "desk": 4,
+        "pier": 4,
+        "visibility": 1.0,
+        "changed_pixels": 0,
+        "original_sha256": "5148b9e3781a54045e456d166e80647b94c6c068232750ddf402980777547e74",
+        "ci8_sha256": "7707277f6b2e70dc14d7245474d5dc442f51269810e91d3f7497a9b1f13dac7b"
+      }
+    ]
+  }
+}

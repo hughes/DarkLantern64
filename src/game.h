@@ -223,6 +223,10 @@ typedef struct {
     DlWorldEvent events[DL_EVENT_CAPACITY];
     uint16_t event_count;
     uint32_t event_overflow;
+#ifdef DL_MERIDIAN
+    DlVec3 lantern_grip;
+    DlLight lantern;
+#endif
 } DlGame;
 
 void dl_game_init(DlGame *game, const DlLevel *level);

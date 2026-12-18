@@ -12,6 +12,11 @@
 #include "tick.h"
 #include "dl_music.h"
 #include "stream_rom.h"
+#ifdef DL_MERIDIAN
+#include "meridian_lantern.h"
+#include "meridian_archive.h"
+DlArchive dl_archive;
+#endif
 #ifdef DL_LANTERN_LAB
 #include "lantern_lab.h"
 #endif
@@ -28,6 +33,10 @@ static DlRenderStats *replay_stats;
 #endif
 
 enum { SAMPLE_RATE = 32000, VOICE_COUNT = 4, REQUIRED_MEMORY = 8 * 1024 * 1024 };
+#ifdef DL_MERIDIAN_SWEEP
+enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
+       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 2 * MERIDIAN_PASS };
+#endif
 
 typedef struct {
     uint32_t phase, increment;
@@ -184,6 +193,21 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
     dl_lab_controls(pressed);
     input.use = input.noise = input.jump = false;
 #endif
+#ifdef DL_MERIDIAN
+    input.jump = false;
+#if !defined(DL_CAPTURE) && !defined(DL_MERIDIAN_SWEEP)
+    unsigned dpad=(pad.btn.d_left?DL_ARCHIVE_LEFT:0)|(pad.btn.d_right?DL_ARCHIVE_RIGHT:0)|
+                  (pad.btn.d_up?DL_ARCHIVE_UP:0)|(pad.btn.d_down?DL_ARCHIVE_DOWN:0);
+    static bool light_keys;
+    if(pad.btn.l)light_keys=true;
+    if(light_keys){
+        input.strafe=input.forward=0;
+        if(!pad.btn.l&&!pad.btn.c_left&&!pad.btn.c_right&&!pad.btn.c_down&&!pad.btn.c_up)light_keys=false;
+    }
+    if(dl_chamber_controls(&dl_archive,pad.btn.l,dpad,&dl_meridian_dust_enabled,
+                           pressed.c_left,pressed.c_right,pressed.c_down))return input;
+#endif
+#endif
     if (pad.btn.d_up) input.look = 1;
     if (pad.btn.d_down) input.look = -1;
     if (pad.btn.d_left) input.turn = -1;
@@ -246,6 +270,15 @@ static void start_level(DlGame *game, const DlLauncher *launcher, DlRenderStats 
     dl_render_release_scene();
     dl_stream_rom_close();
     const DlLevel *level = dl_launcher_active_level(launcher);
+#ifdef DL_MERIDIAN
+    static DlLevel chamber;
+    static DlQueryCache chamber_queries;
+    chamber=*level;
+    assertf(dl_archive_init(&dl_archive,&chamber),"Expected Meridian archive fixtures");
+    assertf(dl_game_prepare_query_cache(&chamber_queries,level),"Invalid chamber collision data");
+    chamber.query_cache=&chamber_queries;
+    level=&chamber;
+#endif
 #ifdef DL_LANTERN_LAB
     level = dl_lab_start(level);
 #endif
@@ -969,6 +1002,8 @@ int main(void) {
 #endif
 #ifdef DL_LANTERN_LAB
     debugf("DL64 controls stick=look dpad=look c_up_down=move c_left_right=strafe l=mode z=crouch a=amber b=blue r=restart start=debug\n");
+#elif defined(DL_MERIDIAN)
+    debugf("DL64 controls stick=look dpad=look c_up_down=move c_left_right=strafe l=dust l_c_left_right=select l_c_down=all l_left=selected l_right=pier l_up=transport l_down=restore z=crouch a=take b=noise r=restart start=debug\n");
 #else
     debugf("DL64 controls stick=look dpad=look c_up_down=move c_left_right=strafe l=jump z=crouch a=use b=noise r=restart start=debug z_start=level_menu\n");
 #endif
@@ -1015,6 +1050,19 @@ int main(void) {
         bool next_debug = stats.debug;
         DlLaunchInput menu;
         DlInput input = read_input(&next_debug,&launcher,&menu);
+#ifdef DL_MERIDIAN_SWEEP
+        if(stats.frames < MERIDIAN_END){
+            input=(DlInput){0};
+            menu=(DlLaunchInput){0};
+            next_debug=false;
+            dl_meridian_dust_enabled=stats.frames >= MERIDIAN_PASS;
+            if(stats.frames==MERIDIAN_PASS){
+                /* Repeat the same patrol from spawn for the second warmup. */
+                dl_game_init(&game,game.level);
+                clock=(DlTickClock){0};
+            }
+        }
+#endif
 #ifdef DL_STREAM_TEST
         dt=DL_TICK_SECONDS;
         input=stream_test_input(&game,&launcher,&menu);
@@ -1113,10 +1161,29 @@ int main(void) {
         dl_lab_sweep(&game,stats.frames);
 #endif
 #ifdef DL_CAPTURE
-        unsigned view=stats.frames/30;
+        unsigned view=stats.frames/DL_CAPTURE_STRIDE;
         if(view>=DL_CAPTURE_VIEW_COUNT)view=DL_CAPTURE_VIEW_COUNT-1;
 #ifdef DL_LANTERN_LAB
         dl_lab_capture(view);
+#endif
+#ifdef DL_MERIDIAN_TOUR
+#ifdef DL_MERIDIAN_NOCTURNE
+        assertf(dl_chamber_set(&dl_archive,chamber_settings[view],true),"Invalid chamber lighting cue");
+#endif
+        /* Run real 60 Hz world ticks with the player at the safe entrance.
+         * Only the render copy below receives the dolly's pose. */
+        unsigned target=(unsigned)roundf(dl_capture_views[view].animation_time*DL_TICK_RATE);
+        while(clock.tick<target)dl_tick_step(&clock,(DlInput){0},gameplay_tick,&game);
+        assertf(!game.caught&&game.enemy_count==1&&game.enemies[0].state==DL_PATROL,
+                "Meridian tour interrupted at frame %u",view);
+        dl_meridian_dust_enabled=true;
+#else
+#ifdef DL_MERIDIAN_COMPARE
+        dl_meridian_dust_enabled=true;
+        assertf(dl_archive_set(&dl_archive,archive_settings[view][0],archive_settings[view][1],
+                               archive_settings[view][2]),"Invalid archive comparison settings");
+#elif defined(DL_MERIDIAN)
+        dl_meridian_dust_enabled = view != 0;
 #endif
         game.player=dl_capture_views[view].position;
         game.yaw=dl_capture_views[view].yaw;game.pitch=dl_capture_views[view].pitch;
@@ -1125,9 +1192,13 @@ int main(void) {
         game.elapsed=dl_capture_views[view].animation_time;
         dl_render_set_animation_preview(dl_capture_views[view].animation_clip,game.elapsed,
             dl_capture_views[view].head_yaw,dl_capture_views[view].head_pitch);
+#ifdef DL_MERIDIAN
+        dl_meridian_lantern_update(&game);
+#endif
         game.visibility=dl_visibility(&game,dl_player_eye(&game));
+#endif
         input=(DlInput){0};dt=0;
-        if(stats.frames<DL_CAPTURE_VIEW_COUNT*30&&stats.frames%30==29)
+        if(stats.frames<DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE&&(stats.frames+1)%DL_CAPTURE_STRIDE==0)
             dl_render_request_capture((int)view+1);
 #endif
         uint32_t old_sound = game.sound_serial;
@@ -1211,16 +1282,53 @@ int main(void) {
 #ifdef DL_BAFFORD_DISTRICT_PERFORMANCE_TEST
         uint32_t perf_render_start=TICKS_READ();
 #endif
+#ifdef DL_MERIDIAN_TOUR
+        static DlGame shot;
+        shot=game;
+        shot.player=dl_capture_views[view].position;
+        shot.yaw=dl_capture_views[view].yaw;
+        shot.pitch=dl_capture_views[view].pitch;
+        if(stats.frames<DL_CAPTURE_VIEW_COUNT)
+            debugf("DL64 tour frame=%u tick=%lu guard=%.3f,%.3f hand=%.3f,%.3f,%.3f lamp=%.3f,%.3f,%.3f\n",
+                view,(unsigned long)clock.tick,game.enemies[0].position.x,game.enemies[0].position.z,
+                game.lantern_grip.x,game.lantern_grip.y,game.lantern_grip.z,
+                game.lantern.position.x,game.lantern.position.y,game.lantern.position.z);
+        stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
+#elif defined(DL_MERIDIAN_SWEEP)
+        /* Keep the camera out of the watchman's perception. */
+        static DlGame shot;
+        shot=game;
+        if(stats.frames<MERIDIAN_END){
+            shot.player=(DlVec3){3.35f,0,2.09f};
+            shot.yaw=3.83972435f;
+            shot.pitch=.22689280f;
+        }
+        stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
+#else
         stats.cpu_ms = dl_render_frame(&game, &stats) + update_ms;
+#endif
 #ifdef DL_BAFFORD_DISTRICT_PERFORMANCE_TEST
         uint32_t perf_render_ticks=TICKS_READ()-perf_render_start;
 #endif
         dl_stream_rom_submitted();
         ++stats.frames;
         dl_profile_frame_end();
+#ifdef DL_MERIDIAN_SWEEP
+        if(stats.frames <= MERIDIAN_END){
+            unsigned phase=stats.frames % MERIDIAN_PASS;
+            if(phase==MERIDIAN_WARMUP || phase==0){
+                dl_profile_report();
+                debugf("DL64 meridian_phase dust=%d phase=%s frames=%d\n",dl_meridian_dust_enabled,
+                       phase ? "warmup" : "measured", phase ? MERIDIAN_WARMUP : MERIDIAN_FRAMES);
+                if(phase)dl_profile_reset(); /* Exclude the warmup report from sample one. */
+                if(stats.frames==MERIDIAN_END)debugf("DL64 meridian_sweep_complete\n");
+            }
+        }
+#endif
 #ifdef DL_LANTERN_SWEEP
         if(stats.frames==LAB_END){
             dl_profile_report();
+            dl_lab_finish();
             debugf("DL64 lantern_sweep_complete\n");
         }
 #endif
@@ -1258,7 +1366,7 @@ int main(void) {
 #endif
         stats.debug = next_debug;
 #ifdef DL_CAPTURE
-        if(stats.frames==DL_CAPTURE_VIEW_COUNT*30)debugf("DL64 capture_complete views=%d\n",DL_CAPTURE_VIEW_COUNT);
+        if(stats.frames==DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE)debugf("DL64 capture_complete views=%d\n",DL_CAPTURE_VIEW_COUNT);
 #endif
 #ifdef DL_AUTOPLAY
         if (!profile_terminal && (game.complete || game.caught)) {

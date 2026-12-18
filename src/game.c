@@ -1,4 +1,7 @@
 #include "game.h"
+#ifdef DL_MERIDIAN
+#include "meridian_lantern.h"
+#endif
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -594,8 +597,19 @@ static DlVec3 incident_light(const DlGame *g, DlVec3 p, DlVec3 normal, bool surf
                           clampf(environment->moon_intensity, 0, 16) * facing);
         }
     }
-    for (int i = 0; g->level->lights && i < g->level->light_count; ++i) {
+    int fixed_count = g->level->lights ? g->level->light_count : 0;
+    int count = fixed_count;
+#ifdef DL_MERIDIAN
+    /* The optional carried light never enters the offline bake. Both guard
+     * sight and actor probes use the ordinary occlusion and falloff below. */
+    if (g->lantern.intensity > 0) ++count;
+#endif
+    for (int i = 0; i < count; ++i) {
+#ifdef DL_MERIDIAN
+        const DlLight *light = i == fixed_count ? &g->lantern : &g->level->lights[i];
+#else
         const DlLight *light = &g->level->lights[i];
+#endif
         if (!finite_position(light->position) || !isfinite(light->radius) ||
             !isfinite(light->intensity) || light->radius <= 0 || light->intensity <= 0) continue;
         DlVec3 delta = {light->position.x - p.x, light->position.y - p.y, light->position.z - p.z};
@@ -903,6 +917,9 @@ void dl_game_init(DlGame *g, const DlLevel *level) {
     for (int i = 0; i < g->enemy_count; ++i) init_enemy(&g->enemies[i], &level->enemies[i]);
     g->sound_age = 10;
     g->grounded = supported(g, g->player, PLAYER_RADIUS);
+#ifdef DL_MERIDIAN
+    dl_meridian_lantern_update(g);
+#endif
     g->visibility = dl_visibility(g, dl_player_eye(g));
 }
 void dl_game_set_active_enemies(DlGame *g, uint16_t mask) {
@@ -1050,6 +1067,9 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
             if (enemy_active(g, enemy)) update_guard(g, enemy, step_dt);
         if (g->player.y < -20) { dl_game_init(g, g->level); return; }
     }
+#ifdef DL_MERIDIAN
+    dl_meridian_lantern_update(g);
+#endif
 }
 const char *dl_guard_state_name(DlGuardState state) {
     switch (state) {

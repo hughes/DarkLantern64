@@ -3,6 +3,9 @@
 
 #include "game.h"
 #include "launch.h"
+#ifdef DL_MERIDIAN
+extern bool dl_meridian_dust_enabled;
+#endif
 #ifdef DL_RENDER_T3D
 #define DL_RENDER_BACKEND "rsp-tiny3d"
 #else

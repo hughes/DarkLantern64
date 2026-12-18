@@ -238,7 +238,8 @@ void dl_profile_frame_end(void) {
     boundary = end;
     active = false;
 #ifdef DL_LANTERN_SWEEP
-    dl_lab_sample(elapsed, elapsed - frame_ticks[DL_PROFILE_DISPLAY_WAIT]);
+    dl_lab_sample(elapsed, elapsed - frame_ticks[DL_PROFILE_DISPLAY_WAIT],
+                  frame_ticks[DL_PROFILE_LIGHTING], frame_ticks[DL_PROFILE_AUDIO_MIX]);
 #endif
     /* End-to-end boundaries include previous reporting/bookkeeping in OTHER
      * on the next frame. No forced RSP/RDP sync is introduced by profiling. */

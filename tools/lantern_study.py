@@ -68,6 +68,35 @@ def metrics(reference, frames):
                 temporal_rmse=round(math.sqrt(changes / (steps * samples)), 5))
 
 
+def join_halves(bottom, top):
+    """Use 16 rows per half and compare both copies of source rows 15 and 16."""
+    stride = 3 * SIZE[0]
+    frames = {s: top[s][:-stride] + bottom[s][stride:] for s in STATES}
+    differences = [abs(a - b) for s in STATES
+                   for a, b in zip(top[s][-2*stride:], bottom[s][:2*stride], strict=True)]
+    return frames, dict(overlap_rmse=round(math.sqrt(sum(d*d for d in differences) / len(differences)), 5),
+                        overlap_worst_channel_error=max(differences))
+
+
+def measure(layers, reference, count, train, patches):
+    tiles, images, tables = [], [], []
+    used = 0
+    for indices, table in lantern_transport.fit_patches(layers, count, patches, train):
+        tiles.append({state: indexed_frame(indices, table, *state) for state in STATES})
+        images.append(lantern_transport.pack_indices(indices, count, len(indices) // SIZE[0]))
+        tables.append(b"".join(struct.pack(">9H", *row) for row in table))
+        used += len(set(indices))
+    frames, overlap = (tiles[0], {}) if patches == 1 else join_halves(*tiles)
+    packed, table_bytes = b"".join(images), b"".join(tables)
+    return frames, dict(
+        **metrics(reference, frames), **overlap, entries=count * patches, used_entries=used,
+        bytes=dict(packed_indices=len(packed), q12_table=len(table_bytes),
+                   static_payload=len(packed) + len(table_bytes), rgba16_palette=2 * count * patches,
+                   tmem_with_tlut_reservation=len(images[0]) + 2048),
+        packed_indices_sha256=hashlib.sha256(packed).hexdigest(),
+        q12_table_be_sha256=hashlib.sha256(table_bytes).hexdigest())
+
+
 def comparison(frames, results):
     """Nearest-neighbour enlargement keeps each cooked texel inspectable."""
     base, dim, bright = "#10151C", "#ADBBC9", "#F0F3F5"
@@ -111,20 +140,10 @@ def run(output_dir):
     layers = lantern_wall_reference.bake(*SIZE)
     reference = {state: reference_frame(layers, *state) for state in STATES}
     frames = {"reference": reference}
-    results = {}
+    results, split = {}, {}
     for key, _, count, train in METHODS:
-        indices, linear = train(layers, count)
-        table = lantern_transport.quantize(linear)
-        frames[key] = {state: indexed_frame(indices, table, *state) for state in STATES}
-        table_bytes = b"".join(struct.pack(">9H", *row) for row in table)
-        packed = lantern_transport.pack_indices(indices, count)
-        results[key] = dict(
-            **metrics(reference, frames[key]), entries=count, used_entries=len(set(indices)),
-            bytes=dict(packed_indices=len(packed), q12_table=len(table_bytes),
-                       static_payload=len(packed) + len(table_bytes), rgba16_palette=2 * count,
-                       tmem_with_tlut_reservation=len(packed) + 2048),
-            packed_indices_sha256=hashlib.sha256(packed).hexdigest(),
-            q12_table_be_sha256=hashlib.sha256(table_bytes).hexdigest())
+        frames[key], results[key] = measure(layers, reference, count, train, 1)
+        _, split[key] = measure(layers, reference, count, train, 2)
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -138,7 +157,11 @@ def run(output_dir):
         error="Pooled RGB RMSE on 0-255 channels after RGB5 bit replication vs 8-bit reference. Training RMSE uses the same four corner states for both methods.",
         temporal="RMSE of differences between predicted and reference changes over all 40 single-lamp quarter steps.",
         reference_rgb8_sha256=hashlib.sha256(b"".join(reference.values())).hexdigest(),
-        comparison_sha256=hashlib.sha256(image_path.read_bytes()).hexdigest(), results=results)
+        comparison_sha256=hashlib.sha256(image_path.read_bytes()).hexdigest(), results=results,
+        split_scope="Two independently fitted 64x17 patches in bottom-first draw order. Each contributes "
+                    "16 rows. Overlap compares both RGB8 copies of rows 15 and 16 across all 25 states "
+                    "before filtering. Payloads and palettes are totals, TMEM is per bind.",
+        two_patches=split)
     (output_dir / "metrics.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return report
 
@@ -150,6 +173,9 @@ def main():
     report = run(args.output_dir)
     for key, result in report["results"].items():
         print(f"{key:14s}  held-out RMSE {result['held_out_rmse']:6.2f}   temporal RMSE {result['temporal_rmse']:6.2f}")
+        split = report["two_patches"][key]
+        print(f"  two patches   held-out RMSE {split['held_out_rmse']:6.2f}   temporal RMSE {split['temporal_rmse']:6.2f}"
+              f"   overlap RMSE {split['overlap_rmse']:6.2f}   max channel difference {split['overlap_worst_channel_error']}")
     print(args.output_dir / "comparison.png")
     print(args.output_dir / "metrics.json")
 

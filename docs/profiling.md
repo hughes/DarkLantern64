@@ -4,6 +4,8 @@ The ROM records a small breakdown of **emulated elapsed time per frame**. Use it
 
 The [first measured baseline](profiling-baseline.md) records the automated route and its capture hashes.
 
+The [Lantern Lab study](lantern-lab.md) compares vertex lighting with two indexed formats and breaks down lamp-change costs in a separate resident Tiny3D fixture.
+
 ## Record and read a session
 
 1. Close the previous game window, then use the editor's **Play level**, or run **DarkLantern64: Launch game** in VS Code and select a saved level. `python tools/build.py --run` still launches the saved Lantern Store directly from the repository folder.

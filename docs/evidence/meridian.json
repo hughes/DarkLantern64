@@ -1,0 +1,331 @@
+{
+  "source_sha256": "d513688524135ed6535a1c665c8d965db2c58f81668d7070afd5861205284e07",
+  "scene_sha256": "1736730a0612648c7f80b38fd08e2897f83d0a08e8cc924d097606acbcdc7ab5",
+  "counts": {
+    "entities": 147,
+    "meshes": 66,
+    "models": 66,
+    "colliders": 59,
+    "floors": 0,
+    "instanced_vertices": 4994,
+    "instanced_triangles": 3970,
+    "lights": 13,
+    "enemies": 1,
+    "test_starts": 6,
+    "patrol_points": 8
+  },
+  "interactive": {
+    "build_id": "ad6c1487389943ca3d327890df3a0298db21578161ce6fdc0fdc16dce89925cd",
+    "rom_sha256": "2ffa9612cfc77855f4766e41041de0f2f4be90b731bf80b32d14c9396723718b",
+    "rom_bytes": 786432,
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "static_image_bytes": 1132048,
+    "log_sha256": "9fbe2384fa84c0064b50f6c0a725baf40cf382966496d6d60b34f51db98a4cab",
+    "peak_sampled_heap_bytes": 1597376,
+    "scope": "Ares headless. Still player at ordinary entrance. Guest audio enabled. Host video and sound disabled. Skip two startup windows.",
+    "selected_window_ids": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "distributions": {
+      "elapsed": {
+        "samples": 837,
+        "average_ms": 26.7047824006372,
+        "min_ms": 20.918698666666668,
+        "max_ms": 34.37544533333333,
+        "p50_ms": 25.799168,
+        "p95_ms": 31.879637333333335,
+        "p99_ms": 32.75287466666666,
+        "over_budget_frames": 4,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "work": {
+        "samples": 837,
+        "average_ms": 26.686701521306254,
+        "min_ms": 20.900906666666668,
+        "max_ms": 34.357546666666664,
+        "p50_ms": 25.781312,
+        "p95_ms": 31.861312,
+        "p99_ms": 32.735061333333334,
+        "over_budget_frames": 4,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      }
+    },
+    "workload": {
+      "frames": 837,
+      "geometry_modes": [
+        1
+      ],
+      "full_body_coverage_measured": false,
+      "geometry_evidence": "RSP model bounds candidates and pre-clip triangle submission; full-body coverage unavailable",
+      "animated_min": 1,
+      "animated_max": 1,
+      "full_min": 0,
+      "full_max": 0,
+      "drawn_min": 1,
+      "drawn_max": 1,
+      "triangles_min": 4602,
+      "triangles_max": 4882,
+      "heads_min": 0,
+      "heads_max": 0
+    },
+    "video": {
+      "vis": 1337,
+      "presents": 837,
+      "repeats": 500,
+      "ticks": 1047566132,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.965056,
+      "seconds": 22.348077482666667,
+      "native_refresh_hz": 59.8261752509578,
+      "presented_fps": 37.4528860770768
+    }
+  },
+  "capture": {
+    "build_id": "d80713c2b6259810ad686d6d8fc5f7bf358774f5dab4a19765f35e5c801fc064",
+    "rom_sha256": "269e2093999b60319ea94fff4510d91ae0f8564015e22afe0c03e25481591a11",
+    "rom_bytes": 786432,
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "static_image_bytes": 1133144,
+    "log_sha256": "7c09b71fb1c8310948fe5695b00f21ccac2eab8646a1ee87ee35fd463d4e2287",
+    "stills": {
+      "clear": "1b558f54ea90a885ba0097d4bfc10e7cace447c3d0680c6b0cb5c4d2558d70d0",
+      "rays": "e51e3e8ef97444ba1a0cdd68534e4c07f504a9062e1df7e83b51cd84c308059d",
+      "drift": "b74419925ec7e65a71a9094fe49b91103908cd347166dfbf90d3272bd5330d68",
+      "nave": "a24fbe344e5d93004321e8df53672c097586d4853de1434e40987ac9d221f250",
+      "gate": "b80a6a4298d72db6b485db57ed6fd7fcabe93801ca5e651d74dd20096c3597ae",
+      "gallery": "973772b3442a4c9c61031cfc90efd3a7cc02662f0ff9c8d6cf164f805e9a4d44",
+      "archive": "e7124448c32eaaeff3d12de09c5b0197a3c97c804280838260b005ced29b62f6",
+      "return": "36d1cd566ba3f40f80f8d1508d3cd8d794acefae79357c8dd1ca29fb5e5a05f7"
+    }
+  },
+  "sweep": {
+    "build_id": "0569587f5673569c121c6ba7fdd838c6425d6a84dd8a9704c96860a339483499",
+    "rom_sha256": "a435f7e54847a6bf76d8a081a7e46f6bc5772cc9351645af400cf0df799fc9ae",
+    "rom_bytes": 786432,
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "static_image_bytes": 1136112,
+    "log_sha256": "48131c1070de128dc9cb490f4ed8ed9b4fdeee1e5a23cefffd0aa766cff80ad5",
+    "scope": "Ares fixed-camera diagnostic with host video and sound disabled. Guest gameplay, audio and the dust clock advance normally. Work excludes display and fence waits. VI counts observe scanout. Differences compare summary statistics across successive windows. No RDP completion timing, sustained gameplay or hardware claim.",
+    "camera": {
+      "feet": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw_degrees": 220,
+      "pitch_degrees": 13
+    },
+    "ticks_per_second": 46875000,
+    "comparison_budget_fps": 30,
+    "warmup_frames_per_mode": 60,
+    "peak_sampled_heap_bytes": 1597360,
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "source_settings_sha256": "56a17ad1c8ae507d5e2a03c7b16ecf689d76e419423682183a27acc02f3c4c94",
+    "on_minus_off": {
+      "work": {
+        "average_ms": 0.63873173333333,
+        "p95_ms": 0.08742400000000217,
+        "p99_ms": -0.32413866666666635,
+        "max_ms": -0.36059733333333455,
+        "over_budget_frames": 0
+      },
+      "elapsed": {
+        "average_ms": 0.6374067555555527,
+        "p95_ms": 0.08546133333333472,
+        "p99_ms": -0.32588799999999907,
+        "max_ms": -0.3606186666666673,
+        "over_budget_frames": 0
+      },
+      "display_wait": {
+        "average_ms": -0.0013249777777777777,
+        "p95_ms": -0.000896000000000001,
+        "p99_ms": -0.037717333333333325,
+        "max_ms": -0.053482666666666664,
+        "over_budget_frames": 0
+      }
+    },
+    "modes": {
+      "off": {
+        "frames": 120,
+        "work": {
+          "samples": 120,
+          "average_ms": 22.753767111111113,
+          "min_ms": 18.345066666666668,
+          "max_ms": 26.584469333333335,
+          "p50_ms": 22.671296,
+          "p95_ms": 25.863253333333333,
+          "p99_ms": 26.460053333333335,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 22.785845333333334,
+          "min_ms": 18.375957333333332,
+          "max_ms": 26.615338666666666,
+          "p50_ms": 22.702165333333333,
+          "p95_ms": 25.896085333333332,
+          "p99_ms": 26.490944,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 163,
+          "presents": 119,
+          "repeats": 44,
+          "ticks": 127714206,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.224341333333335,
+          "seconds": 2.724569728,
+          "native_refresh_hz": 59.82596015982748,
+          "presented_fps": 43.67662122097835
+        },
+        "workload": {
+          "frames": 120,
+          "geometry_modes": [
+            1
+          ],
+          "full_body_coverage_measured": false,
+          "geometry_evidence": "RSP model bounds candidates and pre-clip triangle submission; full-body coverage unavailable",
+          "animated_min": 1,
+          "animated_max": 1,
+          "full_min": 0,
+          "full_max": 0,
+          "drawn_min": 1,
+          "drawn_max": 1,
+          "triangles_min": 4398,
+          "triangles_max": 4590,
+          "heads_min": 0,
+          "heads_max": 0
+        },
+        "audio_calls": 69
+      },
+      "on": {
+        "frames": 120,
+        "work": {
+          "samples": 120,
+          "average_ms": 23.392498844444443,
+          "min_ms": 20.188032,
+          "max_ms": 26.223872,
+          "p50_ms": 23.78402133333333,
+          "p95_ms": 25.950677333333335,
+          "p99_ms": 26.135914666666668,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 23.423252088888887,
+          "min_ms": 20.212885333333332,
+          "max_ms": 26.25472,
+          "p50_ms": 23.814890666666667,
+          "p95_ms": 25.981546666666667,
+          "p99_ms": 26.165056,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 167,
+          "presents": 119,
+          "repeats": 48,
+          "ticks": 130847041,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 18.71285333333333,
+          "seconds": 2.791403541333333,
+          "native_refresh_hz": 59.82653440363241,
+          "presented_fps": 42.630883796600344
+        },
+        "workload": {
+          "frames": 120,
+          "geometry_modes": [
+            1
+          ],
+          "full_body_coverage_measured": false,
+          "geometry_evidence": "RSP model bounds candidates and pre-clip triangle submission; full-body coverage unavailable",
+          "animated_min": 1,
+          "animated_max": 1,
+          "full_min": 0,
+          "full_max": 0,
+          "drawn_min": 1,
+          "drawn_max": 1,
+          "triangles_min": 4534,
+          "triangles_max": 4758,
+          "heads_min": 0,
+          "heads_max": 0
+        },
+        "audio_calls": 70
+      }
+    }
+  },
+  "tour": {
+    "build_id": "3ba43db4c17376618e4a82a74b7bbfb0ef74a6693f3f308a353cf8b0fdd6bae6",
+    "rom_sha256": "d2fec51eb89eda766c3c94900d58a5da01564c27c641f95179aa7c03d457ca7e",
+    "rom_bytes": 819200,
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=66 models=66 colliders=59 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "static_image_bytes": 1177896,
+    "log_sha256": "25ceccf52934c0b930da549ca45cd969d36a3e8daa32aa11f09afead9cb160d5",
+    "shots": [
+      "Procession",
+      "West archive",
+      "High walk",
+      "Watch",
+      "The sun",
+      "Lunar hours",
+      "Garnet",
+      "Star rose"
+    ],
+    "frames": 855,
+    "sequence_sha256": "efd5ba65c72ec469bb4b245c26a20834ad0183f2e3b1bf452b20ed28a5012b34",
+    "fps": 30,
+    "duration": 28.5,
+    "movie_sha256": "3c6263f7a78acf94dddebec6bdc6f4d918cd575650d598b0603601a46860c20b",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "source_resolution": [
+      320,
+      165
+    ],
+    "movie_resolution": [
+      1280,
+      720
+    ],
+    "audio": false,
+    "images": {
+      "nave": {
+        "frame": 56,
+        "sha256": "af5e00b231cd642d1feb615fdbf387c36f979e48657dc32bc65f78b469b604da"
+      },
+      "watch": {
+        "frame": 383,
+        "sha256": "d345cab91477ac9cd9004c427f2a9fc29ef2b2617aa45f3412bbc835528fb03b"
+      },
+      "rays": {
+        "frame": 837,
+        "sha256": "018cbfc0df29d4e41dbc940a5683936caefdd53651425a678fbe7928be9514b1"
+      }
+    }
+  }
+}

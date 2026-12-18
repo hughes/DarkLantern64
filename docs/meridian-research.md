@@ -3,11 +3,11 @@
 **Keep [issue #7](https://github.com/hughes/DarkLantern64/issues/7) open.**
 The strongest candidate for a production trial is fixed-index CI8 relighting
 on a small number of static surfaces. Keep Meridian as a selectable research
-fixture. The moving entrance test fell short of the 320 × 240 target of
-sustained 30 fps even with steady lamps.
+fixture. The optimized entrance test averaged over 30 presentations per
+second with all effects enabled. Long frames still interrupt the motion.
 
 This local assessment covers the December 18, 2026 records through the
-Midnight gameplay build. [Build and play the chamber](meridian-chamber.md#play-and-capture)
+Midnight lamp and [walk shadow study](meridian-moonlight.md). [Build and play the chamber](meridian-chamber.md#play-and-capture)
 or [reproduce the isolated wall study](lantern-lab.md#reproduce-the-experiment).
 
 ## Milestone evidence
@@ -26,6 +26,101 @@ disabled. Times are elapsed milliseconds including waits. The paired movies
 read back the 320 × 165 gameplay viewport offline and prewarm the detail cache
 at cuts. Their playback rate cannot establish gameplay performance.
 
+### Midnight with all effects
+
+**Precomputing lamp changes cut switching frames over budget from 25 to
+11 in the 120-frame entrance test.** The [three runs](evidence/meridian-spikes.json)
+of `6d5cfbe` reproduced the same results at the precision shown. The
+comparison uses the optimized ROM from the [first pass](#first-performance-pass).
+Both sides include Midnight, polished brass, bloom, dust, the guard and
+streamed detail. Run `python tools/profile_meridian.py --lamps` to repeat
+the current sweep. Each phase starts with 60 warmup frames.
+
+| Entrance route | Presents/s | Mean ms | p95 ms | p99 ms | Worst ms | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Steady, first pass | 32.96 | 30.26 | 33.55 | 36.36 | 36.53 | 11/120 |
+| Steady, precomputed | 33.39 | 29.99 | 33.36 | 33.99 | 35.10 | 7/120 |
+| Switching, first pass | 31.63 | 31.72 | 41.72 | 44.87 | 45.99 | 25/120 |
+| Switching, precomputed | 33.24 | 30.25 | 35.73 | 37.28 | 39.36 | 11/120 |
+
+The five whole-room input frames averaged 32.39 ms, down from 40.65.
+The ten alternating-lamp inputs averaged 34.43 ms, down from 39.87.
+Seven of those ten, two of the five solo inputs and one whole-room input
+still exceeded 33⅓ ms. The longest switching gap remained three VI scans.
+Time the remaining mixed detail and trim uploads separately on hardware
+before spending more memory on them.
+
+The build packs the four below-full [detail palettes](../tools/meridian_fades.py)
+for 688 pages into 623,072 bytes. Independent pier shades keep their local
+response. Another 879,296 bytes hold [sparse edits](../tools/meridian_sparse.py)
+for 48 one-lamp states and 1,056 pairs. A pair applies two single changes
+followed by corrections for overlapping light. All 1,104 states in the
+tested ROM agreed with the C evaluator across the 44 tiles, including the
+pier bypass. Three or more independent dimmers still use the evaluator.
+Each file loads once after the Expansion Pak check. A failed allocation
+or checksum leaves the corresponding live path in place.
+
+The renderer prepares 312,320 bytes of [uniform trim](../src/meridian_trim.inc)
+at scene load. It also reuses flat page grids outside the carried light
+and merges adjacent identical RGB555 sky bands. Peak sampled heap in
+the sweep rose from 2,334,208 to 4,194,352 bytes (+1.77 MiB). This counter
+excludes the static image and does not establish peak total RDRAM usage.
+The playable ROM occupies 5,259,264 bytes with a 3,087,808-byte startup
+image. At the entrance without controller input it averaged 35.67
+presentations/s with three of 796 frames over budget.
+
+The same 175 gameplay viewports described below matched the first pass
+byte for byte. The visual comparison uses fixed ticks. Sweep controls
+advance by frame, so exact timing and positions differ between builds.
+
+### First performance pass
+
+Run `python tools/profile_meridian.py --lamps`. The benchmark repeats
+the entrance strafe and turn, first at full power and then with 20 lamp
+changes. Both phases include the polished armillary, five bloom effects,
+moonbeams, dust, animated guard, carried lantern and streamed detail.
+The benchmark gives each phase 60 warmup frames. The baseline uses
+`541fd22` plus the same change to enable and report brass during the test.
+The [performance records](evidence/meridian-performance.json) include
+three runs per ROM. Each reproduced the figures below at the precision
+shown. The script advances its controls by frame, so a faster run covers
+less simulation time. The two fixed-tick visual checks below control for this.
+
+| Entrance route | Presents/s | Mean ms | p95 ms | p99 ms | Worst ms | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Steady, before | 27.72 | 36.19 | 40.98 | 42.76 | 43.78 | 114/120 |
+| Steady, after | 32.96 | 30.26 | 33.55 | 36.36 | 36.53 | 11/120 |
+| Switching, before | 23.16 | 43.42 | 63.67 | 77.15 | 82.08 | 120/120 |
+| Switching, after | 31.63 | 31.72 | 41.72 | 44.87 | 45.99 | 25/120 |
+
+The worst gap during switching dropped from five to three VI scans.
+Whole-room changes averaged 40.65 ms on the frames receiving
+the input, and alternating individual lamps averaged 39.87 ms.
+
+The renderer records CI8 index transfers at the persistent addresses of
+the 44 resident textures and 128 streaming slots. It binds the live palette
+separately and keeps page and framebuffer ownership unchanged. Uniform
+lamp rows now include the shadow grade at cook time. Independently lit
+piers keep their local response and receive the global grade at runtime.
+Other savings come from sharing the room matrix, sampling each shared
+page corner once, tinting trim during the existing vertex upload and
+evaluating just the hand's bone chain for the gameplay lantern.
+
+The sweep's peak sampled heap rose from 2,233,024 to 2,334,208 bytes.
+The playable ROM occupies 3,751,936 bytes and starts with a 3,073,088-byte
+image. With no controller input it averaged 34.78 presentations/s at the
+entrance, with 5 of 776 frames over budget. The 8 MiB boot and the expected
+4 MiB Expansion Pak warning both passed.
+
+All 175 sampled viewports matched their pre-optimization PNGs byte for byte.
+Reproduce the two sets with `python tools/meridian_tour.py --afterglow --palette midnight --stride 12`
+and `python tools/meridian_tour.py --trials --palette midnight --stride 12`.
+The first compares 60 poses with bloom off and on. The second covers
+55 poses including the gate and archive. The exports omit the HUD.
+The 142 focused Python tests and 27 portable C programs passed.
+
+### Earlier profiles
+
 | Run | Presents/s | Mean | p95 | p99 | Worst | Over 33⅓ ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Afterglow](evidence/meridian-afterglow.json) moving entrance, steady | 27.72 | 36.23 | 40.26 | 41.66 | 42.56 | 110/120 |
@@ -38,13 +133,12 @@ at cuts. Their playback rate cannot establish gameplay performance.
 | Same route, 20 changes | 23.31 | 43.01 | 63.75 | 72.45 | 76.98 | 115/120 |
 
 The earlier Afterglow and brass runs included local editor tool metadata
-in their build signatures. The [latest records](evidence/meridian-palettes.json)
+in their build signatures. The [first Midnight records](evidence/meridian-palettes.json)
 come from an isolated export of commit `11b7de6`. The Midnight switching
 phase averaged 42.96 ms of work excluding display and fence waits. Its
-longest presentation gap was five VI scans. Run
-`python tools/profile_meridian.py --lamps` to repeat it. The lamp sweep
-keeps bloom and dust on and omits the polished brass pass. The playable
-ROM includes brass and occupied 3,751,936 bytes on cartridge with a
+longest presentation gap was five VI scans. That earlier lamp sweep
+kept bloom and dust on and omitted the polished brass pass. The playable
+ROM included brass and occupied 3,751,936 bytes on cartridge with a
 3,071,848-byte startup image. Peak RDRAM use, PI transfer
 time, RDP completion stalls, RSP audio contention, audible underruns and
 input-to-display latency still need direct measurement.
@@ -73,8 +167,9 @@ set of mesh and texture budgets against multiple reference views before
 automating scene selection. Door occlusion is a useful acoustic baseline.
 The optional room and portal response experiment remains open.
 
-**Validation remains partial.** The Midnight build passed 140 focused
-Python tests and 27 portable C programs. Ares booted the playable ROM
+**Validation remains partial.** The precomputed Midnight build passed 146 focused
+Python tests and 27 portable C programs. Three additional tests exercise
+the offline walk shadow. Ares booted the playable ROM
 with 8 MiB and showed the expected warning with 4 MiB.
 The [portable record](evidence/lantern-lab.json)
 retains the [declared failure](validation-pipeline.md#results-and-known-fixtures)

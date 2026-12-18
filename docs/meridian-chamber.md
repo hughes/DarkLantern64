@@ -24,6 +24,7 @@ python tools/meridian_tour.py --procession
 python tools/meridian_tour.py --procession --resident --stride 12
 python tools/meridian_tour.py --trials
 python tools/profile_meridian.py --lamps
+python tools/meridian_shadow_study.py
 python tools/meridian_tour.py --nocturne
 python tools/meridian_tour.py
 python tools/capture_ares.py --meridian --headless --motion
@@ -41,6 +42,16 @@ stays open after all three pickups. Stand facing the great doors beneath
 the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
+
+See the [Midnight performance results](meridian-research.md#midnight-with-all-effects)
+for the current moving-camera measurements. The earlier profiles below
+describe their respective builds. The current `--lamps` test includes
+polished brass in both phases.
+
+The [moonlight study](meridian-moonlight.md) compares ways to project
+stained glass onto the guard and cast his shadow. The offline study command
+generates `build/meridian-shadow/review.html` with a playable comparison
+of the projected walk and its 4 KiB palette approximation.
 
 ## Shadow palettes
 

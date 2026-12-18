@@ -28,6 +28,18 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
+MERIDIAN_PALETTES = {"original": 0, "midnight": 1, "eclipse": 2}
+
+
+def meridian_palette_for_build(requested, *, meridian, capture, blackout_tour):
+    """Play and performance sweeps use Midnight. Keep diagnostic captures opt-in."""
+    if requested is None:
+        return "midnight" if meridian and not capture else "original"
+    if requested not in MERIDIAN_PALETTES:
+        raise ValueError("Unknown Meridian cutscene palette")
+    if requested!="original" and not (meridian and capture and blackout_tour):
+        raise ValueError("Shadow palettes require a Nocturne, Trials or Afterglow cutscene")
+    return requested
 
 
 def build_tag_name(tag):
@@ -141,7 +153,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian=False, meridian_sweep=False, meridian_motion=False, meridian_tour=0,
               archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
-              meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False):
+              meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
+              meridian_palette=None):
+    meridian_palette=meridian_palette_for_build(
+        meridian_palette, meridian=meridian, capture=capture,
+        blackout_tour=meridian_nocturne and not meridian_brass and
+        (not meridian_procession or meridian_afterglow))
     if meridian_brass_sweep and (not meridian_sweep or meridian_lamp_sweep or meridian_bloom_sweep):
         raise ValueError("Brass timing requires its own Meridian sweep")
     if meridian_brass and not meridian_afterglow:
@@ -285,6 +302,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if meridian_tour:
         name += ("-brass-" if meridian_brass else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
                  else "-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
+        if meridian_palette!="original":
+            name += "-"+meridian_palette
     if lantern_sweep or meridian_sweep:
         name += "-sweep"
     if meridian_lamp_sweep:
@@ -414,6 +433,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     extra_headers = []
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
+        if meridian_palette!="original":
+            common += [f"-DDL_MERIDIAN_GRADE={MERIDIAN_PALETTES[meridian_palette]}"]
         if __package__:
             from . import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
         else:
@@ -786,6 +807,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
+              "meridian_palette": meridian_palette,
               "meridian_trials": meridian_trials,
               "meridian_procession": meridian_procession, "meridian_resident": meridian_resident,
               "meridian_afterglow": meridian_afterglow,

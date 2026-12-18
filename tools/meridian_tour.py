@@ -106,6 +106,17 @@ def verify_pairs(views,cues,glows,brass=False):
             views[i//2-1].update(palette=on,baseline=off,glow=glow)
 
 
+def verify_shadows(views,lines,palette,paired):
+    """Check both exposures against the actual lamp cues, including each fade."""
+    exposures=2 if paired else 1
+    expected=(view for view in views for _ in range(exposures))
+    for i,(view,line) in enumerate(zip(expected,lines,strict=True),1):
+        strength=4-max(view["levels"])
+        if line.strip()!=f"DL64 shadows frame={i} palette={build.MERIDIAN_PALETTES[palette]} strength={strength}":
+            raise ValueError(f"Unexpected shadow palette at exposure {i}")
+        view["shadow_strength"]=strength
+
+
 def run(args):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
@@ -143,13 +154,15 @@ def run(args):
     rom = build.build_rom(args.sdk.resolve(),meridian=True,capture=True,meridian_tour=args.stride,
                           meridian_nocturne=args.nocturne,meridian_trials=args.trials,
                           meridian_procession=args.procession,meridian_resident=args.resident,
-                          meridian_afterglow=args.afterglow,meridian_brass=args.brass)
+                          meridian_afterglow=args.afterglow,meridian_brass=args.brass,
+                          meridian_palette=args.palette)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
             or manifest["meridian_afterglow"]!=args.afterglow
             or manifest["meridian_brass"]!=args.brass
+            or manifest.get("meridian_palette","original")!=args.palette
             or manifest["rom_sha256"] != object_cache.digest(rom) or manifest["renderer"] != "t3d"):
         raise ValueError("Meridian tour build mismatch")
     object_cache.assert_unchanged(manifest["input_hashes"])
@@ -179,6 +192,10 @@ def run(args):
     if args.procession:
         name="brass" if args.brass else "afterglow" if args.afterglow else "resident" if args.resident else "procession"
         output=output.with_name(name if args.stride==1 else f"{name}-boards-{args.stride}")
+    if args.palette!="original":
+        output=output.with_name(output.name+"-"+args.palette)
+        with log.open(encoding="ascii",errors="replace") as stream:
+            verify_shadows(views,(s for s in stream if s.startswith("DL64 shadows ")),args.palette,args.afterglow)
     frames = meridian_movie.decode(log,count,output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
@@ -223,7 +240,8 @@ def run(args):
         result.update(movie=str(movie),movie_sha256=object_cache.digest(movie))
     result.update(build_id=manifest["signature"],source_sha256=manifest["source_sha256"],
                   ares_sha256=emulator_hash,log_sha256=object_cache.digest(log),views=views,
-                  frame_stride=args.stride,fps=FPS,measurement="Fixed simulation ticks, offline RDP readback")
+                  frame_stride=args.stride,fps=FPS,palette=args.palette,
+                  measurement="Fixed simulation ticks, offline RDP readback")
     (output/"tour.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     print(f"Verified {count} frames in {output}")
 
@@ -241,8 +259,12 @@ if __name__ == "__main__":
     modes.add_argument("--afterglow",action="store_true",help="Record paired bloom exposures and an illuminated tour")
     modes.add_argument("--brass",action="store_true",help="Orbit the armillary with bloom fixed and compare polished brass")
     cli.add_argument("--resident",action="store_true",help="Repeat Procession with only the resident textures")
+    cli.add_argument("--palette",choices=tuple(build.MERIDIAN_PALETTES),default="original",
+                     help="Shadow treatment for --nocturne, --trials or --afterglow cutscenes")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
     opts=cli.parse_args()
+    if opts.palette!="original" and not (opts.nocturne or opts.trials or opts.afterglow):
+        cli.error("--palette requires --nocturne, --trials or --afterglow")
     if opts.brass:
         opts.afterglow=True
     run(opts)

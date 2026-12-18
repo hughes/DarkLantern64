@@ -37,6 +37,9 @@ typedef struct {
     uint8_t lantern_lift[GPU_FRAMES];
     bool metal_valid[GPU_FRAMES];
     DlVec3 metal_eye[GPU_FRAMES];
+#ifdef DL_MERIDIAN_GRADE
+    uint8_t trim_strength[GPU_FRAMES];
+#endif
     uint16_t *night_slots;
 #endif
     DlRenderPoseCache transform;
@@ -611,6 +614,23 @@ static void gpu_lab_relight(const DlGame *g){
 #include "meridian_render.inc"
 #include "meridian_archive_render.inc"
 #include "meridian_detail.inc"
+#ifdef DL_MERIDIAN_GRADE
+/* The arches and untextured props carry baked vertex colors. Apply the
+ * tint only after an upload from the original colors into a fenced slot. */
+static void shade_trim(GpuModel *model,unsigned frame,bool two_sided,unsigned strength){
+    model->trim_strength[frame]=strength;
+    if(!strength)return;
+    unsigned count=model->mesh->batches.vertex_count/2;
+    for(int side=0;side<(two_sided?2:1);++side){
+        T3DVertPacked *pairs=model->vertices[frame][side];
+        for(unsigned i=0;i<count;++i){
+            pairs[i].rgbaA=dl_eclipse_mix_rgba(pairs[i].rgbaA,DL_MERIDIAN_GRADE,strength);
+            pairs[i].rgbaB=dl_eclipse_mix_rgba(pairs[i].rgbaB,DL_MERIDIAN_GRADE,strength);
+        }
+        data_cache_hit_writeback(pairs,count*sizeof *pairs);
+    }
+}
+#endif
 #ifndef DL_DISABLE_MODEL_CULL
 /* Receiver spheres can reach behind the camera or over the top of a
  * gallery even when the whole textured surface is outside the frustum. */
@@ -768,8 +788,18 @@ static void geometry_gpu(const DlGame *g){
             model->lantern_lift[frame]=lift;
         }
 #endif
-        if(dynamic||update_loot||fog||model->color_fog[frame]||model->color_state[frame]!=(int)dl_game_lighting_revision(g))
+        bool refresh=dynamic||update_loot||fog||model->color_fog[frame]||
+                     model->color_state[frame]!=(int)dl_game_lighting_revision(g);
+#ifdef DL_MERIDIAN_GRADE
+        unsigned trim=!mesh->uvs&&instance->role==DL_MODEL_STATIC?shadow_strength:0;
+        refresh|=trim!=model->trim_strength[frame];
+#endif
+        if(refresh){
             gpu_update_colors(g,i,frame,grouped,highlight,fog,&camera);
+#ifdef DL_MERIDIAN_GRADE
+            shade_trim(model,frame,instance->double_sided,trim);
+#endif
+        }
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;

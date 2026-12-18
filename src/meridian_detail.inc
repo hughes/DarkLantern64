@@ -193,12 +193,13 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     if(lamp)++lamp_tile_count;
     bool relit=dl_archive.transport&&(count==1?*levels!=4:archive_key!=CHAMBER_FULL_KEY);
     uint32_t key=count==1?chamber_key(levels,count):archive_key;
-    DetailBank *bank=relit?detail_bank(surface,key):NULL;
-    if(bank&&bank->key!=key){
+    uint32_t display_key=chamber_display_key(key);
+    DetailBank *bank=relit?detail_bank(surface,display_key):NULL;
+    if(bank&&bank->key!=display_key){
         DlProfileMark begin=dl_profile_mark();
-        const uint16_t *lit=chamber_palette(&chamber_cache[slot],tile,levels,count,key);
+        const uint16_t *lit=chamber_display_palette(slot,tile,levels,count,key);
         detail_colors(surface,tile,lit,bank);
-        bank->key=key;
+        bank->key=display_key;
         archive_ticks+=animation_elapsed_ticks(begin);
     }
     rdpq_mode_tlut(TLUT_RGBA16);

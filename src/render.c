@@ -18,14 +18,14 @@
 #include "meridian_dust.h"
 #include "meridian_archive.h"
 #include "meridian_pages.h"
-#if defined(DL_CAPTURE) || defined(DL_MERIDIAN_SWEEP)
+#if (defined(DL_CAPTURE) && !defined(DL_MERIDIAN_AFTERGLOW) && !defined(DL_MERIDIAN_GRADE)) || defined(DL_MERIDIAN_SWEEP)
 bool dl_brass_enabled;
 #else
 bool dl_brass_enabled=true;
 #endif
 bool dl_meridian_dust_enabled = true;
 bool dl_meridian_probes_enabled = true,dl_meridian_pages_enabled = true;
-#if defined(DL_CAPTURE) || (defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP))
+#if (defined(DL_CAPTURE) && !defined(DL_MERIDIAN_GRADE)) || (defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP))
 DlBloom dl_bloom;
 #else
 DlBloom dl_bloom={DL_GLOW_ALL,0};
@@ -1267,6 +1267,9 @@ static void capture_frame(surface_t *display){
 #endif
 #ifdef DL_MERIDIAN_NOCTURNE
     const DlMeridianPageStats *p=dl_pages_stats();
+#ifdef DL_MERIDIAN_GRADE
+    debugf("DL64 shadows frame=%d palette=%u strength=%u\n",capture_id,(unsigned)DL_MERIDIAN_GRADE,shadow_strength);
+#endif
 #ifdef DL_MERIDIAN_AFTERGLOW
     debugf("DL64 glow frame=%d mask=%u effects=%u sprites=%u metal=%u draws=%u\n",
            capture_id,dl_bloom.mask,glow_effects,glow_count,(unsigned)dl_brass_enabled,brass_draws);

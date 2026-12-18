@@ -190,7 +190,7 @@ def _compact(a, b, values):
     return (a, b), values
 
 
-def write_header(generated_dir, path):
+def write_header(generated_dir, path, metal_path=None):
     # The bundle's linked header declares the guard's arrays externally.
     # Recreate the self-contained header used by the regular lighting baker.
     source = ROOT / "content/meridian.json"
@@ -250,3 +250,10 @@ def write_header(generated_dir, path):
         lines.extend("    {" + ",".join(map(str, row)) + "}," for row in rows)
         lines.append("};")
     cook_lighting.atomic(Path(path), ("\n".join(lines) + "\n").encode("ascii"))
+    if metal_path is not None:
+        if __package__:
+            from . import meridian_polish, meridian_finish
+        else:
+            import meridian_polish, meridian_finish
+        metal=meridian_polish.geometry_header(state)+"\n"+meridian_finish.header()
+        cook_lighting.atomic(Path(metal_path),metal.encode("ascii"))

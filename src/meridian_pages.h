@@ -5,7 +5,7 @@
 
 enum {
     DL_PAGE_SURFACES = 44, DL_PAGES_PER_SURFACE = 16,
-    DL_PAGE_ACTIVE = 4, DL_PAGE_SLOTS = 96, DL_PAGE_READS_PER_FRAME = 2
+    DL_PAGE_ACTIVE = 4, DL_PAGE_SLOTS = 128, DL_PAGE_READS_PER_FRAME = 2
 };
 
 /* One packed, big-endian DFS record. All three arrays are DMA-aligned.
@@ -30,6 +30,13 @@ typedef struct {
  * same request set by one more frame of reads. */
 void dl_pages_begin(void *display_buffer);
 void dl_pages_request(int texture, float priority);
+void dl_pages_camera_cut(void); /* Clear view history, preserving resident pages and pins. */
+void dl_pages_focus(const float scores[64], float limit);
+/* Publish a complete quartet. When provided, stream the alternate with
+ * unused reads and keep it visible until the preferred quartet is ready. */
+void dl_pages_group(const int preferred[DL_PAGE_ACTIVE], const int *alternate);
+/* Keep drawing ordinary panels until a newly prominent group is complete. */
+bool dl_pages_group_ready(const int preferred[DL_PAGE_ACTIVE]);
 void dl_pages_update(void);
 int dl_pages_surface(int texture); /* -1 keeps the resident low-resolution material. */
 

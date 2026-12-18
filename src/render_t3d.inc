@@ -35,6 +35,8 @@ typedef struct {
 #ifdef DL_MERIDIAN
     bool color_highlight[GPU_FRAMES];
     uint8_t lantern_lift[GPU_FRAMES];
+    bool metal_valid[GPU_FRAMES];
+    DlVec3 metal_eye[GPU_FRAMES];
     uint16_t *night_slots;
 #endif
     DlRenderPoseCache transform;
@@ -469,6 +471,7 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
 }
 #ifdef DL_MERIDIAN
 #include "meridian_archive_props.inc"
+#include "meridian_metal.inc"
 #endif
 static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grouped,float highlight,bool fog,const Camera *camera){
     DlProfileMark mark=dl_profile_mark();
@@ -647,6 +650,10 @@ static void geometry_gpu(const DlGame *g){
     if(gpu_fences[frame])rspq_syncpoint_wait(gpu_fences[frame]);
     dl_profile_record(DL_PROFILE_DISPLAY_WAIT,mark);
     Camera camera=make_camera(g);DlCameraBasis basis={camera.right,camera.up,camera.forward};
+#ifdef DL_MERIDIAN
+    bool polish=dl_brass_enabled&&brass_visible(&camera);
+    brass_draws=0;
+#endif
 #if defined(DL_MERIDIAN) && !defined(DL_DISABLE_MODEL_CULL)
     ChamberPlane planes[4];
     chamber_planes(planes,&camera);
@@ -766,7 +773,15 @@ static void geometry_gpu(const DlGame *g){
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
+        bool textured=texture>=0;
 #ifdef DL_MERIDIAN
+        if(polish&&brass_offset[i]){
+            assertf(!instance->double_sided&&!mesh->uvs,"Expected single-sided Meridian metal");
+            brass_uvs(model,mesh,i,frame,camera.eye);
+            textured=true;
+            if(bound_texture!=-3)brass_bind();
+            texture=bound_texture=-3;
+        }
         int surface=dl_pages_surface(texture);
         if(surface>=0&&!detail_hold[texture]&&(dl_meridian_probes_enabled||!probe_panel[texture])){
             detail_panel(g,i,model,frame,texture,surface);
@@ -807,7 +822,7 @@ static void geometry_gpu(const DlGame *g){
 #endif
         t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
         for(int side=0;side<(instance->double_sided?2:1);++side){
-            t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(texture>=0?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
+            t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
             t3d_segment_set(T3D_SEGMENT_1,model->vertices[frame][side]);
             for(unsigned command=0;command<model->command_count;++command){
 #ifdef DL_MERIDIAN

@@ -4,10 +4,16 @@
 #include "game.h"
 #include "launch.h"
 #ifdef DL_MERIDIAN
+#include "meridian_bloom.h"
+extern DlBloom dl_bloom;
+extern bool dl_brass_enabled;
 extern bool dl_meridian_dust_enabled;
 extern bool dl_meridian_probes_enabled,dl_meridian_pages_enabled;
 #ifdef DL_MERIDIAN_PROCESSION
 extern bool dl_meridian_cut;
+#ifdef DL_MERIDIAN_AFTERGLOW
+extern bool dl_meridian_repeat;
+#endif
 #endif
 #endif
 #ifdef DL_RENDER_T3D

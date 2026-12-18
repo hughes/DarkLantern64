@@ -16,6 +16,10 @@ Run from the repository root with the [project toolchain](bootstrap.md).
 ```powershell
 python tools/build.py --meridian
 python tools/build.py --meridian --start-preset threshold
+python tools/meridian_tour.py --brass
+python tools/profile_meridian.py --brass
+python tools/meridian_tour.py --afterglow
+python tools/profile_meridian.py --bloom
 python tools/meridian_tour.py --procession
 python tools/meridian_tour.py --procession --resident --stride 12
 python tools/meridian_tour.py --trials
@@ -37,6 +41,180 @@ stays open after all three pickups. Stand facing the great doors beneath
 the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
+
+## Polished armillary
+
+[Compare the two finishes](../build/lantern-study/meridian/brass/Comparison.mp4)
+or [watch the orbit](../build/lantern-study/meridian/brass/Armillary.mp4).
+Hold **L** and tap **Start** to switch between the original and polished
+rings in the playable ROM. The polished finish starts enabled. Bloom
+stays on both sides of the comparison and has its own **L + A** control.
+
+![The original armillary on the left and the polished brass on the right](images/meridian-brass.png)
+
+Watch the gold highlight travel across the tilted ring as the camera
+rises. On the reverse pass the sun goes out from 7.2 to 8.4 seconds.
+The broad blue reflection on the outer ring comes from the rose window.
+The final pass brings back the amber glints in four steps.
+
+The renderer approximates the room with a 32 × 32 RGBA16 reflection map.
+The reflected view direction toward the rose selects a column. Each row
+describes a point across a gold, brass or bronze bevel. The renderer
+updates texture coordinates for 264 ring vertices as the eye moves.
+Transparent texels preserve the other objects in the same material
+batches. The rings use their existing triangles and depth tests.
+
+Nine maps occupy 18 KiB. The visible instrument uses one 2 KiB map
+at a time. The sun selects one of four lit states. With the sun out,
+the average level of the eleven remaining lamps selects one of five
+twilight states. This models the two dominant light colors without
+capturing a live image of the chamber.
+
+The [Ares records](evidence/meridian-brass.json) cover 312 pairs of
+320 × 165 frames. Each pair shares a simulation instant, bloom settings,
+lamp levels and texture pages. Every pair changed inside the projected
+armillary bounds, with no changed pixels outside. The silent movies
+play at 30 fps. The separate timing run omits framebuffer readback.
+
+The `--brass` profile repeats a 2.3 m camera arc with bloom and dust
+enabled. Each phase has 60 warmup frames and 120 measured frames.
+The 0.17 ms difference in mean elapsed time includes waits and normal
+variation between runs. These are short Ares measurements with host
+output disabled. Physical hardware and sustained play remain unverified.
+
+| Orbit | Presentations/s | Mean elapsed | 95th percentile | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 34.06 | 29.30 ms | 32.49 ms | 4 / 120 |
+| Polished | 34.02 | 29.47 ms | 32.36 ms | 3 / 120 |
+
+The playable ROM booted with 8 MiB and showed the Expansion Pak warning
+with 4 MiB. Its startup image uses 3,066,840 bytes. The unattended
+entrance view averaged 30.29 presentations per second over 680 frames.
+All 136 focused Python tests and 27 portable C programs passed. Physical
+controller input and the full acceptance suite were outside this run.
+The earlier Sponza failure and missing local checks are recorded below.
+
+## Afterglow
+
+[Watch the comparison](../build/lantern-study/meridian/afterglow/Comparison.mp4)
+or [play the illuminated tour](../build/lantern-study/meridian/afterglow/Afterglow.mp4).
+The [interactive viewer](meridian-review.html) uses the original paired PNGs.
+Run `python tools/meridian_tour.py --afterglow` to generate the movies and
+both frame directories. Open the viewer locally, pause, then drag across
+the image to compare the same instant. The thumbnails jump to each shot.
+
+![The original solar core at left and the same frame with bloom at right](images/meridian-afterglow.png)
+
+The 24-second tour starts with the solar core, catches the watchman's
+swinging lamp, then visits the archive. Watch the eastern lip of the cup
+as the view swings past it. All twelve warm fixtures go out. The camera
+follows the light shafts to the rose before the armillary and candles
+rekindle. The guard stays on his usual patrol throughout.
+
+### Light controls
+
+All five effects start enabled in the playable ROM. Hold L and press A
+for the original look. Press L + A again to restore all five. With L
+held, Z selects an effect and R toggles the selected effect. The status
+appears below the viewport. These controls leave the physical lights,
+the watchman's perception and player visibility unchanged.
+
+| Effect | Where to look |
+| --- | --- |
+| Glass | Blue and violet spill around the eight petals and the central star |
+| Lamps | Warm cores at the wicks, hanging sconces and carried lantern |
+| Sun | A slowly pulsing amber corona around the armillary |
+| Glints | Slim flashes across the sun, swinging lantern, north candles and cup rim |
+| Mica | Glows around the brightest moving flakes in moonlight |
+
+The renderer draws small translucent quads at the emitters. They share one
+32 × 32 intensity mask (1 KiB), use a single texture upload per active
+frame and test the scene depth without writing it. The window glow lies
+on the glass plane. Moving lights face the viewer and shrink near the
+lens to bound their screen area. Bright mica follows the existing dust
+simulation and disappears when dust is off. The original diamonds remain
+available with the lamp or sun effect off. This simulates bloom without
+a full-screen blur or reading back the gameplay framebuffer.
+
+Each camera pose generates a pair of Ares readbacks. The game and cache
+advance only between pairs. The exporter checks both effect masks and
+requires the same page reads, submitted detail, lamp levels and gate state.
+The left column shows the original treatment and the right uses all five
+effects. Each side uses the same 320 × 165 viewport enlarged to 960 × 495.
+The separate full tour uses a fourfold enlargement and fades at its ends.
+Both films are silent. For a sparse preview add `--stride 12`. The
+original tours retain the earlier halo treatment so that Procession can
+also serve as a texture stability check without a lighting change.
+
+### Texture stability
+
+The old selector could discard a fully loaded panel for one frame when a
+single camera ray changed its vote. Near the west pier, for example, the
+bookcase score dipped from 15.94 to 14.94 and back across a threshold of
+15. The cartridge read count stayed at 234 throughout.
+
+New candidates need three successive observations. A selected panel can
+remain at 60% of its entry score and can survive ten weaker samples while
+still in view. An unseen panel drops immediately. A cut clears the history.
+Normal panels can stay visible while a four-panel set loads. As the doors
+open, the renderer can keep the entire gate and the window beyond it in
+memory together. Spare transfers load the next view before switching.
+
+The [quarter-speed replay](../build/lantern-study/meridian/afterglow/Stability.mp4)
+compares four excerpts from Procession at identical poses. Look at the
+left bookcase on frame 263 and the floor tiles behind the guard
+on frame 333. A texture can still sharpen as it arrives. The selector
+now resists an immediate switch back to the base image.
+
+| Same 870 Procession frames in Ares | Before | After |
+| --- | ---: | ---: |
+| Detail set changes within shots | 35 | 17 |
+| Returns to the previous set within three frames | 5 | 0 |
+| Frames drawing only resident textures | 33 | 0 |
+| Page reads | 614 | 512 |
+| Reloads | 138 | 48 |
+
+The gate stays detailed through frame 817 and switches directly to the
+vestibule window on frame 818. The preceding rose close-up had already
+loaded the window. A separate cold-cache test opens the doors with only
+the gate loaded. It checks that the original group stays available for
+the 32 updates needed to load all 64 new pages at two reads per update.
+Neither the 870-frame replay nor the 720 Afterglow pairs contained an
+individual panel switching back within five frames of a change. These
+counts exclude camera cuts and describe only the two tested routes.
+
+### Afterglow verification before polished brass
+
+The [capture and timing records](evidence/meridian-afterglow.json) include
+the scene, ROM and movie hashes. All 720 pairs matched in lamp settings,
+gate state, detail selection and page activity. The tour completed 508
+page reads without errors. The largest bloom pass submitted 65 quads.
+
+The dedicated `--bloom` sweep renders a fixed view toward the sun and
+window with dust enabled. Each phase uses 60 warmup frames and 120
+measured frames. Ares ran with 8 MiB, guest audio enabled and host sound
+and video disabled. The mean elapsed difference was 2.98 ms per frame.
+These measurements include display waits. They describe two successive
+intervals and do not isolate RDP execution time.
+
+| Fixed view | Presentations/s | Mean elapsed | 95th percentile | Slowest frame | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bloom off | 38.69 | 25.82 ms | 29.24 ms | 30.25 ms | 0 / 120 |
+| Bloom on | 34.85 | 28.81 ms | 30.96 ms | 32.36 ms | 0 / 120 |
+
+The moving entrance route keeps all five bloom options enabled. It
+averaged 27.72 presentations per second with steady lighting and 23.93
+with 20 lamp changes. Respectively 110 and 116 of 120 frames exceeded
+33⅓ ms. The fixed view is a less expensive scene. The moving test
+still falls short of sustained 30 fps.
+
+The interactive ROM booted in 8 MiB Ares and displayed the Expansion
+Pak diagnostic with 4 MiB. Without controller input at the entrance it
+averaged 30.25 presentations per second over 22.48 seconds. All 127
+focused Python tests and 27 portable C programs passed. Physical
+controls and original hardware remain unverified. The full acceptance
+suite was not rerun. The earlier Sponza failure and the two unavailable
+checks remain listed in the run records and below.
 
 ## Procession
 
@@ -80,7 +258,7 @@ Each surface has 16 overlapping pages. The 704 pages occupy 2,162,688
 bytes on the cartridge. Each page has 2 KiB of indices, a 512-byte
 palette and 512 bytes of references to the base lighting. Each transfer
 is checked against its CRC. A failed surface falls back to its resident
-texture. A 96-slot cache holds 288 KiB of page data. Gameplay issues
+texture. A 128-slot cache holds 384 KiB of page data. Gameplay issues
 up to two synchronous reads per frame. The renderer keeps submitted
 pages and relit palettes pinned until the display buffer returns.
 
@@ -96,9 +274,9 @@ standalone game requires 8 MiB. It reserves page storage, palette banks
 and vertex buffers together during renderer initialization, after that
 memory check.
 
-### Procession verification
+### Procession verification before Afterglow
 
-The [run records](evidence/meridian-procession.json) bind the ROMs, page
+The [run records at eaf27e5](evidence/meridian-procession.json) bind the ROMs, page
 file, geometry, light data and video to the inputs that produced them.
 The playable ROM is 3,719,168 bytes on the cartridge. Its startup image
 uses 3,008,352 bytes of RAM. The cartridge file size and the startup
@@ -221,6 +399,10 @@ line of sight still matter when adjusting the lights.
 | D-pad down | Restore full power, CI8 relighting and the desk selection |
 | C-up | Toggle streamed detail throughout the chamber |
 | B | Compare the sampled lantern with the earlier floor-only light |
+| A | Turn off bloom or restore all five effects |
+| Start | Toggle the polished finish on the armillary |
+| Z | Select the next bloom effect |
+| R | Toggle the selected bloom effect |
 
 ### Nocturne
 

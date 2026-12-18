@@ -18,8 +18,21 @@
 #include "meridian_dust.h"
 #include "meridian_archive.h"
 #include "meridian_pages.h"
+#if defined(DL_CAPTURE) || defined(DL_MERIDIAN_SWEEP)
+bool dl_brass_enabled;
+#else
+bool dl_brass_enabled=true;
+#endif
 bool dl_meridian_dust_enabled = true;
 bool dl_meridian_probes_enabled = true,dl_meridian_pages_enabled = true;
+#if defined(DL_CAPTURE) || (defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP))
+DlBloom dl_bloom;
+#else
+DlBloom dl_bloom={DL_GLOW_ALL,0};
+#endif
+#ifdef DL_MERIDIAN_AFTERGLOW
+bool dl_meridian_repeat;
+#endif
 #ifdef DL_MERIDIAN_PROCESSION
 bool dl_meridian_cut;
 #endif
@@ -1130,7 +1143,11 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
         if(!g->caught)rspq_block_run(chamber_state[watchman->state]);
     }
     if(joypad_get_inputs(JOYPAD_PORT_1).btn.l&&!g->caught){
-        rdpq_text_print(NULL,1,12,17,dl_archive.transport?"^01L I G H T S   CI8":"^01L I G H T S   Bake");
+        rdpq_text_printf(NULL,1,8,17,"^01%s  Start Metal %s",dl_archive.transport?"CI8":"Bake",
+                         dl_brass_enabled?"on":"off");
+        rdpq_text_printf(NULL,1,10,196,"A Bloom %s  Z Next  R %s %s",
+                         dl_bloom.mask==DL_GLOW_ALL?"on":dl_bloom.mask?"mix":"off",dl_bloom_label(dl_bloom.selected),
+                         dl_bloom.mask&(1u<<dl_bloom.selected)?"on":"off");
         rdpq_text_printf(NULL,1,12,211,"C < >   %s %3u%%     C-down   All",
                          dl_chamber_label(&dl_archive),dl_archive.levels[dl_archive.selected]*25);
         rdpq_text_printf(NULL,1,12,228,"^02Left Dim   C-up Pages %s   B Lamp %s",
@@ -1250,6 +1267,10 @@ static void capture_frame(surface_t *display){
 #endif
 #ifdef DL_MERIDIAN_NOCTURNE
     const DlMeridianPageStats *p=dl_pages_stats();
+#ifdef DL_MERIDIAN_AFTERGLOW
+    debugf("DL64 glow frame=%d mask=%u effects=%u sprites=%u metal=%u draws=%u\n",
+           capture_id,dl_bloom.mask,glow_effects,glow_count,(unsigned)dl_brass_enabled,brass_draws);
+#endif
     debugf("DL64 cue frame=%d key=%lu binds=%u evals=%u ticks=%lu gate=%d panels=%d pages=%u surface=%d reads=%u bytes=%u errors=%u evictions=%u reloads=%u fallback=%u lo=%lu hi=%lu resident=%u\n",
            capture_id,(unsigned long)archive_key,archive_binds,archive_evals,(unsigned long)archive_ticks,
            (int)(cached_door&1u),lamp_tile_count,detail_drawn,p->ready,(unsigned)p->reads,(unsigned)p->bytes,
@@ -1334,6 +1355,14 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
 #endif
     mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
+#ifdef DL_MERIDIAN_AFTERGLOW
+    /* Both exposures use the very same committed residency and camera.
+     * The previous readback drained the RDP before reusing its pages. */
+    if(!dl_meridian_repeat){
+#endif
+#ifdef DL_MERIDIAN_PROCESSION
+    if(dl_meridian_cut)dl_pages_camera_cut();
+#endif
     dl_pages_begin(display->buffer);
 #ifndef DL_MERIDIAN_COMPARE
     if(dl_meridian_pages_enabled){
@@ -1352,6 +1381,9 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
             dl_pages_update();
             if(dl_pages_stats()->reads==before)break;
         }
+    }
+#endif
+#ifdef DL_MERIDIAN_AFTERGLOW
     }
 #endif
 #endif

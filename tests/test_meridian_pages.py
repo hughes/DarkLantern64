@@ -95,10 +95,11 @@ class MeridianPageTests(unittest.TestCase):
                            "-lm", "-o", exe], env)
         cook_lighting.run([exe, self.bin], env)
 
-    def test_camera_targets_every_receiver_and_sees_through_open_gate(self):
+    def test_camera_targets_every_receiver_and_prefetches_through_open_gate(self):
         compiler, env, _ = cook_lighting.host_compiler()
         src = pages.CONTENT.parent / "src"
         exe = self.root / "focus.exe"
         cook_lighting.run([compiler,*cook_lighting.FLAGS,"-I"+str(self.root),"-I"+str(src),
+                           src/"meridian_pages.c",src/"mission.c",
                            Path(__file__).with_name("meridian_focus.c"),"-lm","-o",exe],env)
-        cook_lighting.run([exe],env)
+        cook_lighting.run([exe,self.bin],env)

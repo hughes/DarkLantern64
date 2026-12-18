@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="../build/lantern-study/meridian/afterglow/">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterglow · Meridian Chamber</title>
+<style>
+:root{color-scheme:dark;--gold:#efc68b;--line:#4c4134;--ink:#0b0d12;--paper:#eee7d9;--muted:#b1a99d}
+*{box-sizing:border-box} body{margin:0;color:var(--paper);background:radial-gradient(ellipse at top,#1f1d22 0,#101219 44%,#090b10 92%);min-height:100vh;font:14px/1.35 system-ui,sans-serif}
+main{width:min(96%,1140px,calc(169vh - 392px));min-width:min(720px,96%);margin:0 auto;padding:clamp(12px,2vh,28px) 0 20px}
+header,.title,.bar,.modes,footer{display:flex;align-items:center}header,footer{justify-content:space-between;gap:12px}header{margin-bottom:14px}.title{gap:14px}.seal{width:46px;height:46px;color:var(--gold)}h1{font:normal 35px/1.04 Georgia,serif;letter-spacing:.02em;margin:3px 0 0}
+small,.tag{font:600 10px/1.35 system-ui,sans-serif;letter-spacing:.21em;text-transform:uppercase;color:var(--gold)}
+button,a,input{touch-action:manipulation}button{background:none;border:none;color:var(--muted);font:inherit;cursor:pointer}button:hover,a:hover{color:white}
+button:focus-visible,a:focus-visible,input:focus-visible,.stage:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.modes{border:1px solid var(--line);padding:3px;gap:3px;border-radius:8px;background:#0c0e13}.modes button{padding:7px 14px;border-radius:5px;font-size:12px;white-space:nowrap}.modes [aria-pressed=true]{background:var(--gold);color:#191410}
+.stage{position:relative;background:#08090d;aspect-ratio:320/165;cursor:ew-resize;touch-action:none;user-select:none;box-shadow:0 0 0 1px #544533,0 12px 42px #0007;isolation:isolate}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.tag{position:absolute;top:13px;padding:5px 9px;border:1px solid #e9d5a83d;background:#090a0ebf;border-radius:4px;font-size:10px;letter-spacing:.12em;color:#f4eddb}
+#left{left:13px}#right{right:13px;color:#f9cf90}
+#seam{position:absolute;height:100%;background:#ffe0ab;width:1px;left:50%;top:0;box-shadow:0 0 4px #000c;pointer-events:none}
+#seam b{position:absolute;display:grid;place-items:center;top:83%;left:50%;transform:translate(-50%,-50%);height:34px;width:34px;border-radius:50%;background:#17171ce0;border:1px solid var(--gold);color:var(--gold);font-size:15px;font-weight:400;letter-spacing:2px;padding-left:2px}
+.bar{gap:10px;padding:16px 0 14px}.bar button{display:grid;place-items:center;min-width:25px;height:32px;font-size:16px}#play{background:var(--gold);color:#161418;border-radius:50%;min-width:34px;height:34px;font-size:14px}
+time,.counter{font:12px/1.3 Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}.counter{color:var(--muted)}input{flex:1;min-width:30px;accent-color:var(--gold);margin:0;cursor:pointer;height:6px}
+nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;padding:3px 0}
+nav button{text-align:left;position:relative;padding:0 0 5px;border-bottom:2px solid transparent;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;text-overflow:ellipsis}
+nav img{width:100%;aspect-ratio:320/165;display:block;object-fit:cover;margin:0 0 6px;opacity:.64;border:1px solid #e4bf7f33}nav button:hover img,nav button[aria-current=true] img{opacity:1}nav button[aria-current=true]{border-bottom-color:var(--gold);color:var(--gold)}
+footer{padding-top:13px;color:var(--muted);font-size:12px}a{color:var(--gold);text-decoration:none}#error{color:#ffd69a}
+@media(max-width:780px){main{min-width:0;width:94%}nav{grid-template-columns:repeat(4,minmax(0,1fr))}header,footer{flex-wrap:wrap}.title{gap:9px}h1{font-size:28px}.seal{width:38px;height:38px}.modes button{padding:6px 8px}.counter{display:none}.bar{gap:5px}.tag{font-size:9px;top:5px}#left{left:6px}#right{right:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="title"><svg class="seal" viewBox="-26 -26 52 52" fill="none" stroke="currentColor" aria-hidden="true"><circle r="20"/><circle r="16" opacity=".5"/><ellipse rx="24" ry="9" transform="rotate(-38)"/><ellipse rx="24" ry="9" transform="rotate(38)"/><path d="M0-24L2-3 16 0 2 3 0 24 -2 3 -16 0 -2-3Z" fill="currentColor"/><circle r="4" fill="#191a1d"/></svg><div><small>Meridian Chamber</small><h1>Afterglow</h1></div></div>
+<div class="modes" role="group" aria-label="Bloom display"><button data-mode="1">Bloom off</button><button data-mode=".5" aria-pressed="true">Compare</button><button data-mode="0">Bloom on</button></div></header>
+<div class="stage" role="slider" aria-label="Bloom comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+<canvas width="320" height="165"></canvas><div class="tag" id="left">Bloom off</div><div class="tag" id="right">Bloom on</div><div id="seam"><b>‹›</b></div></div>
+<div class="bar">
+<button id="play" aria-label="Play" title="Play / pause (space)">▶</button><button id="prev" aria-label="Previous frame">‹</button><button id="next" aria-label="Next frame">›</button>
+<time id="now"></time><input type="range" min="0" max="719" value="42" aria-label="Frame"><time>0:24</time><span class="counter"></span></div>
+<nav aria-label="Jump to shot"></nav>
+<footer><span>Drag to compare &nbsp; · &nbsp; Space to play &nbsp; · &nbsp; ← → to step</span><span><a href="Stability.mp4">Texture check &#8599;</a> &nbsp; &nbsp; <a href="Comparison.mp4">Side by side ↗</a> &nbsp; &nbsp; <a href="Afterglow.mp4">Full tour ↗</a></span></footer>
+<p role="alert" id="error" hidden></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),stage=$('.stage'),ctx=$('canvas').getContext('2d',{alpha:false}),scrub=$('input'),buttons=[...document.querySelectorAll('[data-mode]')];
+const shots=[['Armillary',0,42],['Watchman',84,120],['Candlelight',156,180],['Eclipse',240,293],['Moonbeam',342,420],['Rose window',456,499],['Rekindling',546,602],['North gate',636,680]];
+const file=(side,i)=>side+'/frame-'+String(i+1).padStart(4,'0')+'.png';
+const cache=new Map();
+let current=42,wanted=42,split=.5,running=false,start=0,token=0,source=null;
+function read(i){
+  if(!cache.has(i)){
+    const pair=Promise.all(['off','on'].map(s=>new Promise((done,fail)=>{
+      const image=new Image(); image.onload=()=>done(image);image.onerror=()=>fail(new Error(file(s,i)));image.src=file(s,i);
+    })));
+    cache.set(i,pair);if(cache.size>44)cache.delete(cache.keys().next().value);
+  }
+  return cache.get(i);
+}
+function paint(){
+  if(!source)return;
+  const edge=Math.round(320*split);
+  if(edge)ctx.drawImage(source[0],0,0,edge,165,0,0,edge,165);
+  if(edge<320)ctx.drawImage(source[1],edge,0,320-edge,165,edge,0,320-edge,165);
+}
+function divider(value){
+  split=Math.max(0,Math.min(1,value));const pct=Math.round(split*100);
+  stage.setAttribute('aria-valuenow',pct);
+  $('#seam').style.left=(100*split)+'%';$('#seam').hidden=!split||split===1;
+  $('#left').hidden=stage.clientWidth*split<115;$('#right').hidden=stage.clientWidth*(1-split)<115;
+  buttons.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.mode)===(split===1?1:split===0?0:.5)));
+  paint();
+}
+function pause(){running=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Play')}
+async function seek(i){
+  wanted=Math.min(719,Math.max(0,i));const ticket=++token,frame=wanted;
+  try{
+    const data=await read(frame);if(ticket!==token)return;
+    current=frame; source=data;paint();scrub.value=current;
+    $('#now').textContent='0:'+String(Math.floor(current/30)).padStart(2,'0');
+    $('.counter').textContent=String(current+1).padStart(3,'0')+' / 720';
+    shots.forEach((s,j)=>s[3].setAttribute('aria-current',current>=s[1]&&current<(shots[j+1]?.[1]??720)));
+    if(running)for(let j=1;j<=10&&frame+j<720;j++)read(frame+j).catch(()=>{});
+  }catch(e){if(ticket===token){pause();$('#error').hidden=false;$('#error').textContent='Could not load '+e.message+'. Keep both frame folders next to this page.'}}
+}
+function tick(t){
+  if(!running)return;
+  const i=Math.max(0,Math.floor((t-start)*.03));
+  if(i>=720){pause();seek(719);return}
+  if(i!==wanted)seek(i);requestAnimationFrame(tick)
+}
+function toggle(){
+  if(running){pause();return}
+  if(current===719)current=0;
+  running=true;$('#play').textContent='Ⅱ';$('#play').setAttribute('aria-label','Pause');
+  start=performance.now()-current/.03;seek(current);requestAnimationFrame(tick)
+}
+function step(delta){pause();seek(wanted+delta)}
+shots.forEach(s=>{
+  const b=document.createElement('button'),im=document.createElement('img');im.src=file('on',s[2]);im.alt='';
+  b.append(im,s[0]);b.onclick=()=>{pause();seek(s[2])};$('nav').append(b);s.push(b)
+});
+buttons.forEach(b=>b.onclick=()=>divider(Number(b.dataset.mode)));
+$('#play').onclick=toggle;$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+scrub.oninput=()=>{pause();seek(Number(scrub.value))};
+function drag(e){const r=stage.getBoundingClientRect();divider((e.clientX-r.left)/r.width)}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))drag(e)};
+document.onkeydown=e=>{
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();const d=e.key==='ArrowLeft'?-1:1;
+   if(e.target===stage&&e.shiftKey)divider(split+d*.05);else step(d)
+ }
+};
+document.onvisibilitychange=()=>{if(document.hidden)pause()};
+window.onresize=()=>divider(split);divider(split);seek(current);
+</script></body></html>

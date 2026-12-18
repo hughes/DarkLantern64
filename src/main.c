@@ -175,6 +175,13 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
         menu->back = pressed.b;
         return (DlInput){0};
     }
+#ifdef DL_MERIDIAN
+    if(pressed.start&&pad.btn.l){
+        dl_brass_enabled=!dl_brass_enabled;
+        dl_archive.chord=true;
+        pressed.start=false;
+    }
+#endif
     if (pressed.start && pad.btn.z) {
         menu->open_menu = true;
         return (DlInput){0};
@@ -197,6 +204,11 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
     input.jump = false;
 #if !defined(DL_CAPTURE) && !defined(DL_MERIDIAN_SWEEP)
     if(pad.btn.l){
+        if(pressed.a||pressed.z||pressed.r){
+            dl_bloom_adjust(&dl_bloom,pressed.a,pressed.z,pressed.r);
+            dl_archive.chord=true;
+        }
+        input.use=input.crouch=input.restart=false;
         if(pressed.c_up)dl_meridian_pages_enabled=!dl_meridian_pages_enabled;
         if(pressed.b)dl_meridian_probes_enabled=!dl_meridian_probes_enabled;
         if(pressed.b||pressed.c_up)dl_archive.chord=true;
@@ -1079,6 +1091,13 @@ int main(void) {
                 }
                 assertf(!game.caught,"Interrupted Meridian lamp timing route");
             }
+#elif defined(DL_MERIDIAN_BRASS_SWEEP)
+            dl_meridian_dust_enabled=true;
+            dl_bloom.mask=DL_GLOW_ALL;
+            dl_brass_enabled=stats.frames>=MERIDIAN_PASS;
+#elif defined(DL_MERIDIAN_BLOOM_SWEEP)
+            dl_meridian_dust_enabled=true;
+            dl_bloom.mask=stats.frames>=MERIDIAN_PASS?DL_GLOW_ALL:0;
 #else
             dl_meridian_dust_enabled=stats.frames >= MERIDIAN_PASS;
 #endif
@@ -1242,8 +1261,13 @@ int main(void) {
         game.visibility=dl_visibility(&game,dl_player_eye(&game));
 #endif
         input=(DlInput){0};dt=0;
-        if(stats.frames<DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE&&(stats.frames+1)%DL_CAPTURE_STRIDE==0)
+        if(stats.frames<DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE&&(stats.frames+1)%DL_CAPTURE_STRIDE==0){
+#ifdef DL_MERIDIAN_AFTERGLOW
+            dl_render_request_capture(2*(int)view+1);
+#else
             dl_render_request_capture((int)view+1);
+#endif
+        }
 #endif
         uint32_t old_sound = game.sound_serial;
         float old_elapsed = game.elapsed;
@@ -1344,15 +1368,50 @@ int main(void) {
                 view,(unsigned long)clock.tick,shot.enemies[0].position.x,shot.enemies[0].position.z,
                 shot.lantern_grip.x,shot.lantern_grip.y,shot.lantern_grip.z,
                 shot.lantern.position.x,shot.lantern.position.y,shot.lantern.position.z);
+#ifdef DL_MERIDIAN_AFTERGLOW
+        if(stats.frames<DL_CAPTURE_VIEW_COUNT){
+            dl_meridian_repeat=false;
+#ifdef DL_MERIDIAN_BRASS
+            dl_brass_enabled=false;
+            dl_bloom.mask=DL_GLOW_ALL;
+#else
+            dl_bloom.mask=0;
+#endif
+            dl_render_frame(&shot,&stats);
+            /* One workload record per rendered exposure. Do not advance
+             * stats.frames or the game clock until both have been read. */
+            dl_profile_frame_end();
+            dl_profile_frame_begin(stats.debug);
+            dl_render_request_capture(2*(int)view+2);
+#ifdef DL_MERIDIAN_BRASS
+            dl_brass_enabled=true;
+#endif
+            dl_bloom.mask=DL_GLOW_ALL;
+            dl_meridian_repeat=true;
+        }
+#endif
         stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
+#ifdef DL_MERIDIAN_AFTERGLOW
+        dl_meridian_repeat=false;
+#endif
 #elif defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP)
         /* Keep the camera out of the watchman's perception. */
         static DlGame shot;
         shot=game;
         if(stats.frames<MERIDIAN_END){
+#ifdef DL_MERIDIAN_BRASS_SWEEP
+            /* Repeat one close camera arc, including the warmup, without
+             * waiting on framebuffer readback or moving the real player. */
+            float u=(float)(stats.frames%MERIDIAN_PASS)/(MERIDIAN_PASS-1);
+            float a=1.26f-2.1f*u;
+            shot.player=(DlVec3){2.3f*sinf(a),.38f,-1.2f+2.3f*cosf(a)};
+            shot.yaw=a-3.14159265f;
+            shot.pitch=0;
+#else
             shot.player=(DlVec3){3.35f,0,2.09f};
             shot.yaw=3.83972435f;
             shot.pitch=.22689280f;
+#endif
         }
         stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
 #else
@@ -1371,6 +1430,10 @@ int main(void) {
                 dl_profile_report();
 #ifdef DL_MERIDIAN_LAMP_SWEEP
                 debugf("DL64 meridian_phase switching=%d phase=%s frames=%d\n",stats.frames>MERIDIAN_PASS,
+#elif defined(DL_MERIDIAN_BRASS_SWEEP)
+                debugf("DL64 meridian_phase brass=%d phase=%s frames=%d\n",dl_brass_enabled,
+#elif defined(DL_MERIDIAN_BLOOM_SWEEP)
+                debugf("DL64 meridian_phase bloom=%d phase=%s frames=%d\n",dl_bloom.mask!=0,
 #else
                 debugf("DL64 meridian_phase dust=%d phase=%s frames=%d\n",dl_meridian_dust_enabled,
 #endif
@@ -1421,7 +1484,11 @@ int main(void) {
 #endif
         stats.debug = next_debug;
 #ifdef DL_CAPTURE
+#ifdef DL_MERIDIAN_AFTERGLOW
+        if(stats.frames==DL_CAPTURE_VIEW_COUNT)debugf("DL64 capture_complete views=%d\n",2*DL_CAPTURE_VIEW_COUNT);
+#else
         if(stats.frames==DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE)debugf("DL64 capture_complete views=%d\n",DL_CAPTURE_VIEW_COUNT);
+#endif
 #endif
 #ifdef DL_AUTOPLAY
         if (!profile_terminal && (game.complete || game.caught)) {

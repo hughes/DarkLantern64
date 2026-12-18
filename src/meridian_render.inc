@@ -20,6 +20,7 @@ static void moon_vertex(T3DVertPacked *pairs,int index,DlVec3 p,uint32_t color){
 }
 
 #include "meridian_light.inc"
+#include "meridian_bloom.inc"
 
 static void moon_rays(T3DVertPacked *pairs,const Camera *camera){
     const DlVec3 moon={7.3f,20.85f,-29};
@@ -67,6 +68,7 @@ static int lamp_halos(T3DVertPacked *pairs,const Camera *camera,const DlGame *g)
     int count=0;
     for(int i=0;i<=level->light_count&&count<MAX_HALOS;++i){
         bool carried=i==level->light_count;
+        if(dl_bloom.mask&(i==0?DL_GLOW_SUN:DL_GLOW_LAMPS))continue;
         const DlLight *lamp=carried?&g->lantern:&level->lights[i];
         if(lamp->intensity<=0||lamp->color.x<=lamp->color.z)continue;
         DlVec3 rel=sub(lamp->position,camera->eye);
@@ -96,6 +98,12 @@ static int moon_grains(T3DVertPacked *pairs,const Camera *camera,float seconds){
            fabsf(dot(rel,camera->up))>depth*.55f)continue;
         /* Glints add a narrow horizontal arm when the mica turns. */
         float glint=clampf((value-.49f)*2,0,1);
+        if((dl_bloom.mask&DL_GLOW_MICA)&&value>.26f){
+            float shimmer=clampf((value-.26f)*1.45f,0,1);
+            float halo=(3.9f+glint*5.2f)*depth/focal;
+            glow_sprite(DL_GLOW_MICA,p,halo,halo,.003f,i%5==0?0xffca6200:0x95dfff00,
+                        shimmer*182);
+        }
         float radius=.013f+depth*(1.29f/focal);
         DlVec3 dx=mul(camera->right,radius),dy=mul(camera->up,radius);
         uint32_t tint=(i%5==0)?0xffe2a300:0xd5f2ff00;
@@ -113,6 +121,7 @@ static int moon_grains(T3DVertPacked *pairs,const Camera *camera,float seconds){
 static rspq_block_t *moon_strip_commands,*moon_grain_commands[11];
 static void moon_prepare(void){
     if(moon_strip_commands)return;
+    glow_prepare();
     lamp_grid_prepare();
     rspq_block_begin();
     for(int n=0;n<4*RAY_VERTS;n+=RAY_VERTS){
@@ -149,6 +158,7 @@ static void meridian_draw(const DlGame *g,const Camera *camera,unsigned frame){
     dl_render_matrix_column_major(matrix.m,&view);
     t3d_mat4_to_fixed(&buffer->matrix,&matrix);
     moon_rays(buffer->rays,camera);
+    glow_begin(g,camera,frame);
     int grains=lamp_halos(buffer->grains,camera,g);
     if(dl_meridian_dust_enabled)
         grains+=moon_grains(buffer->grains+grains*GRAIN_VERTS/2,camera,g->elapsed);
@@ -172,4 +182,5 @@ static void meridian_draw(const DlGame *g,const Camera *camera,unsigned frame){
         rspq_block_run(moon_grain_commands[count]);
     }
     submitted_triangles+=MOON_RAYS*12+grains*4;
+    glow_draw();
 }

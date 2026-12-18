@@ -3,6 +3,7 @@
 
 #include "meridian_pages.h"
 #include <math.h>
+#include <stddef.h>
 
 typedef struct { float u0,u1,v0,v1; int texture; } FocusRect;
 typedef struct { float offset; int axis,first,count; } FocusPlane;
@@ -51,10 +52,16 @@ static inline int focus_requests(DlVec3 eye,DlVec3 forward,DlVec3 right,DlVec3 u
      * sharp/soft split through a prominent circular window or medallion. */
     float glass=0,gate=0;
     for(int i=0;i<4;++i){glass+=score[focus_rose[i]];gate+=score[focus_gate[i]];}
-    if(glass>=13||gate>=23){
+    /* Looking through an open doorway gradually transfers coverage from
+     * the surround to the inset window. Count both during the crossing. */
+    bool through=open&&forward.z<0&&eye.z>-9&&(gate>=23||(glass>0&&gate+glass>=10));
+    if(glass>=13||gate>=23||through){
         const int *set=glass>=gate?focus_rose:focus_gate;
-        for(int i=0;i<4;++i)dl_pages_request(set[i],100+score[set[i]]);
-        return -1;
+        const int *other=set==focus_rose?focus_gate:focus_rose;
+        if(through||dl_pages_group_ready(set)){
+            dl_pages_group(set,through?other:NULL);
+            return -1;
+        }
     }
     for(int i=0;i<4;++i)score[focus_rose[i]]=score[focus_gate[i]]=0;
     int choice=-1;
@@ -81,7 +88,7 @@ static inline int focus_requests(DlVec3 eye,DlVec3 forward,DlVec3 right,DlVec3 u
         else if(score[i]>second)second=score[i];
     }
     float limit=fmaxf(5.f,fminf(15.f,second));
-    for(int i=0;i<64;++i)if(score[i]>=limit)dl_pages_request(i,score[i]);
+    dl_pages_focus(score,limit);
     return choice;
 }
 #endif

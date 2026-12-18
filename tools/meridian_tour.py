@@ -73,7 +73,7 @@ def verify_cues(views,lines):
             stats=view["palette"]
             mask=stats["lo"]+(stats["hi"]<<32)
             cut=i==1 or views[i-2]["shot"]!=view["shot"]
-            if (mask>>44 or mask.bit_count()>4 or stats["resident"]>96 or
+            if (mask>>44 or mask.bit_count()>4 or stats["resident"]>128 or
                     bool(mask)!=bool(stats["pages"]) or stats["bytes"]!=3072*stats["reads"] or
                     not 0<=stats["reads"]-reads<=(64 if cut else 2) or
                     (not view.get("detail",True) and (mask or stats["reads"]!=reads))):
@@ -81,11 +81,49 @@ def verify_cues(views,lines):
             reads=stats["reads"]
 
 
+def verify_pairs(views,cues,glows,brass=False):
+    pairs=[dict(view) for view in views for _ in range(2)]
+    verify_cues(pairs,cues)
+    for i,(exposure,line) in enumerate(zip(pairs,glows,strict=True),1):
+        glow={k:int(v) for k,v in (item.split("=") for item in line.split()[2:])}
+        mask=31 if brass or i%2==0 else 0
+        if (glow["frame"]!=i or glow["mask"]!=mask or glow["effects"]&~mask
+                or not 0<=glow["sprites"]<=72 or bool(glow["sprites"])!=bool(glow["effects"])):
+            raise ValueError(f"Unexpected bloom at exposure {i}")
+        if brass:
+            enabled=int(i%2==0)
+            if glow.get("metal")!=enabled or glow.get("draws")!=3*enabled:
+                raise ValueError(f"Unexpected metal at exposure {i}")
+            if not enabled:
+                reference=glow
+            elif any(glow[k]!=reference[k] for k in ("effects","sprites","mask")):
+                raise ValueError(f"Bloom changed between brass exposures at frame {i//2}")
+        if i%2==0:
+            on,off=exposure["palette"],pairs[i-2]["palette"]
+            if any(on[k]!=off[k] for k in ("lo","hi","pages","reads","bytes","gate","key","panels","resident",
+                                           "evictions","reloads","fallback","errors")):
+                raise ValueError(f"Detail changed between exposures at frame {i//2}")
+            views[i//2-1].update(palette=on,baseline=off,glow=glow)
+
+
 def run(args):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
     views = meridian_nocturne.nocturne_views(args.stride) if args.nocturne else tour_views(args.stride)
-    if args.procession:
+    if args.afterglow:
+        if __package__:
+            from . import meridian_afterglow, meridian_comparison
+        else:
+            import meridian_afterglow, meridian_comparison
+        views=meridian_afterglow.afterglow_views(args.stride)
+        if args.brass:
+            if __package__:
+                from .meridian_brass import brass_views
+            else:
+                from meridian_brass import brass_views
+            views=brass_views(args.stride)
+        args.procession=args.trials=args.nocturne=True
+    elif args.procession:
         if __package__:
             from .meridian_procession import procession_views
         else:
@@ -104,11 +142,14 @@ def run(args):
         args.nocturne = True
     rom = build.build_rom(args.sdk.resolve(),meridian=True,capture=True,meridian_tour=args.stride,
                           meridian_nocturne=args.nocturne,meridian_trials=args.trials,
-                          meridian_procession=args.procession,meridian_resident=args.resident)
+                          meridian_procession=args.procession,meridian_resident=args.resident,
+                          meridian_afterglow=args.afterglow,meridian_brass=args.brass)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
+            or manifest["meridian_afterglow"]!=args.afterglow
+            or manifest["meridian_brass"]!=args.brass
             or manifest["rom_sha256"] != object_cache.digest(rom) or manifest["renderer"] != "t3d"):
         raise ValueError("Meridian tour build mismatch")
     object_cache.assert_unchanged(manifest["input_hashes"])
@@ -119,11 +160,12 @@ def run(args):
     for key in ("Video/Driver","Audio/Driver"):
         prepare_ares.set_value(lines,key,"None")
     exe = args.ares.resolve()
+    count=len(views)*(2 if args.afterglow else 1)
     emulator_hash = object_cache.digest(exe)
     with tempfile.TemporaryDirectory(dir=ROOT/"build") as staging:
         copy = Path(staging)/"settings.bml"
         copy.write_text("\n".join(lines)+"\n",encoding="utf-8")
-        result = smoke_ares.exercise(exe,copy,rom,"meridian-tour",f"DL64 capture_complete views={len(views)}",
+        result = smoke_ares.exercise(exe,copy,rom,"meridian-tour",f"DL64 capture_complete views={count}",
                                      args.timeout,manifest["rom_sha256"],provenance={"build_id":manifest["signature"]})
     if result["rom_sha256"] != manifest["rom_sha256"] or emulator_hash != object_cache.digest(exe):
         raise ValueError("ROM or emulator changed during capture")
@@ -135,19 +177,40 @@ def run(args):
     if args.trials:
         output = output.with_name("trials" if args.stride==1 else f"trials-boards-{args.stride}")
     if args.procession:
-        name="resident" if args.resident else "procession"
+        name="brass" if args.brass else "afterglow" if args.afterglow else "resident" if args.resident else "procession"
         output=output.with_name(name if args.stride==1 else f"{name}-boards-{args.stride}")
-    frames = meridian_movie.decode(log,len(views),output)
+    frames = meridian_movie.decode(log,count,output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
     if args.nocturne:
         with log.open(encoding="ascii",errors="replace") as stream:
-            verify_cues(views,(line for line in stream if line.startswith("DL64 cue frame=")))
+            cues=[line for line in stream if line.startswith("DL64 cue frame=")]
+        if args.afterglow:
+            with log.open(encoding="ascii",errors="replace") as stream:
+                verify_pairs(views,cues,(line for line in stream if line.startswith("DL64 glow frame=")),args.brass)
+            for label in ("off","on"):
+                (output/label).mkdir(exist_ok=True)
+            paired=[]
+            for i,view in enumerate(views):
+                for side,label in enumerate(("off","on")):
+                    dest=output/label/f"frame-{i+1:04d}.png"
+                    frames[2*i+side].replace(dest)
+                    if side:paired.append(dest)
+                    else:view["off_sha256"]=object_cache.digest(dest)
+            frames=paired
+        else:
+            verify_cues(views,cues)
     for i,(view,pose,path) in enumerate(zip(views,poses,frames,strict=True)):
         if not pose.startswith(f"DL64 tour frame={i} tick={2*i*args.stride} "):
             raise ValueError("Unexpected tour simulation tick")
         view.update(pose=pose,sha256=object_cache.digest(path))
-    if args.stride==1:
+    if args.stride==1 and args.afterglow:
+        meridian_comparison.encode(output,len(views),brass=args.brass)
+        movie=output/("Armillary.mp4" if args.brass else "Afterglow.mp4")
+        comparison=output/"Comparison.mp4"
+        result.update(movie=str(movie),movie_sha256=object_cache.digest(movie),
+                      comparison=str(comparison),comparison_sha256=object_cache.digest(comparison))
+    elif args.stride==1:
         movie = output/("Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
                         "Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
         # Only enlarge the actual 320x165 game viewport. No frame interpolation.
@@ -162,7 +225,7 @@ def run(args):
                   ares_sha256=emulator_hash,log_sha256=object_cache.digest(log),views=views,
                   frame_stride=args.stride,fps=FPS,measurement="Fixed simulation ticks, offline RDP readback")
     (output/"tour.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
-    print(f"Verified {len(frames)} frames in {output}")
+    print(f"Verified {count} frames in {output}")
 
 
 if __name__ == "__main__":
@@ -175,6 +238,11 @@ if __name__ == "__main__":
     modes.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
     modes.add_argument("--trials",action="store_true",help="Record lamp, texture streaming and gate trials")
     modes.add_argument("--procession",action="store_true",help="Tour all sides of the chamber with CI8 detail")
+    modes.add_argument("--afterglow",action="store_true",help="Record paired bloom exposures and an illuminated tour")
+    modes.add_argument("--brass",action="store_true",help="Orbit the armillary with bloom fixed and compare polished brass")
     cli.add_argument("--resident",action="store_true",help="Repeat Procession with only the resident textures")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
-    run(cli.parse_args())
+    opts=cli.parse_args()
+    if opts.brass:
+        opts.afterglow=True
+    run(opts)

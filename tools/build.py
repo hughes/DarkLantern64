@@ -140,7 +140,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               lantern_per_corner=False, lantern_patches=1, lantern_transitions=False,
               meridian=False, meridian_sweep=False, meridian_motion=False, meridian_tour=0,
               archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
-              meridian_procession=False, meridian_resident=False):
+              meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
+              meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False):
+    if meridian_brass_sweep and (not meridian_sweep or meridian_lamp_sweep or meridian_bloom_sweep):
+        raise ValueError("Brass timing requires its own Meridian sweep")
+    if meridian_brass and not meridian_afterglow:
+        raise ValueError("Brass comparison requires paired exposures")
+    if meridian_bloom_sweep and (not meridian_sweep or meridian_lamp_sweep):
+        raise ValueError("Bloom timing requires its own Meridian sweep")
+    if meridian_afterglow and (not meridian_procession or meridian_resident):
+        raise ValueError("Afterglow requires paired streaming capture")
     if meridian_resident and not meridian_procession:
         raise ValueError("Resident comparison requires a Procession capture")
     if meridian_procession and not meridian_trials:
@@ -274,12 +283,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if archive_compare:
         name += "-archive-"+archive_compare
     if meridian_tour:
-        name += ("-resident-" if meridian_resident else "-procession-" if meridian_procession
+        name += ("-brass-" if meridian_brass else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
                  else "-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
     if lantern_sweep or meridian_sweep:
         name += "-sweep"
     if meridian_lamp_sweep:
         name += "-lamps"
+    if meridian_bloom_sweep:
+        name += "-bloom"
+    if meridian_brass_sweep:
+        name += "-brass"
     if lantern_per_corner:
         name += "-per-corner"
     if lantern_patches == 2:
@@ -407,7 +420,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
         tables, props = work/"archive_data.h", work/"archive_props.h"
         archive_transport.write_header(cooked_dir,tables)
-        archive_vertices.write_header(cooked_dir/"generated",props)
+        metal=work/"meridian_metal_data.h"
+        archive_vertices.write_header(cooked_dir/"generated",props,metal)
+        extra_headers.append(metal)
         probes = work/"lantern_data.h"
         meridian_probes.write_header(cooked_dir,probes)
         detail = work/"meridian_page_data.h"
@@ -421,6 +436,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             common += ["-DDL_MERIDIAN_SWEEP=1"]
         if meridian_lamp_sweep:
             common += ["-DDL_MERIDIAN_LAMP_SWEEP=1"]
+        if meridian_bloom_sweep:
+            common += ["-DDL_MERIDIAN_BLOOM_SWEEP=1"]
+        if meridian_brass_sweep:
+            common += ["-DDL_MERIDIAN_BRASS_SWEEP=1"]
     if lantern_lab:
         if __package__:
             from .lantern_transport import write_header
@@ -488,6 +507,20 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                         from meridian_procession import procession_views
                     views = procession_views(meridian_tour)
                     common += ["-DDL_MERIDIAN_PROCESSION=1"]
+                    if meridian_afterglow:
+                        if __package__:
+                            from .meridian_afterglow import afterglow_views
+                        else:
+                            from meridian_afterglow import afterglow_views
+                        views = afterglow_views(meridian_tour)
+                        common += ["-DDL_MERIDIAN_AFTERGLOW=1"]
+                        if meridian_brass:
+                            if __package__:
+                                from .meridian_brass import brass_views
+                            else:
+                                from meridian_brass import brass_views
+                            views = brass_views(meridian_tour)
+                            common += ["-DDL_MERIDIAN_BRASS=1"]
         rows = []
         for view in views:
             door_open = view.get("door_open", False)
@@ -755,7 +788,11 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_nocturne": meridian_nocturne,
               "meridian_trials": meridian_trials,
               "meridian_procession": meridian_procession, "meridian_resident": meridian_resident,
+              "meridian_afterglow": meridian_afterglow,
+              "meridian_brass": meridian_brass,
               "meridian_lamp_sweep": meridian_lamp_sweep,
+              "meridian_bloom_sweep": meridian_bloom_sweep,
+              "meridian_brass_sweep": meridian_brass_sweep,
               "meridian_pages": page_report if meridian else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,

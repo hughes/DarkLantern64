@@ -21,6 +21,7 @@ _Static_assert(sizeof page_surfaces / sizeof page_surfaces[0] == DL_PAGE_SURFACE
 _Static_assert(sizeof page_crc / sizeof page_crc[0] == PAGE_COUNT, "Detail checksums");
 _Static_assert(sizeof(DlMeridianPage) == 3072, "Detail DFS record layout");
 _Static_assert(DL_PAGE_SLOTS >= DL_PAGE_ACTIVE * DL_PAGES_PER_SURFACE, "Active set exceeds cache");
+_Static_assert(DL_PAGE_SLOTS >= 2 * DL_PAGE_ACTIVE * DL_PAGES_PER_SURFACE, "Room for both doorway sets");
 _Static_assert(DL_PAGE_SURFACES <= 64 && DL_PAGE_SLOTS <= UINT8_MAX, "Page directory capacity");
 
 /* DMA never shares a cache line with our tags or pins. Each nonempty tag
@@ -32,12 +33,14 @@ typedef struct {
 typedef struct {
     float priority;
     bool active, failed;
+    uint8_t entered, hold;
 } Receiver;
 static struct {
     PageSlot slots[DL_PAGE_SLOTS];
     Receiver receivers[DL_PAGE_SURFACES];
     uint8_t directory[PAGE_COUNT], texture_map[TEXTURE_COUNT];
-    bool seen[PAGE_COUNT], initialized, collecting;
+    bool seen[PAGE_COUNT], initialized, collecting, fresh;
+    uint64_t group, alternate;
     void *display[DISPLAY_COUNT];
     unsigned pin, clock, loading;
     uint32_t rom;
@@ -85,6 +88,7 @@ static int lookup(int texture) {
 
 void dl_pages_begin(void *display_buffer) {
     if (!cache.initialized) {
+        cache.fresh = true;
         for (unsigned i=0; i<DL_PAGE_SURFACES; ++i) {
             int texture = page_surfaces[i].texture;
             if ((unsigned)texture < TEXTURE_COUNT) cache.texture_map[texture] = (uint8_t)(i+1);
@@ -93,6 +97,7 @@ void dl_pages_begin(void *display_buffer) {
     }
     stats.requested = stats.ready = -1;
     stats.ready_mask = 0;
+    cache.group = cache.alternate = 0;
     cache.collecting = true;
     cache.pin = 0;
     if (!records || !acquire(display_buffer)) ++stats.errors;
@@ -103,6 +108,66 @@ void dl_pages_request(int texture, float priority) {
     int surface = lookup(texture);
     if (cache.collecting && surface >= 0 && priority > cache.receivers[surface].priority)
         cache.receivers[surface].priority = priority;
+}
+
+void dl_pages_camera_cut(void) {
+    cache.fresh = true;
+    cache.loading = 0;
+    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
+        Receiver *r = &cache.receivers[i];
+        r->entered = r->hold = 0;
+        r->active = false;
+    }
+}
+
+/* Confirm a new panel over three measurements. Allow an incumbent ten
+ * weak samples below 60% of the entry threshold. A panel with
+ * zero hits leaves immediately. Pre-roll updates do not age this filter. */
+void dl_pages_focus(const float scores[64], float limit) {
+    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
+        Receiver *r = &cache.receivers[i];
+        int texture = page_surfaces[i].texture;
+        float value = scores[texture];
+        if (value >= limit) {
+            if (cache.fresh || r->hold || ++r->entered >= 3) r->hold = 11;
+        } else {
+            r->entered = 0;
+            if (value <= 0) r->hold = 0;
+            else if (r->hold && value < limit*.60f) --r->hold;
+            else if (r->hold) r->hold = 11;
+        }
+        if (r->hold) dl_pages_request(texture, value);
+    }
+    cache.fresh = false;
+}
+
+bool dl_pages_group_ready(const int preferred[DL_PAGE_ACTIVE]){
+    if(cache.fresh)return true;
+    uint64_t warm=0;
+    bool ready=true;
+    for(int i=0;i<DL_PAGE_ACTIVE;++i){
+        int surface=lookup(preferred[i]);
+        if(surface<0||cache.receivers[surface].failed)return false;
+        warm|=UINT64_C(1)<<surface;
+        for(int page=0;page<DL_PAGES_PER_SURFACE;++page)
+            if(!cache.directory[surface*DL_PAGES_PER_SURFACE+page])ready=false;
+    }
+    if(!ready)cache.alternate=warm;
+    return ready;
+}
+
+void dl_pages_group(const int preferred[DL_PAGE_ACTIVE], const int *alternate) {
+    dl_pages_camera_cut();
+    for (int i=0; i<DL_PAGE_ACTIVE; ++i) {
+        int surface = lookup(preferred[i]);
+        if (surface < 0) return;
+        cache.group |= UINT64_C(1) << surface;
+        dl_pages_request(preferred[i], 1);
+        if (alternate) {
+            int other = lookup(alternate[i]);
+            if (other >= 0) cache.alternate |= UINT64_C(1) << other;
+        }
+    }
 }
 
 /* Keep the best four, resolving ties in cooked order. Small changes near a
@@ -142,6 +207,8 @@ static unsigned select_surfaces(unsigned active[DL_PAGE_ACTIVE], bool *fallback)
     /* Protect every active page before the first eviction, including pages
      * belonging to lower-ranked receivers we haven't visited yet. */
     for (unsigned i=0; i<count; ++i) cache.receivers[active[i]].active = true;
+    for (unsigned i=0; i<DL_PAGE_SURFACES && cache.alternate; ++i)
+        if (cache.alternate & (UINT64_C(1)<<i)) cache.receivers[i].active = true;
     return count;
 }
 
@@ -253,8 +320,8 @@ void dl_pages_update(void) {
         if (stats.requested >= 0) ++stats.fallback_frames;
         return;
     }
-    /* Exhaust this frame's budget in priority order. Unselected records
-     * stay warm in the LRU without speculative reads or extra binds. */
+    /* Current surfaces get first use of the read budget. Only an approaching
+     * four-panel group can use spare transfers in the background. */
     cache.clock += DL_PAGE_ACTIVE;
     unsigned remaining = DL_PAGE_READS_PER_FRAME;
     for (unsigned rank=0; rank<count; ++rank) {
@@ -265,6 +332,23 @@ void dl_pages_update(void) {
         } else {
             fallback = true;
             if (!cache.loading && !cache.receivers[surface].failed) cache.loading = surface+1;
+        }
+    }
+    if (cache.group || cache.alternate) {
+        /* Both banks stay protected from eviction. Give the requested bank
+         * first use of the same two-read budget, then warm the other one. */
+        uint64_t warm = 0;
+        int first = -1;
+        for (unsigned i=0; i<DL_PAGE_SURFACES && cache.alternate; ++i) {
+            if (!(cache.alternate & (UINT64_C(1)<<i)) || cache.receivers[i].failed) continue;
+            if (service(i, DL_PAGE_ACTIVE, &remaining)) {
+                warm |= UINT64_C(1)<<i;
+                if (first < 0) first = (int)i;
+            }
+        }
+        if (cache.group && stats.ready_mask != cache.group) {
+            stats.ready_mask = warm == cache.alternate ? warm : 0;
+            stats.ready = stats.ready_mask ? first : -1;
         }
     }
     if (fallback) ++stats.fallback_frames;

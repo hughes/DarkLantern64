@@ -58,7 +58,16 @@ def _bar(scene, mat, a, b, radius, sides=3, caps=False):
             scene.tri(mat, top[0], top[i], top[i+1])
 
 
-def _gimbal(scene, m, center, normal, radius, width, sides, graduated=False):
+ARMILLARY_CENTER = (0, 1.2, 1.88)
+# Axis, radius, section width and divisions. Also used by meridian_polish.
+GIMBALS = (
+    ((.259, -.966, 0), .83, .099, 18),
+    ((.584, -.392, -.711), .682, .073, 14),
+    ((-.619, -.546, -.563), .529, .056, 12),
+)
+
+
+def gimbal_profiles(center, normal, radius, width, sides):
     # A triangular section gives distinct highlights on both faces and
     # leaves a dark inner edge when the player moves around the instrument.
     axis = _unit(normal)
@@ -67,6 +76,11 @@ def _gimbal(scene, m, center, normal, radius, width, sides, graduated=False):
         [_offset(_offset(center, axis, d), u, r) for u in rays]
         for d, r in ((0, radius+width/2), (.39*width, radius-width/2), (-.39*width, radius-width/2))
     ]
+    return axis, rays, ridge, front, back
+
+
+def _gimbal(scene, m, center, normal, radius, width, sides, graduated=False):
+    axis, rays, ridge, front, back = gimbal_profiles(center, normal, radius, width, sides)
     _strip(scene, m["gold"], ridge, front)
     _strip(scene, m["bronze"], front, back)
     _strip(scene, m["brass"], back, ridge)
@@ -83,15 +97,15 @@ def _gimbal(scene, m, center, normal, radius, width, sides, graduated=False):
 
 
 def _armillary(scene, m):
-    center = (0, 1.2, 1.88)
+    center = ARMILLARY_CENTER
     _turn(scene, 0, 1.2, [(0, .807), (.117, .807), (.117, .475), (.296, .353),
                          (.676, .353), (.758, .486), (.84, .486), (.974, .093), (1.1, 0)],
           [m[k] for k in ("verde", "brass", "bronze", "verde", "gold", "verde", "bronze", "gold")], 8)
-    _gimbal(scene, m, center, (.259, -.966, 0), .83, .099, 18, graduated=True)
-    _gimbal(scene, m, center, (.584, -.392, -.711), .682, .073, 14)
-    track = _gimbal(scene, m, center, (-.619, -.546, -.563), .529, .056, 12)
+    _gimbal(scene, m, center, *GIMBALS[0], graduated=True)
+    _gimbal(scene, m, center, *GIMBALS[1])
+    track = _gimbal(scene, m, center, *GIMBALS[2])
     for i in (1, 8):
-        x, y, z = _offset(center, track[i], .529)
+        x, y, z = _offset(center, track[i], GIMBALS[2][1])
         _turn(scene, x, y, [(z-.113, 0), (z, .105), (z+.113, 0)], [m["ink"], m["lapis"]])
     _bar(scene, m["brass"], (0, 1.2, 1.057), (0, 1.2, 2.716), .027)
     _turn(scene, 0, 1.2, [(1.681, 0), (1.786, .176), (1.974, .176), (2.079, 0)],

@@ -20,7 +20,7 @@ WARMUP, FRAMES = 60, 120
 RATE, FPS = 46_875_000, 30
 
 
-def analyze(log, lamps=False):
+def analyze(log, lamps=False,bloom=False,brass=False):
     """Match each phase marker to its own complete, contiguous profile windows."""
     raw = log.read_bytes()
     lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -50,7 +50,7 @@ def analyze(log, lamps=False):
         dust = i // 2
         phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", WARMUP)
         selected = windows[start:stop]
-        label = "switching" if lamps else "dust"
+        label = "switching" if lamps else "brass" if brass else "bloom" if bloom else "dust"
         if (marker != f"DL64 meridian_phase {label}={dust} phase={phase} frames={frames}"
                 or sum(w["frames"] for w in selected) != frames):
             raise ValueError(f"Unexpected Meridian phase or frame count at {marker}")
@@ -81,18 +81,21 @@ def analyze(log, lamps=False):
              for metric in ("work", "elapsed", "display_wait")}
     return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
                 camera=(dict(route="Entrance strafe and turn",changes=20,dust=True) if lamps else
+                        dict(route="Armillary orbit",radius=2.3,bloom=True,dust=True) if brass else
                         dict(feet=[3.35, 0, 2.09], yaw_degrees=220, pitch_degrees=13)),
                 ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=WARMUP,
                 modes=modes, on_minus_off=delta,
-                scope=("Ares moving player, steady lamps then single, grouped and alternating changes. "
-                       if lamps else "Ares fixed-camera diagnostic. ")+"Host video and sound disabled. "
+                scope=("Ares moving player with bloom, steady lamps then single, grouped and alternating changes. "
+                       if lamps else "Ares moving camera, bloom and dust on, polished metal off then on. " if brass else
+                       "Ares fixed camera, dust on, bloom off then on. " if bloom else
+                       "Ares fixed-camera diagnostic. ")+"Host video and sound disabled. "
                       "Guest gameplay, audio and the dust clock advance normally. "
                       "Work excludes display and fence waits. VI counts observe scanout. "
                       "Differences compare summary statistics across successive windows. "
                       "No RDP completion timing, sustained gameplay or hardware claim.")
 
 
-def run(sdk, ares, timeout, lamps=False):
+def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -104,11 +107,14 @@ def run(sdk, ares, timeout, lamps=False):
     for path in ("Video/Driver", "Audio/Driver"):
         prepare_ares.set_value(lines, path, "None")
 
-    rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps)
+    rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps,
+                          meridian_bloom_sweep=bloom,meridian_brass_sweep=brass)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
             or manifest["meridian_lamp_sweep"]!=lamps
+            or manifest["meridian_bloom_sweep"]!=bloom
+            or manifest["meridian_brass_sweep"]!=brass
             or manifest.get("renderer") != "t3d" or manifest.get("capture") is not False
             or manifest.get("debug_overlay") is not False or manifest.get("autoplay") is not False
             or Path(manifest["level"]) != LEVEL or manifest.get("rom_sha256") != object_cache.digest(rom)):
@@ -122,7 +128,7 @@ def run(sdk, ares, timeout, lamps=False):
     if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
         raise ValueError("ROM or emulator changed during sweep")
     object_cache.assert_unchanged(manifest["input_hashes"])
-    report = analyze(ROOT / result["log"],lamps)
+    report = analyze(ROOT / result["log"],lamps,bloom,brass)
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],
@@ -139,12 +145,16 @@ def main():
     parser.add_argument("--ares", type=Path, default=Path(os.environ.get("ARES_EXE", str(
         Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=120)
-    parser.add_argument("--lamps",action="store_true",help="Measure single, grouped and mixed changes during play")
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument("--lamps",action="store_true",help="Measure single, grouped and mixed changes during play")
+    modes.add_argument("--bloom",action="store_true",help="Measure bloom with dust enabled in both phases")
+    modes.add_argument("--brass",action="store_true",help="Measure polished brass during an orbit with bloom enabled")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if not args.output:
-        args.output=ROOT/"build/lantern-study/meridian"/("switches.json" if args.lamps else "sweep.json")
-    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout,args.lamps)
+        args.output=ROOT/"build/lantern-study/meridian"/("switches.json" if args.lamps else
+                                                        "bloom.json" if args.bloom else "brass.json" if args.brass else "sweep.json")
+    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout,args.lamps,args.bloom,args.brass)
     profile_report.write_report(args.output, report)
     print(json.dumps(report, indent=2))
     print(args.output)

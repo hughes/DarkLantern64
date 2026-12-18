@@ -1,0 +1,481 @@
+{
+  "checkpoint": "eaf27e5",
+  "source_sha256": "4fbc79ae3f71827b237e926600b8ddae3d53c8d4150e71875833d24232bef978",
+  "package_sha256": "191e0b9dacd86b528b5f4cbadf5b81df85c8d5560fd8ccb83090cda6b55904c4",
+  "mask_bytes": 1024,
+  "slots": 128,
+  "page_size": 3072,
+  "maximum_reads_per_game_frame": 2,
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "afterglow": {
+    "rom": "DarkLantern64-meridian-capture-dust-afterglow-1-t3d.z64",
+    "rom_bytes": 3751936,
+    "rom_sha256": "75d5518a7cbe7c0c8e6a1292d9097ae34660955f5dfd939fb6aac3e84b615cf7",
+    "static_image_bytes": 3091480,
+    "log_sha256": "ee64a711fb4e4bebf556b54d7e9d9eaabcf750d7d7a172d57cd98eb99a3278cd",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "build_id": "6d6b137eae7092ab57d3703d0ec24ba9706639343f5b6687e3eb861003ddb754",
+    "started_at_utc": "2026-12-18T18:04:28Z",
+    "views": 720,
+    "exposures": 1440,
+    "manifest_sha256": "d961f4343d19f588e6a8b58bb9cf4bbef96344860689d601d12f795cf1c62118",
+    "frames_with_effect_submitted": {
+      "glass": 474,
+      "lanterns": 497,
+      "sun": 324,
+      "glints": 363,
+      "mica": 630
+    },
+    "different_pairs_by_shot": {
+      "Lustre": 84,
+      "Bearer": 72,
+      "Wicks": 84,
+      "Eclipse": 102,
+      "Silver": 114,
+      "Glass": 90,
+      "Kindle": 90,
+      "Gilt": 84
+    },
+    "peak_sprites": 65,
+    "within_shot_changes": 23,
+    "reversal_within_three": [],
+    "individual_reversals_within_five": [],
+    "resident_only_frames": 0,
+    "reads": 508,
+    "bytes": 1560576,
+    "evictions": 380,
+    "reloads": 124,
+    "errors": 0,
+    "movies": [
+      {
+        "filename": "Comparison.mp4",
+        "sha256": "29dd02645fd76f84d94395545f0ed47462c7b7b2c1afb3ecdb14ad408e470b24",
+        "bytes": 68982831,
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 600,
+        "avg_frame_rate": "30/1",
+        "duration": "24.000000",
+        "nb_frames": "720"
+      },
+      {
+        "filename": "Afterglow.mp4",
+        "sha256": "68decf75ad695e9786aa52e56a79986829ca63d579f8e011cdc993d685218006",
+        "bytes": 39400314,
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 720,
+        "avg_frame_rate": "30/1",
+        "duration": "24.000000",
+        "nb_frames": "720"
+      }
+    ],
+    "viewer_sha256": "8e2ee2e6535565aadafa08bfdb421a8e6b12ffb7eb78a248ec84eefe9d9c3eca",
+    "comparison_still_sha256": "07a23544141c8d507d9d1f58af0d85f06c35bd96586c2ad10f5e612dae134e2d"
+  },
+  "procession": {
+    "rom": "DarkLantern64-meridian-capture-dust-procession-1-t3d.z64",
+    "rom_bytes": 3751936,
+    "rom_sha256": "8cdc9c4062f797d93970421ee56ef3a15aaa246ce4ece4e4c98c1dc0e88580ee",
+    "static_image_bytes": 3101496,
+    "log_sha256": "b55303b9cd2b609e7790ad7675097e7895949aa400020d3f7bfe5df94f684858",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "build_id": "8aa4556c1df71f742e571c233513cbeefa34084b5850d6b1f6c7dd0fe9e707ac",
+    "started_at_utc": "2026-12-18T18:09:34Z",
+    "frames": 870,
+    "previous_rom_sha256": "50efa5e18c75b997b6c03e18e63dc7c01927ee4f5c49eca14bb61b9c9dec0298",
+    "previous": {
+      "within_shot_changes": 35,
+      "reversal_within_three": [
+        101,
+        261,
+        263,
+        333,
+        597
+      ],
+      "individual_reversals_within_five": [
+        [
+          "Hours",
+          "clock-00",
+          8,
+          5
+        ],
+        [
+          "Nave",
+          "left-01",
+          28,
+          3
+        ],
+        [
+          "Stone",
+          "archive-00",
+          20,
+          2
+        ],
+        [
+          "Stone",
+          "archive-00",
+          22,
+          1
+        ],
+        [
+          "Watch",
+          "nave-13",
+          29,
+          3
+        ],
+        [
+          "Watch",
+          "nave-13",
+          32,
+          1
+        ],
+        [
+          "Watch",
+          "nave-22",
+          27,
+          5
+        ],
+        [
+          "Watch",
+          "nave-22",
+          32,
+          1
+        ],
+        [
+          "Watch",
+          "nave-22",
+          33,
+          4
+        ],
+        [
+          "Motes",
+          "archive-10",
+          44,
+          2
+        ],
+        [
+          "Motes",
+          "archive-20",
+          44,
+          2
+        ],
+        [
+          "Threshold",
+          "archive-21",
+          80,
+          5
+        ]
+      ],
+      "resident_only_frames": 33,
+      "reads": 614,
+      "bytes": 1886208,
+      "evictions": 518,
+      "reloads": 138,
+      "errors": 0
+    },
+    "current": {
+      "within_shot_changes": 17,
+      "reversal_within_three": [],
+      "individual_reversals_within_five": [],
+      "resident_only_frames": 0,
+      "reads": 512,
+      "bytes": 1572864,
+      "evictions": 384,
+      "reloads": 48,
+      "errors": 0
+    },
+    "movie_sha256": "38480151d1b0c9cbc41a82aafd57279616f0ab497e121466d1ffb77a9d186e37",
+    "manifest_sha256": "0a03af7bc3f7808545ca008be995e06233d13c0aaabe68aece52c2d1cbb680fe",
+    "stability_clip": {
+      "filename": "Stability.mp4",
+      "sha256": "8f6bd3303c72f5ea2a02098b7074d92d04b1f2dbeb2607d1da4272da6961d849",
+      "bytes": 19003906,
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 600,
+      "avg_frame_rate": "30/1",
+      "duration": "16.000000",
+      "nb_frames": "480",
+      "segments_inclusive": [
+        [
+          254,
+          277
+        ],
+        [
+          321,
+          344
+        ],
+        [
+          589,
+          606
+        ],
+        [
+          801,
+          854
+        ]
+      ]
+    }
+  },
+  "bloom": {
+    "rom": "DarkLantern64-meridian-dust-sweep-bloom-t3d.z64",
+    "rom_bytes": 3735552,
+    "rom_sha256": "0f5719695cb21ab6d1cdaf4bc052a5735e0f9ba26c2e13c7e1cfca54db854f7f",
+    "static_image_bytes": 3033672,
+    "log_sha256": "5a9d6246929fa426fc62a0cb5d599baae0cb9a584ff0869a96fa2cad3167d898",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "build_id": "6963ae89ee11b0c1872613f1b38d18484f40dcbc6c2760b42e25917dd2a77406",
+    "started_at_utc": "2026-12-18T18:12:51Z",
+    "scope": "Ares fixed camera, dust on, bloom off then on. Host video and sound disabled. Guest gameplay, audio and the dust clock advance normally. Work excludes display and fence waits. VI counts observe scanout. Differences compare summary statistics across successive windows. No RDP completion timing, sustained gameplay or hardware claim.",
+    "camera": {
+      "feet": [
+        3.35,
+        0,
+        2.09
+      ],
+      "yaw_degrees": 220,
+      "pitch_degrees": 13
+    },
+    "comparison_budget_fps": 30,
+    "warmup_frames_per_mode": 60,
+    "peak_sampled_heap_bytes": 2233024,
+    "modes": {
+      "off": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 25.82468391111111,
+          "min_ms": 20.82528,
+          "max_ms": 30.251584,
+          "p50_ms": 25.748053333333335,
+          "p95_ms": 29.236842666666668,
+          "p99_ms": 29.797248,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "work": {
+          "samples": 120,
+          "average_ms": 25.76677706666667,
+          "min_ms": 20.768064,
+          "max_ms": 30.194261333333333,
+          "p50_ms": 25.69376,
+          "p95_ms": 29.178602666666666,
+          "p99_ms": 29.739904,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 184,
+          "presents": 119,
+          "repeats": 65,
+          "ticks": 144162851,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.311936,
+          "seconds": 3.075474154666667,
+          "native_refresh_hz": 59.82817307074483,
+          "presented_fps": 38.69322062727519
+        },
+        "audio_calls": 78
+      },
+      "on": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 28.80724231111111,
+          "min_ms": 25.028288,
+          "max_ms": 32.356586666666665,
+          "p50_ms": 29.039018666666667,
+          "p95_ms": 30.962624,
+          "p99_ms": 31.972522666666666,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "work": {
+          "samples": 120,
+          "average_ms": 28.74958328888889,
+          "min_ms": 24.972373333333334,
+          "max_ms": 32.299669333333334,
+          "p50_ms": 28.981696,
+          "p95_ms": 30.904384,
+          "p99_ms": 31.915328,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 206,
+          "presents": 120,
+          "repeats": 86,
+          "ticks": 161405357,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.292544,
+          "seconds": 3.4433142826666665,
+          "native_refresh_hz": 59.82608123719215,
+          "presented_fps": 34.85014441001484
+        },
+        "audio_calls": 87
+      }
+    }
+  },
+  "switching": {
+    "rom": "DarkLantern64-meridian-dust-sweep-lamps-t3d.z64",
+    "rom_bytes": 3735552,
+    "rom_sha256": "4b25ebffbc4ae708c7ced8bb41adcc8f7156db340218f1cb35037b2c68bbdb66",
+    "static_image_bytes": 3031432,
+    "log_sha256": "8dedd9f97e704d68593bd403d3dba443f68bd7d1b29731b9f5d61c94b79ab668",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "build_id": "10cfa90b228113fb9f69639b63220ae20ed5d5266170444ac2b69e4c5d053539",
+    "started_at_utc": "2026-12-18T18:14:25Z",
+    "scope": "Ares moving player with bloom, steady lamps then single, grouped and alternating changes. Host video and sound disabled. Guest gameplay, audio and the dust clock advance normally. Work excludes display and fence waits. VI counts observe scanout. Differences compare summary statistics across successive windows. No RDP completion timing, sustained gameplay or hardware claim.",
+    "camera": {
+      "route": "Entrance strafe and turn",
+      "changes": 20,
+      "dust": true
+    },
+    "comparison_budget_fps": 30,
+    "warmup_frames_per_mode": 60,
+    "peak_sampled_heap_bytes": 2233024,
+    "modes": {
+      "off": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 36.23466417777777,
+          "min_ms": 32.055616,
+          "max_ms": 42.55543466666666,
+          "p50_ms": 36.05802666666666,
+          "p95_ms": 40.255189333333334,
+          "p99_ms": 41.662762666666666,
+          "over_budget_frames": 110,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "work": {
+          "samples": 120,
+          "average_ms": 36.18907413333333,
+          "min_ms": 32.010752,
+          "max_ms": 42.51044266666667,
+          "p50_ms": 36.013162666666666,
+          "p95_ms": 40.20859733333333,
+          "p99_ms": 41.61832533333333,
+          "over_budget_frames": 109,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 259,
+          "presents": 120,
+          "repeats": 139,
+          "ticks": 202932025,
+          "tracked": true,
+          "max_gap_vis": 3,
+          "max_interval_ms": 18.201173333333333,
+          "seconds": 4.329216533333334,
+          "native_refresh_hz": 59.826067374038175,
+          "presented_fps": 27.71864125438062
+        },
+        "audio_calls": 110
+      },
+      "on": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 41.925217599999996,
+          "min_ms": 32.57632,
+          "max_ms": 64.24576,
+          "p50_ms": 39.377578666666665,
+          "p95_ms": 58.92010666666667,
+          "p99_ms": 63.94472533333333,
+          "over_budget_frames": 116,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "work": {
+          "samples": 120,
+          "average_ms": 41.88032071111111,
+          "min_ms": 32.532010666666665,
+          "max_ms": 64.20098133333333,
+          "p50_ms": 39.33512533333333,
+          "p95_ms": 58.876181333333335,
+          "p99_ms": 63.90052266666667,
+          "over_budget_frames": 115,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 300,
+          "presents": 120,
+          "repeats": 180,
+          "ticks": 235055871,
+          "tracked": true,
+          "max_gap_vis": 4,
+          "max_interval_ms": 18.656298666666668,
+          "seconds": 5.014525248,
+          "native_refresh_hz": 59.826201916054245,
+          "presented_fps": 23.9304807664217
+        },
+        "audio_calls": 126
+      }
+    }
+  },
+  "playable": {
+    "rom": "DarkLantern64-meridian-dust-t3d.z64",
+    "rom_bytes": 3735552,
+    "rom_sha256": "90b1f16b980abf0082b3e2b303fdd6c9cf2910a866b2136bb4847221cf90567a",
+    "static_image_bytes": 3030960,
+    "log_sha256": "d38683779dad6d58ee2a3eb4b920ad31673ad77205b02d1f57304eaa028110bb",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "build_id": "7b717d35db2c7be8d4123d5339de06bfe0d49eb322dc0352e73dd91609d47658",
+    "started_at_utc": "2026-12-18T18:13:32Z",
+    "complete_windows": 22,
+    "frames": 681,
+    "video": {
+      "vis": 1345,
+      "presents": 680,
+      "repeats": 665,
+      "ticks": 1053834574,
+      "tracked": true,
+      "max_gap_vis": 3,
+      "max_interval_ms": 18.09672533333333,
+      "seconds": 22.481804245333333,
+      "native_refresh_hz": 59.82615920513536,
+      "presented_fps": 30.24668272081193
+    },
+    "audio_calls": 566,
+    "elapsed": {
+      "samples": 681,
+      "average_ms": 33.01766547234459,
+      "min_ms": 28.653952,
+      "max_ms": 41.148266666666665,
+      "p50_ms": 33.00622933333333,
+      "p95_ms": 35.648192,
+      "p99_ms": 37.445312,
+      "over_budget_frames": 311,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "four_mib": {
+    "rom": "DarkLantern64-meridian-dust-t3d.z64",
+    "rom_bytes": 3735552,
+    "rom_sha256": "90b1f16b980abf0082b3e2b303fdd6c9cf2910a866b2136bb4847221cf90567a",
+    "static_image_bytes": 3030960,
+    "log_sha256": "415b8dc9f1f563b847a40a1cafa6f824430667a1fdc6f380a8c058305b4c261b",
+    "boot": "DL64 boot_failed reason=expansion_pak memory=4194304 required=8388608",
+    "build_id": "7b717d35db2c7be8d4123d5339de06bfe0d49eb322dc0352e73dd91609d47658",
+    "started_at_utc": "2026-12-18T18:13:52Z"
+  },
+  "tests": {
+    "python": {
+      "test_meridian*.py": 46,
+      "test_archive*.py": 16,
+      "test_capture_ares.py": 10,
+      "test_lantern*.py": 35,
+      "test_cook_lighting.py": 6,
+      "test_*build.py": 14
+    },
+    "portable_c": 27,
+    "portable_c_log_sha256": "38d021f6be0d545089950d681ed47d69f4abc4dcff145849e0fc853cc5656fb3"
+  },
+  "limits": [
+    "Short Ares runs with host output disabled. Physical input, hardware, sustained play and the full acceptance suite remain unverified.",
+    "Prior failure in test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors - ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "Earlier skips for Windows symlink privilege and unavailable DL_THIEF_GOLD data.",
+    "Offline paired capture holds the simulation and page state between exposures. Cuts prewarm the cache. Profile timings use separate builds without readback."
+  ]
+}

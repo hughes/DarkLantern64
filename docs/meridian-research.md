@@ -1,14 +1,37 @@
 # Meridian research decision
 
 **Keep [issue #7](https://github.com/hughes/DarkLantern64/issues/7) open.**
-The strongest candidate for a production trial is fixed-index CI8 relighting
-on a small number of static surfaces. Keep Meridian as a selectable research
-fixture. The optimized entrance test averaged over 30 presentations per
-second with all effects enabled. Long frames still interrupt the motion.
+The [Vigil demonstrator](meridian-chamber.md#vigil) is complete. The issue
+still calls for a repeatable recording on an original N64 with an Expansion
+Pak and a comparison against conventional rendering at comparable cost.
+The available measurements cover Ares.
 
-This local assessment covers the December 18, 2026 records through the
-Midnight lamp and [walk shadow study](meridian-moonlight.md). [Build and play the chamber](meridian-chamber.md#play-and-capture)
-or [reproduce the isolated wall study](lantern-lab.md#reproduce-the-experiment).
+The December 18 [Vigil record](evidence/meridian-vigil.json) covers the
+gameplay defaults in `348dbaf`. At the entrance without input, the ROM
+averaged 34.79 presentations/s for 22.33 seconds. Elapsed time averaged
+28.74 ms with p95 of 31.13 ms, p99 of 32.52 ms and a worst frame of
+34.46 ms. Four of 777 frames exceeded 33⅓ ms. The 900-frame movie used
+fixed ticks, synchronous readback and prewarmed camera cuts.
+
+### Evidence still needed for closure
+
+1. **Match the views and light states.** Compare the offline reference,
+   conventional ROM shading and CI8 on the same moving chamber route.
+   Include close relief, a moving shadow edge and independently dimmed
+   lamps. The [one-wall study](lantern-lab.md#reproduce-the-experiment)
+   provides the starting point.
+2. **Record sustained play on the console.** Use normal audio and a
+   controller. Follow the west patrol, turn rapidly, return to the archive,
+   switch lamps and open the gate. Keep the ROM hash, console setup,
+   recording and timing log together. Check repeated frames, audible
+   interruptions, input latency and stealth readability.
+3. **Account for the hardware cost.** Compare frame-time tails and
+   presentation gaps with the baseline. Measure RSP audio contention,
+   RDP completion stalls, texture and palette uploads, cartridge transfers
+   and peak total RDRAM use. Identify any counters that remain unavailable.
+
+The 30 fps target is a research question. A measured shortfall would
+also inform the production decision. Spatial acoustics remains optional.
 
 ## Milestone evidence
 
@@ -16,7 +39,7 @@ or [reproduce the isolated wall study](lantern-lab.md#reproduce-the-experiment).
 | --- | --- | --- |
 | 0 · Reference and harness | [Editable Blender master and seven cameras](../art/README.md#the-meridian-chamber), [walkable Tiny3D room](../content/meridian.json), [repeatable patrol, loot and door tests](../tests/meridian_game.c). | Match Cycles, conventional shading and transport for the same moving route and multiple lamp states. The room's fixed-bake toggle isolates palette changes. The conventional vertex comparison covers one wall. |
 | 1 · Palette transport | [Lantern Lab](evidence/lantern-lab.json) compares Vertex, CI4 and CI8. Across 21 held-out settings, response fitting reduced CI8 RGB RMSE from 4.26 to 3.37 on 0–255 channels. CI4 scored 7.53. [Archive](evidence/meridian-archive.json) matched all 27 full-power pairs pixel for pixel. Turning both lamps off changed 29,782 desk-view pixels between modes while gameplay exposure agreed. | Capture moving shadow edges against the offline reference. Split CI8 improved error to 3.02 but doubled binds and introduced disagreement along the overlap. Measure actual TLUT traffic and filtering artifacts. |
-| 2 · Chamber and motion | [Twelve lamp groups](evidence/meridian-nocturne.json), [hand lantern, contact shadow and working door](evidence/meridian-passage.json), [44 detail surfaces](evidence/meridian-procession.json). A 384 KiB cache holds 128 of 704 pages. Gameplay reads at most two 3 KiB pages per frame. | Quantify lantern leakage and shadow smearing, especially near stairs. Probes omit the upper gallery and arbitrary moving blockers. Test rapid turns, cache misses, door use, lamp changes and hearing together during sustained controller play. |
+| 2 · Chamber and motion | [Twelve lamp groups](evidence/meridian-nocturne.json), [hand lantern and working door](evidence/meridian-passage.json), [44 detail surfaces](evidence/meridian-procession.json) and [six matched watchman treatments](evidence/meridian-penumbra.json). A 384 KiB cache holds 128 of 704 pages. Gameplay reads at most two 3 KiB pages per frame. | Quantify lantern leakage and shadow smearing, especially near stairs. Probes omit the upper gallery and arbitrary moving blockers. Test rapid turns, cache misses, door use, lamp changes and hearing together during sustained controller play. |
 | 3 · Demonstrator and decision | Buildable 8 MiB fixture, [paired Ares captures and effect switches](meridian-chamber.md#afterglow), separate timing profiles. | Original N64 with Expansion Pak, physical controls and a repeatable hardware recording remain unverified. No M64 result is claimed. |
 
 ## Timing that drives the decision
@@ -27,6 +50,9 @@ read back the 320 × 165 gameplay viewport offline and prewarm the detail cache
 at cuts. Their playback rate cannot establish gameplay performance.
 
 ### Midnight with all effects
+
+These entrance sweeps predate the [stained glass and soft projected
+limbs](meridian-moonlight.md) now enabled in gameplay.
 
 **Precomputing lamp changes cut switching frames over budget from 25 to
 11 in the 120-frame entrance test.** The [three runs](evidence/meridian-spikes.json)
@@ -167,9 +193,8 @@ set of mesh and texture budgets against multiple reference views before
 automating scene selection. Door occlusion is a useful acoustic baseline.
 The optional room and portal response experiment remains open.
 
-**Validation remains partial.** The precomputed Midnight build passed 146 focused
-Python tests and 27 portable C programs. Three additional tests exercise
-the offline walk shadow. Ares booted the playable ROM
+**Validation remains partial.** The Vigil build passed 111 focused
+Python tests and 27 portable C programs. Ares booted the playable ROM
 with 8 MiB and showed the expected warning with 4 MiB.
 The [portable record](evidence/lantern-lab.json)
 retains the [declared failure](validation-pipeline.md#results-and-known-fixtures)

@@ -1,5 +1,38 @@
 # Editable art sources
 
+## Guard model and animation
+
+Open [guard.blend](guard.blend) and follow the [Blender export guide](../docs/guard-animation-prototype.md#edit-and-export-in-blender).
+**Before changing the rig, preserve the order of all 20 exported bones.**
+Meridian projects 12 rounded shapes (capsules) from the guard's current
+pose onto the floor. Each capsule follows a bone by number. Changing the
+bone count disables the projected shadow. Reordering bones can attach
+the shadow of one limb to another.
+
+| What you're editing | What to check |
+| --- | --- |
+| Action keys or timing on the same rig | The shadow follows the pose automatically. No shadow rebake is needed. Check planted feet and the raised boot during a stride. |
+| Paint, UVs or mesh detail within the same silhouette | Keep the existing capsules. The build regenerates the stained-glass lighting lookup from the exported mesh. |
+| Proportions, rest pose or rig | Review the [capsule endpoints, radii and bone numbers](../src/meridian_shadow.inc) with the renderer maintainer. If the grip moves, check the [lantern attachment](../src/meridian_lantern.c) too. |
+| A cape, shield or other silhouette change | New geometry casts no extra shadow on its own. Decide which shapes need a new or resized capsule. |
+
+**Check a fresh export in Meridian.** Save the Blender file, then run
+`python tools/guard_assets.py` and `python tools/meridian_tour.py --vigil --stride 12`
+from the repository root. Open the images in
+`build/lantern-study/meridian/vigil-boards-12-midnight/`. The opening
+shots show the patrol crossing the beam. Look for tight boot contact,
+softer edges toward the helmet and colored light moving across the coat.
+The [baked walk masks](../docs/meridian-moonlight.md) are comparison
+options in Moonlight Lab only.
+
+**Proposed Blender workflow.** The capsules are currently defined in C.
+A future exporter could fit them to the vertices assigned to each bone,
+let artists adjust endpoints, radius, opacity, softness and whether each
+shape casts a shadow, then resolve bone names to indices during export.
+This would let other characters reuse the same runtime effect.
+
+## Loot
+
 `loot.blend` contains five original Blender meshes for DarkLantern64: coins, a goblet, a cut garnet, a drawstring purse, and a scepter. Their shared 32×32 atlas was generated inside Blender; no downloaded artwork is used.
 
 The active **DarkLantern64 Loot** scene contains an **EXPORT** collection with the five tagged mesh objects. Its separate **PRESENTATION** collection contains the studio floor, camera, and lights. Those presentation objects are excluded from game exports.

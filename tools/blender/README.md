@@ -117,6 +117,10 @@ so existing levels are not broken by automatic deletion.
 
 ## Painted animated guard
 
+Changing the silhouette, rig or Actions? Read the [guard shadow checklist](../../art/README.md#guard-model-and-animation)
+before editing. Meridian's shadow depends on the exported bone order.
+Repainting alone needs no shadow changes.
+
 Open `art/guard.blend` and paint the packed image named
 `Guard | PAINT THIS painted atlas source`. The guard material uses this image;
 its `dl64_texture_export_name` property exports it as `guard-atlas-painted.png`.

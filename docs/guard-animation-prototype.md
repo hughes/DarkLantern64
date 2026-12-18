@@ -23,6 +23,11 @@ Preview controls are temporary. They do not write animation poses into the level
 
 ## Edit and export in Blender
 
+> **Before editing the guard**, check the [Meridian shadow checklist](../art/README.md#guard-model-and-animation).
+> Action edits follow the live pose. The projected shadow requires the current
+> 20-bone order even though the character exporter accepts up to 32 bones.
+> Changes to the silhouette or rest pose may need a manual capsule adjustment.
+
 The artist source is [art/guard.blend](../art/guard.blend). Open it directly, or run:
 
 ```powershell

@@ -9,9 +9,13 @@ extern DlBloom dl_bloom;
 extern bool dl_brass_enabled;
 extern bool dl_meridian_dust_enabled;
 extern bool dl_meridian_probes_enabled,dl_meridian_pages_enabled;
+#ifdef DL_MERIDIAN_MOONLAB
+enum { MOON_OFF, MOON_GLASS, MOON_LIMBS, MOON_I4, MOON_CI8, MOON_MODES };
+extern unsigned meridian_moon_mode;
+#endif
 #ifdef DL_MERIDIAN_PROCESSION
 extern bool dl_meridian_cut;
-#ifdef DL_MERIDIAN_AFTERGLOW
+#if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
 extern bool dl_meridian_repeat;
 #endif
 #endif

@@ -30,7 +30,10 @@ DlBloom dl_bloom;
 #else
 DlBloom dl_bloom={DL_GLOW_ALL,0};
 #endif
-#ifdef DL_MERIDIAN_AFTERGLOW
+#ifdef DL_MERIDIAN_MOONLAB
+unsigned meridian_moon_mode=MOON_CI8;
+#endif
+#if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
 bool dl_meridian_repeat;
 #endif
 #ifdef DL_MERIDIAN_PROCESSION
@@ -791,6 +794,9 @@ static Camera make_camera(const DlGame *g){
 }
 
 #ifdef DL_RENDER_T3D
+#ifdef DL_MERIDIAN_MOONLAB
+static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard);
+#endif
 #include "render_t3d.inc"
 #define geometry geometry_gpu
 #else
@@ -1115,7 +1121,11 @@ static void chamber_hud_prepare(void){
         if(caught)rdpq_text_print(NULL,1,116,17,"CAUGHT");
         rdpq_text_print(NULL,1,12,211,caught?"Caught by the watchman.  R  Restart":
                         "A  Take / Gate   C  Move   Stick  Look   Z  Crouch");
+#ifdef DL_MERIDIAN_MOONLAB
+        rdpq_text_printf(NULL,1,12,228,"^02L  Dust %-3s    R  Reset",dust?"on":"off");
+#else
         rdpq_text_printf(NULL,1,12,228,"^02L  Dust %-3s    L + D-pad  Lights    R  Reset",dust?"on":"off");
+#endif
         chamber_controls[caught][dust]=rspq_block_end();
     }
 }
@@ -1160,7 +1170,13 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
                          dl_chamber_label(&dl_archive),dl_archive.levels[dl_archive.selected]*25);
         rdpq_text_printf(NULL,1,12,228,"^02Left Dim   C-up Pages %s   B Lamp %s",
                          dl_meridian_pages_enabled?"on":"off",dl_meridian_probes_enabled?"baked":"simple");
-    }else rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
+    }else{
+        rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
+#ifdef DL_MERIDIAN_MOONLAB
+        static const char *const names[MOON_MODES]={"Off","Glass","Limbs","I4","CI8"};
+        rdpq_text_printf(NULL,1,171,228,"^02Z+R  Moon  %s",names[meridian_moon_mode]);
+#endif
+    }
     unsigned score=g->loot_value/25;
     if(score<9&&score*25==g->loot_value&&chamber_loot[score])rspq_block_run(chamber_loot[score]);
     else rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)g->loot_value);
@@ -1216,6 +1232,9 @@ void dl_render_init(void){
     moon_prepare();
     detail_prepare();
     chamber_upload_prepare(detail->records);
+#ifdef DL_MERIDIAN_MOONLAB
+    moon_shadow_prepare();
+#endif
 #endif
     dl_profile_set_geometry_evidence(true);
     for(int i=0;i<GPU_FRAMES;++i){
@@ -1299,6 +1318,10 @@ static void capture_frame(surface_t *display){
 #endif
 #ifdef DL_MERIDIAN_NOCTURNE
     const DlMeridianPageStats *p=dl_pages_stats();
+#ifdef DL_MERIDIAN_MOON_TOUR
+    debugf("DL64 moon frame=%d mode=%u sector=%u phase=%u triangles=%u\n",
+           capture_id,meridian_moon_mode,moon_sector,moon_phase,moon_triangles);
+#endif
 #ifdef DL_MERIDIAN_GRADE
     debugf("DL64 shadows frame=%d palette=%u strength=%u\n",capture_id,(unsigned)DL_MERIDIAN_GRADE,shadow_strength);
 #endif
@@ -1390,8 +1413,8 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
 #endif
     mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
-#ifdef DL_MERIDIAN_AFTERGLOW
-    /* Both exposures use the very same committed residency and camera.
+#if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
+    /* All exposures use the very same committed residency and camera.
      * The previous readback drained the RDP before reusing its pages. */
     if(!dl_meridian_repeat){
 #endif
@@ -1418,7 +1441,7 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
         }
     }
 #endif
-#ifdef DL_MERIDIAN_AFTERGLOW
+#if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
     }
 #endif
 #endif

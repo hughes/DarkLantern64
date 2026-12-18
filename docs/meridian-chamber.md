@@ -48,10 +48,11 @@ for the current moving-camera measurements. The earlier profiles below
 describe their respective builds. The current `--lamps` test includes
 polished brass in both phases.
 
-The [moonlight study](meridian-moonlight.md) compares ways to project
-stained glass onto the guard and cast his shadow. The offline study command
-generates `build/meridian-shadow/review.html` with a playable comparison
-of the projected walk and its 4 KiB palette approximation.
+Build the [moonlight experiment](meridian-moonlight.md) with
+`python tools/build.py --meridian --moonlab`. In this ROM, hold Z and
+tap R to cycle five treatments. The normal chamber keeps its existing
+controls and lighting. The offline shadow study command above generates
+`build/meridian-shadow/review.html` with the original one-heading experiment.
 
 ## Shadow palettes
 

@@ -154,11 +154,19 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
-              meridian_palette=None):
+              meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False):
+    if meridian_moon_tour and not (meridian_moonlab and meridian_procession and not meridian_resident):
+        raise ValueError("Moonlight comparison requires the streamed Meridian procession")
+    if meridian_moonlab and (not meridian or bool(capture)!=bool(meridian_moon_tour)
+                             or meridian_afterglow or meridian_bloom_sweep or meridian_brass_sweep
+                             or meridian_lamp_sweep or meridian_palette not in (None,"midnight")):
+        raise ValueError("Moonlight lab requires a dedicated Midnight Meridian build")
+    if meridian_moonlab:
+        meridian_palette="midnight" if capture else None
     meridian_palette=meridian_palette_for_build(
         meridian_palette, meridian=meridian, capture=capture,
         blackout_tour=meridian_nocturne and not meridian_brass and
-        (not meridian_procession or meridian_afterglow))
+        (not meridian_procession or meridian_afterglow or meridian_moon_tour))
     if meridian_brass_sweep and (not meridian_sweep or meridian_lamp_sweep or meridian_bloom_sweep):
         raise ValueError("Brass timing requires its own Meridian sweep")
     if meridian_brass and not meridian_afterglow:
@@ -295,6 +303,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-transport"
     if meridian:
         name += "-dust"
+    if meridian_moonlab:
+        name += "-moonlab"
     if meridian_motion:
         name += "-motion"
     if archive_compare:
@@ -458,6 +468,20 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         fades=bundle_output/"romfs/meridian.fades"
         fade_report=meridian_fades.write_fades(tiles,uniform,pages,fade_header,fades)
         extra_headers.extend([fade_header,fades])
+        if meridian_moonlab:
+            if __package__:
+                from . import meridian_glass, meridian_shadow_atlas
+            else:
+                import meridian_glass, meridian_shadow_atlas
+            common += ["-DDL_MERIDIAN_MOONLAB=1"]
+            if meridian_sweep:
+                common += ["-DDL_MERIDIAN_MOON_SWEEP=1"]
+            glass_header=work/"meridian_glass_data.h"
+            glass_report=meridian_glass.write_glass(glass_header)
+            atlas_header=work/"meridian_shadow_data.h"
+            atlas=bundle_output/"romfs/meridian.shadow"
+            atlas_report=meridian_shadow_atlas.write_atlas(atlas_header,atlas,cooked_dir/"generated/demo_level.h")
+            extra_headers.extend([atlas_header,atlas,glass_header])
         geometry, focus = work/"meridian_page_geometry.h", work/"meridian_focus_data.h"
         meridian_page_geometry.write_header(geometry,meridian_pages.SURFACES,cooked_dir)
         meridian_pages.write_focus(focus,page_report)
@@ -537,6 +561,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                         from meridian_procession import procession_views
                     views = procession_views(meridian_tour)
                     common += ["-DDL_MERIDIAN_PROCESSION=1"]
+                    if meridian_moon_tour:
+                        if __package__:
+                            from .meridian_moon_tour import moon_views
+                        else:
+                            from meridian_moon_tour import moon_views
+                        views = moon_views(meridian_tour)
+                        common += ["-DDL_MERIDIAN_MOON_TOUR=1"]
                     if meridian_afterglow:
                         if __package__:
                             from .meridian_afterglow import afterglow_views
@@ -827,6 +858,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_pages": page_report if meridian else None,
               "meridian_fades": fade_report if meridian else None,
               "meridian_sparse": sparse_report if meridian else None,
+              "meridian_moonlab": meridian_moonlab, "meridian_moon_tour": meridian_moon_tour,
+              "meridian_shadow": atlas_report if meridian_moonlab else None,
+              "meridian_glass": glass_report if meridian_moonlab else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,
@@ -1003,6 +1037,7 @@ def main():
     fixtures = parser.add_mutually_exclusive_group()
     fixtures.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
+    parser.add_argument("--moonlab", action="store_true", help="Use with --meridian to compare live window lighting and guard shadows")
     parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
                         help="Split the Lantern Lab wall across independently fitted palettes")
     parser.add_argument("--input-replay",type=Path,help="Replay native tick commands in a diagnostic ROM")
@@ -1062,7 +1097,7 @@ def main():
                             bafford_district_performance_test=args.bafford_district_performance_test,
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
                             clean_build=args.clean_build, build_tag=args.build_tag, lantern_lab=args.lantern_lab,
-                            lantern_patches=args.lantern_patches, meridian=args.meridian)
+                            lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

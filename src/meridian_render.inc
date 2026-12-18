@@ -21,6 +21,9 @@ static void moon_vertex(T3DVertPacked *pairs,int index,DlVec3 p,uint32_t color){
 
 #include "meridian_light.inc"
 #include "meridian_bloom.inc"
+#ifdef DL_MERIDIAN_MOONLAB
+#include "meridian_shadow.inc"
+#endif
 
 static void moon_rays(T3DVertPacked *pairs,const Camera *camera){
     const DlVec3 moon={7.3f,20.85f,-29};
@@ -172,6 +175,9 @@ static void meridian_draw(const DlGame *g,const Camera *camera,unsigned frame){
     rdpq_mode_zbuf(true,false);
     rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
     lamp_shadow(g,frame);
+#ifdef DL_MERIDIAN_MOONLAB
+    moon_shadow(g,frame);
+#endif
     for(int i=0;i<MOON_RAYS;i+=4){
         t3d_vert_load(&buffer->rays[i*RAY_VERTS/2],0,4*RAY_VERTS);
         rspq_block_run(moon_strip_commands);

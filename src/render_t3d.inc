@@ -477,6 +477,9 @@ static void gpu_prepare(const DlGame *g){
     gpu_prepare_begin(g);while(!gpu_prepare_step(g,TICKS_PER_SECOND)){}gpu_prepare_commit(g);
     gpu_initial_prepare=false;
 }
+#ifdef DL_MERIDIAN_MOONLAB
+#include "meridian_glass.inc"
+#endif
 static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
     DlProfileMark mark=dl_profile_mark();
     const DlModelInstance *model=&g->level->models[index];
@@ -499,6 +502,10 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
         dl_render_normal_matrix(&normal_palette[b],model->scale,pose->sine,pose->cosine,pose->door_open,&animation_skin[b]);
     if(night)dl_lighting_night_groups(body,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
     else dl_lighting_scalar_groups(&scalar,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
+#ifdef DL_MERIDIAN_MOONLAB
+    glass_active=meridian_moon_mode!=0&&glass_pose(mesh,shared,pose->position,normal_palette);
+    moon_limb_pose(mesh->animation,model_enemy(g,model));
+#endif
     gpu_normal_ticks+=animation_elapsed_ticks(mark);
 }
 #ifdef DL_MERIDIAN
@@ -576,6 +583,16 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
         }
 #endif
         if(grouped&&highlight==0&&!fog){
+#ifdef DL_MERIDIAN_MOONLAB
+            if(glass_active){
+                for(unsigned v=0;v<batches->vertex_count;++v){
+                    unsigned src=batches->vertices[v].source_vertex,group=model->mesh->normal_groups[src];
+                    uint32_t rgba=glass_highlight(gpu_colors.words[group][side],src,group);
+                    if(v&1)packed[v/2].rgbaB=rgba;else packed[v/2].rgbaA=rgba;
+                }
+                data_cache_hit_writeback(packed,batches->vertex_count/2*sizeof(T3DVertPacked));continue;
+            }
+#endif
             /* Avoid unpacking/repacking channels for every UV seam. */
             for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
                 unsigned a=batches->vertices[pair*2].source_vertex,b=batches->vertices[pair*2+1].source_vertex;
@@ -600,6 +617,13 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
             if(grouped){
                 DlLightingPair pair=gpu_group_colors[model->mesh->normal_groups[ref.source_vertex]];
                 color=gpu_native(side?pair.back:pair.front);
+#ifdef DL_MERIDIAN_MOONLAB
+                if(glass_active){
+                    unsigned src=ref.source_vertex,group=model->mesh->normal_groups[src];
+                    uint32_t rgba=glass_tint(gpu_color(color),src,group);
+                    color=(color_t){rgba>>24,rgba>>16,rgba>>8,rgba};
+                }
+#endif
             }else if(g->level->environment.enabled){
                 int corner=0;while(corner<2&&mesh->indices[ref.triangle_index*3+corner]!=ref.source_vertex)++corner;
                 if(inline_lighting(g,index)){
@@ -920,6 +944,15 @@ static void geometry_gpu(const DlGame *g){
         if(mesh->animation)
 #endif
             t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
+#ifdef DL_MERIDIAN_MOONLAB
+        bool sheen=grouped&&glass_active&&!fog&&highlight==0&&textured;
+        if(sheen){
+            rdpq_mode_fog(0);
+            rdpq_set_prim_color(rgb(79,137,191));
+            rdpq_mode_combiner(RDPQ_COMBINER2((TEX0,0,SHADE,0),(0,0,0,SHADE),
+                                              (PRIM,0,COMBINED_ALPHA,COMBINED),(0,0,0,1)));
+        }
+#endif
         for(int side=0;side<(instance->double_sided?2:1);++side){
             t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
             T3DVertPacked *vertices=model->vertices[frame][side];
@@ -943,6 +976,12 @@ static void geometry_gpu(const DlGame *g){
                 rspq_block_run(model->commands[command]);
             }
         }
+#ifdef DL_MERIDIAN_MOONLAB
+        if(sheen){
+            rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+            rdpq_mode_fog(RDPQ_FOG_STANDARD);
+        }
+#endif
         submitted_triangles+=mesh->index_count/3;
         if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;
         dl_profile_record(DL_PROFILE_TRIANGLES,mark);

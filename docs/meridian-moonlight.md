@@ -1,10 +1,97 @@
 # Moonlight on the watchman
 
-**Pair a stained-glass projection on the uniform with a separate CI8 shadow
-on the floor.** The window stays fixed in the world as the guard moves.
-The palette animates his silhouette while a floor patch follows his feet.
-The [offline test](#how-well-the-palette-tracks-the-walk) uses the actual
-guard and walk cycle. Neither effect is enabled in the playable ROM.
+The **Moonlight Lab** ROM projects stained glass onto the moving guard
+and compares three ways of casting his shadow on the nave floor. The
+ordinary Meridian ROM keeps its original appearance. Neither version
+changes gameplay visibility, hearing or pathfinding.
+
+## Play the comparison
+
+Run these commands separately from the repository root.
+
+```powershell
+python tools/build.py --meridian --moonlab
+python tools/meridian_moon_tour.py
+python tools/profile_meridian.py --moonlab
+```
+
+Load `build/DarkLantern64-meridian-dust-moonlab-t3d.z64` with 8 MiB.
+The experiment starts in CI8. Hold Z and tap R to cycle through Off,
+Glass, Limbs, I4 and CI8. The lower right of the HUD shows the selection.
+R alone still restarts the scene. Use L + C-down to extinguish the room
+lamps and look west of the armillary. The carried lamp stays on.
+
+Open `build/lantern-study/meridian/moon/review.html` after the tour to
+compare any two treatments on the same frame. The cameras follow the
+first 4.8 seconds of the patrol from the front, overhead and beside
+the lantern. The game advances four ticks between poses. Each set of five
+exposures reuses the camera, guard, lamp and texture residency. For a quick
+six-pose preview use `--stride 12` and open `moon-boards-12/review.html`.
+
+| Before | Stained glass and CI8 |
+| --- | --- |
+| ![Original guard at pose 51](images/meridian-glass-before.png) | ![A streak of moonlight crosses the chest at pose 51](images/meridian-glass-after.png) |
+| ![Glass only at pose 35](images/meridian-shadow-before.png) | ![Shadow stretches right from the guard's feet at pose 35](images/meridian-shadow-after.png) |
+
+The top pair isolates the change on the guard. The bottom pair keeps
+his lighting fixed and adds the moving shadow. These are the game's
+320 × 165 viewports from the matched Ares capture.
+
+## What the ROM does
+
+The [window cooker](../tools/meridian_glass.py) samples the four authored
+rose panels and the screen gaps. The [renderer](../src/meridian_glass.inc)
+looks up color and transmission at 316 posed points. The map and vertex
+lookup tables occupy 18,492 bytes. Dark cloth absorbed the first version's
+blue bands. The close view now uses spare shade alpha for a directional
+highlight after texture modulation in the RDP's second cycle. The distant
+fog path keeps that alpha for fog and applies just the vertex tint.
+
+The [floor pass](../src/meridian_shadow.inc) tests depth without writing
+it. All three methods project away from the moon, independently of the
+camera. The limb version projects twelve joint segments and shades them
+with a 1 KiB capsule mask. The other two use the same 10 × 6 vertex grid,
+with opacity sampled from the window pattern. Their 90 triangles follow
+the guard and scale with the distance to the light. The floor's existing
+contact shadow remains active in all modes.
+
+The [atlas](../tools/meridian_shadow_atlas.py) holds eight relative
+headings and eight phases per heading. I4 selects the nearest 1 KiB frame.
+CI8 keeps a 2 KiB index texture and 2 KiB of coefficients per heading and
+interpolates 256 IA16 palette entries. The combined 96 KiB loads once.
+Framebuffer ownership protects the three 512-byte live palettes. Only
+one mask needs to be in TMEM. The I4 route transfers 1 KiB per draw,
+the CI8 route 2 KiB plus 512 bytes of palette data.
+
+| West tracking view | Presents/s | Mean ms | p95 ms | Worst ms | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 43.15 | 23.15 | 27.32 | 28.67 | 0/120 |
+| Glass | 39.02 | 25.67 | 29.61 | 31.68 | 0/120 |
+| Glass and limbs | 38.07 | 26.26 | 29.84 | 31.20 | 0/120 |
+| Glass and I4 | 37.27 | 26.69 | 31.15 | 35.61 | 1/120 |
+| Glass and CI8 | 37.08 | 26.90 | 31.30 | 34.61 | 1/120 |
+
+The [Ares timing run](evidence/meridian-moonlab.json) starts the same
+patrol for every mode with a 15-frame warmup and two simulation ticks
+per rendered frame. Guest audio, streaming, brass, bloom and dust are on.
+Host audio, video and framebuffer dumps are off. This short west view
+does less geometry work than the entrance lamp test. The figures cannot
+establish sustained performance on original hardware.
+
+The separate 5,373,952-byte playable ROM has a 3,123,504-byte startup
+image. At the entrance without input, CI8 averaged 32.45 presentations/s
+with 25 of 724 frames over budget. The 8 MiB boot and the expected 4 MiB
+Expansion Pak warning both passed. Physical controls remain untested.
+
+**Tradeoffs.** Across 64 unseen midpoint poses at the eight baked headings,
+mean silhouette overlap was 86.56% for I4 and 90.57% for CI8. Both dropped
+to about 69% halfway between headings at the baked walk phases. The ROM
+uses limbs for visible guards moving slowly or more than 16.5° from the
+nearest heading, and if atlas loading fails. Switching to limbs can still
+pop. The filmed west crossing stays in one sector. It tests temporal
+interpolation and does not exercise every turn. The shadow approximates
+the moon fraction over the existing floor bake. It can darken some warm
+light and cannot climb stairs or wrap up a wall.
 
 ## Where the light falls
 
@@ -44,7 +131,7 @@ per second. Heights approximate body landmarks and exclude limb swing.
 The [Watch shot](../tools/meridian_procession.py) starts at 10 seconds on
 the east leg, outside the projection.
 
-## Lighting the uniform
+## Options for lighting the uniform
 
 The [guard](../content/assets/guard/guard.character.json) has 20 bones,
 738 attribute vertices and 535 triangles, including 48 that span joints.
@@ -65,7 +152,7 @@ Self-occlusion between limbs would still be approximate.
 | **Posed vertices** | Same map, 3,372 bytes for two 16-bit index arrays and 316 packed colors. Project 316 distinct position and bone pairs, then blend during the existing 766 padded vertex uploads. | No extra draw. Large triangles soften narrow streaks. Apply the same color in the fog path and preserve alpha. |
 | Second textured pass | A 64×64 CI4 projection and palette take 2,080 bytes. Three fenced vertex copies add 36,768 bytes. Replay 535 triangles in 11 batches. | Sharper detail. Check depth equality, grazing angles and light leaking onto back faces. The [painted atlas](guard-atlas-study.md) already occupies all TMEM, so a separate upload is required. |
 
-## Casting a shadow
+## Options for casting a shadow
 
 Project each posed joint from the same source onto the floor at
 `L + (P - L) * 20.85 / (20.85 - P.y)`. Keep the existing
@@ -75,7 +162,7 @@ to the moonlit floor.
 
 | Approach | Estimated cost | Main limitation |
 | --- | --- | --- |
-| Eight feathered limb quads | Reuse the [1 KiB glow mask](../src/meridian_bloom.h), stretch each quad between projected joints and draw 16 triangles. | Overlaps get too dark. Fade each shape by local moonlight. |
+| Feathered limb quads | Stretch a soft capsule between each pair of projected joints. The live test uses 12 quads and 24 triangles. | Overlaps get too dark. Fade each shape by local moonlight. |
 | Dynamic capsule mask | Draw projected capsules into a 32×64 I8 mask, taking the maximum coverage at each pixel. Multiply by direct moonlight in the cool pool. Three buffers use 6 KiB, one upload takes 2 KiB of TMEM. | CPU rasterization every pose. Restrict work to each capsule’s bounding box. |
 | Pose-driven CI8 mask | In a camera-independent floor frame, cluster texels by their coverage over eight walk phases. Eight heading sectors each store 2,048 indices and 256 × 8 one-byte coefficients, 32 KiB total. Three IA16 palettes add 1,536 bytes. | Interpolate the 256 alphas within one sector. One mask and one TLUT fit in TMEM. Check heading changes and poses outside the baked walk cycle. |
 
@@ -87,11 +174,10 @@ base plate, then add only the unoccluded moon contribution. Give texels
 that need independent shadow values distinct CI indices, splitting the
 receiver or using a separate mask when 256 entries run out.
 
-For a first real-time test, bake a coarse grid of the direct moon fraction
-over the west floor. Sample it at the vertices of a subdivided shadow
-patch. Multiply the interpolated fraction by the CI8 shadow alpha and
-blend a cool, dark tint. This preserves detail and fades the shadow out
-between beams, though lantern light inside the patch can darken too.
+The live test samples direct window transmission at the vertices of a
+subdivided shadow patch. It multiplies the interpolated fraction by the
+CI8 shadow alpha and blends a cool, dark tint. This preserves detail
+and fades the shadow out between beams.
 The CI8 mask occupies the 2 KiB texture half of TMEM and the TLUT uses
 the other half. Draw this patch after the stone pass. Sampling a second
 full-size texture in the same pass would exceed that budget.
@@ -140,15 +226,14 @@ for popping and use the limb approximation for an unbaked animation.
 Clip to actual floor triangles before extending the effect to the plinth
 or steps. A single flat decal would slide up vertical faces.
 
-## First in-game comparison
+## Further checks
 
-Track the west leg from 0.4 to 5.2 seconds. Capture identical poses with
-the effect off, light only, then light and shadow. Check the chest before
-the head, the knees across seams, and a foot leaving the pool. Repeat at
+In the current comparison, check the chest before the head, the knees
+across seams, and a foot leaving the pool. Repeat at
 10 seconds to catch unwanted changes. Compare fixed-camera and tracking
 views to detect sliding. Check both resident and streamed floors.
 
-The budgets above are counts and estimates. Measure frame times separately
-without capture readback, including the first crossing and a turn. Report
+The option tables include estimates. Repeat the timing test without
+capture readback over both a crossing and a turn. Report
 peak lighting and triangle costs, memory headroom and any missed presents.
 Offline playback gives no hardware timing guarantee.

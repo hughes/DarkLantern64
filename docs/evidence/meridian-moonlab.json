@@ -1,0 +1,404 @@
+{
+  "source_baseline": "822b2b364d87cd65024a1d8e6f0889451e9d30da",
+  "changes": {
+    "src/main.c": "5eebd95e77ce1603a9cd85ea09076a8ba609ba586aee7905e9b8c5fc1d37f846",
+    "src/meridian_render.inc": "187d03135abbf77aa3d81bc665100d5b15a0c17fbe2f4b39f9b94bb0063073c0",
+    "src/render.c": "9bbb0b893185cbb8d22d9247b1a7e174c7980dfa81a3ea4f529b8b911edd78e5",
+    "src/render.h": "1bc453e77262a8fe25de7982fbc255ca88ed44fcd68af4da558183176721a177",
+    "src/render_t3d.inc": "1c68cfc7b1d96fb16a93fc26fad815a9780ad4ff3965c400320804876ecaacef",
+    "src/meridian_glass.inc": "a06f86608359d9adc3a49539195de10bc851efcb880726f716f0b8869ed1201f",
+    "src/meridian_shadow.h": "c907ae2174cbf10d7e98ae3ebb2fef13a524f403389f458ad4de54a1bb2b6df7",
+    "src/meridian_shadow.inc": "1246735fee67be17bd6bd6aa056cdc2194bba0a28f632747cfeda803ca5da958",
+    "tools/build.py": "1c4a34b758802b2656fe8ecb4e18ffe1b8baa560c34de3e0e2f31b0cd7c7bcd8",
+    "tools/profile_meridian.py": "0dfd9b8ab29bca1ebe88bdf2e372c6fe0a00b71a77d8d88014597788929d9341",
+    "tools/meridian_glass.py": "2022ddf6c5fb106f5332de72b97986d9d0fca16604a6b60c1d7dc0e6dff9be73",
+    "tools/meridian_moon_tour.py": "3bfe8b7adc1549329eb9780dfa0e608a1b449fc234172f8c10fa0ca969f44843",
+    "tools/meridian_shadow_atlas.py": "f9ae1e23c75fabd9682d5cb5718723788f63426273e70aef1c7ac880f53ea4df",
+    "tests/test_meridian_glass.py": "eb9452da0768f3fa6718b8196dee8d01285e4250f8955bd4d689ea7eedfba792",
+    "tests/test_meridian_moon_tour.py": "b3f12deb6293eaf7e0c7f11f4df1baf86975913995bbd47ad0a4d23e3246d4ba",
+    "tests/test_meridian_shadow_atlas.py": "ec86a9451161a9212bd07cad30ea03425bf8a9472efb962a1574321bb2bee543"
+  },
+  "scene_sha256": "607df5036170daee6936603f66bb9f65739f6953525fd4e44d10cf7c099349da",
+  "source_sha256": "4fbc79ae3f71827b237e926600b8ddae3d53c8d4150e71875833d24232bef978",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "tests": {
+    "test_meridian*.py": 75,
+    "test_*build.py": 14,
+    "test_capture_ares.py": 10,
+    "portable_c": 27
+  },
+  "tour": {
+    "rom_bytes": 5390336,
+    "static_image_bytes": 3140064,
+    "rom_sha256": "c42c14877b04018eaaba8b9d085b361a524709556f30e1ec8b9d2a424282b126",
+    "build_id": "2bb1fc56e84ecc783b08d5b5435115758c24e4fd95d0eb4a7a5a4f50c5edf8ae",
+    "rom": "DarkLantern64-meridian-capture-dust-moonlab-procession-1-midnight-t3d.z64",
+    "started_at_utc": "2026-12-18T20:25:20Z",
+    "log_sha256": "f12a8d92dfddccba33b5048544997795fb4506188d4cb39537db901fe2a67051",
+    "poses": 72,
+    "frames": 360,
+    "mode_order": [
+      "off",
+      "glass",
+      "limbs",
+      "i4",
+      "ci8"
+    ],
+    "fps": 15,
+    "frame_sequence_sha256": "9823533f8f1f3107540be55b8a6415fe342d6a5e42b9f98cbbabfbb3eada0de3",
+    "heading_sectors": [
+      0
+    ],
+    "pixel_differences": {
+      "off__glass": {
+        "min": 815,
+        "max": 7372,
+        "mean": 3449.5138888888887,
+        "nonidentical_poses": 72
+      },
+      "glass__limbs": {
+        "min": 209,
+        "max": 2057,
+        "mean": 1042.611111111111,
+        "nonidentical_poses": 72
+      },
+      "glass__i4": {
+        "min": 233,
+        "max": 2219,
+        "mean": 1199.111111111111,
+        "nonidentical_poses": 72
+      },
+      "glass__ci8": {
+        "min": 243,
+        "max": 2299,
+        "mean": 1231.0555555555557,
+        "nonidentical_poses": 72
+      },
+      "i4__ci8": {
+        "min": 3,
+        "max": 729,
+        "mean": 247.81944444444446,
+        "nonidentical_poses": 72
+      }
+    },
+    "atlas_triangles": [
+      90
+    ]
+  },
+  "sweep": {
+    "rom_bytes": 5373952,
+    "static_image_bytes": 3126048,
+    "rom_sha256": "a009eb2ce6c0c62436cc92c3eb8ec143d6cd0f81565eddf1428871f5fb67eddb",
+    "build_id": "090b8f77fea51c40f31a5de2bbe5a5911f1f85efa4d93ead45930f6e1b048a21",
+    "rom": "DarkLantern64-meridian-dust-moonlab-sweep-t3d.z64",
+    "started_at_utc": "2026-12-18T20:23:55Z",
+    "log_sha256": "744171dd6af1d6c4fe8947a5520568e24175800203af86260f428821de04ed2a",
+    "scope": "Ares, fixed two simulation ticks per frame, west patrol, all room lamps off. Normal guest audio, no capture readback or host output. No hardware timing claim.",
+    "camera": {
+      "route": "West aisle, elevated tracking",
+      "dust": true,
+      "brass": true,
+      "bloom": true
+    },
+    "warmup_frames_per_mode": 15,
+    "peak_sampled_heap_bytes": 4292672,
+    "modes": {
+      "off": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 23.149042844444445,
+          "min_ms": 18.115669333333333,
+          "max_ms": 28.671232,
+          "p50_ms": 23.549226666666666,
+          "p95_ms": 27.318634666666668,
+          "p99_ms": 28.560725333333334,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 165,
+          "presents": 119,
+          "repeats": 46,
+          "ticks": 129281196,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.093461333333334,
+          "seconds": 2.757998848,
+          "native_refresh_hz": 59.82598583014346,
+          "presented_fps": 43.14722614416407
+        },
+        "frames": 120,
+        "audio_calls": 70,
+        "triangles": {
+          "triangles_min": 4186,
+          "triangles_max": 4540
+        }
+      },
+      "glass": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 25.6729216,
+          "min_ms": 21.117738666666668,
+          "max_ms": 31.676650666666667,
+          "p50_ms": 26.02752,
+          "p95_ms": 29.611690666666668,
+          "p99_ms": 31.146986666666667,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 184,
+          "presents": 120,
+          "repeats": 64,
+          "ticks": 144167958,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.363157333333334,
+          "seconds": 3.075583104,
+          "native_refresh_hz": 59.82605371992575,
+          "presented_fps": 39.016991556473315
+        },
+        "frames": 120,
+        "audio_calls": 78,
+        "triangles": {
+          "triangles_min": 4186,
+          "triangles_max": 4540
+        }
+      },
+      "limbs": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.263786133333333,
+          "min_ms": 21.773546666666668,
+          "max_ms": 31.198677333333332,
+          "p50_ms": 26.655808,
+          "p95_ms": 29.844906666666667,
+          "p99_ms": 31.031210666666666,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 187,
+          "presents": 119,
+          "repeats": 68,
+          "ticks": 146517999,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.358506666666667,
+          "seconds": 3.125717312,
+          "native_refresh_hz": 59.82626748813298,
+          "presented_fps": 38.0712611288119
+        },
+        "frames": 120,
+        "audio_calls": 79,
+        "triangles": {
+          "triangles_min": 4210,
+          "triangles_max": 4564
+        }
+      },
+      "i4": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.68609368888889,
+          "min_ms": 21.747072,
+          "max_ms": 35.61444266666667,
+          "p50_ms": 26.786026666666668,
+          "p95_ms": 31.146346666666666,
+          "p99_ms": 31.675818666666668,
+          "over_budget_frames": 1,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 191,
+          "presents": 119,
+          "repeats": 72,
+          "ticks": 149652692,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.333376,
+          "seconds": 3.1925907626666667,
+          "native_refresh_hz": 59.826020369884155,
+          "presented_fps": 37.2738032671006
+        },
+        "frames": 120,
+        "audio_calls": 80,
+        "triangles": {
+          "triangles_min": 4276,
+          "triangles_max": 4630
+        }
+      },
+      "ci8": {
+        "elapsed": {
+          "samples": 120,
+          "average_ms": 26.903934933333336,
+          "min_ms": 22.148138666666668,
+          "max_ms": 34.611392,
+          "p50_ms": 27.195562666666667,
+          "p95_ms": 31.303061333333332,
+          "p99_ms": 32.855808,
+          "over_budget_frames": 1,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "video": {
+          "vis": 192,
+          "presents": 119,
+          "repeats": 73,
+          "ticks": 150436048,
+          "tracked": true,
+          "max_gap_vis": 2,
+          "max_interval_ms": 17.309994666666668,
+          "seconds": 3.2093023573333332,
+          "native_refresh_hz": 59.82608636461921,
+          "presented_fps": 37.079709778071276
+        },
+        "frames": 120,
+        "audio_calls": 81,
+        "triangles": {
+          "triangles_min": 4276,
+          "triangles_max": 4630
+        }
+      }
+    }
+  },
+  "playable": {
+    "rom_bytes": 5373952,
+    "static_image_bytes": 3123504,
+    "rom_sha256": "a6b5becec305f43f743ab562443f05b21f5b9cb0441629f402081400cab0d6cb",
+    "build_id": "cc285011d727012f44f2069eb63c4c3edfccd53ee2fb1486002deb2b4ee11f6b",
+    "rom": "DarkLantern64-meridian-dust-moonlab-t3d.z64",
+    "started_at_utc": "2026-12-18T20:27:19Z",
+    "log_sha256": "69fe60836a34602774806d703571f9394c0293f91ee13de968d2b0288e7b8d9e",
+    "video": {
+      "vis": 1335,
+      "presents": 724,
+      "repeats": 611,
+      "ticks": 1045998855,
+      "tracked": true,
+      "max_gap_vis": 3,
+      "max_interval_ms": 18.254976,
+      "seconds": 22.31464224,
+      "native_refresh_hz": 59.82618881547437,
+      "presented_fps": 32.445064196556885
+    },
+    "frames": 724,
+    "complete_windows": 22,
+    "audio_calls": 561,
+    "elapsed": {
+      "samples": 724,
+      "average_ms": 30.809456854511968,
+      "min_ms": 24.466496,
+      "max_ms": 36.464106666666666,
+      "p50_ms": 31.285568,
+      "p95_ms": 32.85064533333333,
+      "p99_ms": 35.38506666666667,
+      "over_budget_frames": 25,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "four_mib": {
+    "rom_bytes": 5373952,
+    "static_image_bytes": 3123504,
+    "rom_sha256": "a6b5becec305f43f743ab562443f05b21f5b9cb0441629f402081400cab0d6cb",
+    "build_id": "cc285011d727012f44f2069eb63c4c3edfccd53ee2fb1486002deb2b4ee11f6b",
+    "rom": "DarkLantern64-meridian-dust-moonlab-t3d.z64",
+    "started_at_utc": "2026-12-18T20:27:44Z",
+    "log_sha256": "5df31bb7081bf5f4e5ee33f4508e28381d558e9cd628b7b5e50618a9257f9ed4"
+  },
+  "glass": {
+    "bytes": 18492,
+    "sha256": "aae7636c19fed178d95fbedf10d77b8ee93ad98e593ef0324597716cadfe25bf",
+    "inputs": {
+      "content/meridian/rose-02.png": "6301844242ed0cf38ea102496c6834bb33ee8120757ad9e9b60b0096ae10864b",
+      "content/meridian/rose-03.png": "55cd3919643f88341127940ddec6347f6e02d3ae9f587414a82bc0cefc8af7e3",
+      "content/meridian/rose-12.png": "531624dc6f50e6f4a00c4504f436fcc0eb7f66dede4a28715301cfa878e4e609",
+      "content/meridian/rose-13.png": "c3853f354ab1dbe2e5fdbf59d0f4176cfe7029ba452266c902eee3a65de0f610",
+      "content/assets/guard/guard.character.json": "b9d5a6b99f558485a86c74e51d7770f27ca1c78db9e160743a44d186bcf3c78c"
+    },
+    "vertices": 738,
+    "positions": 316
+  },
+  "atlas": {
+    "bytes": 98304,
+    "ci8_bytes": 32768,
+    "ci8_interpolation": {
+      "mean_iou": 0.9057463585058447,
+      "worst_iou": 0.8337829442851186
+    },
+    "crc32": 1537976214,
+    "held_out_midpoints": 64,
+    "i4_bytes": 65536,
+    "i4_nearest": {
+      "mean_iou": 0.8656183697271421,
+      "worst_iou": 0.7775484024432721
+    },
+    "inputs": {
+      "cluster_sha256": "4d15dd7637711caafdfc309a7e97aa219e870d108bfb8f3d895b752bed8ee291",
+      "compiler_sha256": "b72bc0885782d829474e411596d69d6e863d4f57b2db806afdba51178f92cfec",
+      "header_sha256": "0bfc190199e885559c2aad021493e847aebd7f0a0f72e2be741f3689750b6182",
+      "sources": {
+        "animation.c": "e137908d0bc0f97bfbacb76d2faf8b7196c9903d638b50d4b2915c8f31daba77",
+        "animation.h": "5c97ded4186432f00a96582cd64f7f1f61bf70d3d41eee38ea125157da528392",
+        "enemy_types.def": "c7dc61a6e285278279d633a0b4e41be904bc26897e78fb1f5c61b79ccffae1e4",
+        "game.h": "ff6a472ffe81b32543bcb88197ef7112c85a0f9caffa4c397f1a381419cadb2f",
+        "render_camera.h": "fe1fa0001829200ad6d6bedc53b4b61904986dc34b68910c5d1b02c7f1154108",
+        "render_transform.c": "4ca873fe658170836426e186bcc047098e3925411e1ac14b602e311e53aca9e8",
+        "render_transform.h": "0b9258c728c688184387265d74e7abfe9a6067dcb41c90d815fe3dbd9fabc655"
+      },
+      "tool_sha256": "2d4bcf2827c42b12dab08f9ad2f692e43472377e719aa0aabeffa1923e0014af"
+    },
+    "phases": 8,
+    "sectors": 8,
+    "sha256": "ca893dfec91beeb017f77421af23f0e1af47591f9ee84014e2983d79fce3d5eb"
+  },
+  "heading_error": {
+    "scope": "One position. 8 baked headings \u00d7 8 exact phases at angular offsets 0, 5.625, 11.25, and 22.5 degrees below each baked heading. Positive sector tie rule. Freshly projected geometric coverage. Not runtime timing.",
+    "angle_offset_degrees": {
+      "0": {
+        "i4": {
+          "mean_iou": 0.9925453413195607,
+          "worst_iou": 0.9908693828196333
+        },
+        "ci8": {
+          "mean_iou": 0.987871012025472,
+          "worst_iou": 0.9823358289143785
+        }
+      },
+      "5.625": {
+        "i4": {
+          "mean_iou": 0.901339954185398,
+          "worst_iou": 0.870284010167524
+        },
+        "ci8": {
+          "mean_iou": 0.8995887415037105,
+          "worst_iou": 0.8689941029825492
+        }
+      },
+      "11.25": {
+        "i4": {
+          "mean_iou": 0.8169775536424904,
+          "worst_iou": 0.7711469308235841
+        },
+        "ci8": {
+          "mean_iou": 0.8161211755741222,
+          "worst_iou": 0.7715894200436787
+        }
+      },
+      "22.5": {
+        "i4": {
+          "mean_iou": 0.6850503452637001,
+          "worst_iou": 0.6007095109651694
+        },
+        "ci8": {
+          "mean_iou": 0.6849820332347498,
+          "worst_iou": 0.6003711473293529
+        }
+      }
+    }
+  },
+  "limits": [
+    "Short emulated tests. No original hardware, long patrol, manual controller or full acceptance result.",
+    "Existing test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors failure: ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "Earlier skips for Windows symlink privilege and unavailable DL_THIEF_GOLD data.",
+    "The lab's input snapshots include unrelated local editor tool metadata. ROMs are identified by their own SHA-256 hashes."
+  ]
+}

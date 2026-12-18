@@ -20,7 +20,10 @@ WARMUP, FRAMES = 60, 120
 RATE, FPS = 46_875_000, 30
 
 
-def analyze(log, lamps=False,bloom=False,brass=False):
+MOON_MODES=("off","glass","limbs","i4","ci8")
+
+
+def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
     """Match each phase marker to its own complete, contiguous profile windows."""
     raw = log.read_bytes()
     lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -42,15 +45,17 @@ def analyze(log, lamps=False,bloom=False,brass=False):
             markers.append((line, count))
         elif line == END:
             break
-    if len(markers) != 4 or markers[-1][1] != len(windows):
-        raise ValueError("Expected two complete Meridian warmup and measurement pairs")
+    names = MOON_MODES if moonlab else ("off","on")
+    warmup = 15 if moonlab else WARMUP
+    if len(markers) != 2*len(names) or markers[-1][1] != len(windows):
+        raise ValueError("Expected complete Meridian warmup and measurement pairs")
     modes = {}
     start = 0
     for i, (marker, stop) in enumerate(markers):
         dust = i // 2
-        phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", WARMUP)
+        phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", warmup)
         selected = windows[start:stop]
-        label = "switching" if lamps else "brass" if brass else "bloom" if bloom else "dust"
+        label = "moon" if moonlab else "switching" if lamps else "brass" if brass else "bloom" if bloom else "dust"
         if (marker != f"DL64 meridian_phase {label}={dust} phase={phase} frames={frames}"
                 or sum(w["frames"] for w in selected) != frames):
             raise ValueError(f"Unexpected Meridian phase or frame count at {marker}")
@@ -65,7 +70,7 @@ def analyze(log, lamps=False,bloom=False,brass=False):
                 raise ValueError("Missing guest timing, VI, audio or Tiny3D workload evidence")
             waits = [elapsed - work for w in selected
                      for elapsed, work in zip(w["samples"]["elapsed"], w["samples"]["work"], strict=True)]
-            modes["on" if dust else "off"] = dict(
+            modes[names[dust]] = dict(
                 frames=FRAMES, windows=report["selected_window_ids"], **report["distributions"],
                 display_wait=profile_report.distribution(waits, RATE, FPS), video=report["video"],
                 workload=workload, audio_calls=report["audio_calls"], slots=report["slots"])
@@ -76,6 +81,14 @@ def analyze(log, lamps=False,bloom=False,brass=False):
                         [elapsed[6*i] for i in steps],RATE,FPS)
         start = stop
 
+    if moonlab:
+        if "DL64 moon_atlas bytes=98304" not in lines:
+            raise ValueError("The shadow atlas did not load")
+        return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
+                    camera=dict(route="West aisle, elevated tracking",dust=True,brass=True,bloom=True),
+                    ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=warmup,
+                    modes=modes, scope="Ares, fixed two simulation ticks per frame, west patrol, all room lamps off. "
+                    "Normal guest audio, no capture readback or host output. No hardware timing claim.")
     delta = {metric: {key: modes["on"][metric][key] - modes["off"][metric][key]
                       for key in ("average_ms", "p95_ms", "p99_ms", "max_ms", "over_budget_frames")}
              for metric in ("work", "elapsed", "display_wait")}
@@ -95,7 +108,7 @@ def analyze(log, lamps=False,bloom=False,brass=False):
                       "No RDP completion timing, sustained gameplay or hardware claim.")
 
 
-def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False):
+def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -108,13 +121,13 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False):
         prepare_ares.set_value(lines, path, "None")
 
     rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps,
-                          meridian_bloom_sweep=bloom,meridian_brass_sweep=brass)
+                          meridian_bloom_sweep=bloom,meridian_brass_sweep=brass,meridian_moonlab=moonlab)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
             or manifest["meridian_lamp_sweep"]!=lamps
             or manifest["meridian_bloom_sweep"]!=bloom
-            or manifest["meridian_brass_sweep"]!=brass
+            or manifest["meridian_brass_sweep"]!=brass or manifest["meridian_moonlab"]!=moonlab
             or manifest.get("renderer") != "t3d" or manifest.get("capture") is not False
             or manifest.get("debug_overlay") is not False or manifest.get("autoplay") is not False
             or Path(manifest["level"]) != LEVEL or manifest.get("rom_sha256") != object_cache.digest(rom)):
@@ -128,7 +141,7 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False):
     if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
         raise ValueError("ROM or emulator changed during sweep")
     object_cache.assert_unchanged(manifest["input_hashes"])
-    report = analyze(ROOT / result["log"],lamps,bloom,brass)
+    report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab)
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],
@@ -146,15 +159,16 @@ def main():
         Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))))
     parser.add_argument("--timeout", type=float, default=120)
     modes=parser.add_mutually_exclusive_group()
+    modes.add_argument("--moonlab",action="store_true",help="Measure five window light and walk shadow modes")
     modes.add_argument("--lamps",action="store_true",help="Measure single, grouped and mixed changes during play")
     modes.add_argument("--bloom",action="store_true",help="Measure bloom with dust enabled in both phases")
     modes.add_argument("--brass",action="store_true",help="Measure polished brass during an orbit with bloom enabled")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if not args.output:
-        args.output=ROOT/"build/lantern-study/meridian"/("switches.json" if args.lamps else
+        args.output=ROOT/"build/lantern-study/meridian"/("moon-timing.json" if args.moonlab else "switches.json" if args.lamps else
                                                         "bloom.json" if args.bloom else "brass.json" if args.brass else "sweep.json")
-    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout,args.lamps,args.bloom,args.brass)
+    report = run(args.sdk.resolve(), args.ares.resolve(), args.timeout,args.lamps,args.bloom,args.brass,args.moonlab)
     profile_report.write_report(args.output, report)
     print(json.dumps(report, indent=2))
     print(args.output)

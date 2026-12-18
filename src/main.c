@@ -34,8 +34,13 @@ static DlRenderStats *replay_stats;
 
 enum { SAMPLE_RATE = 32000, VOICE_COUNT = 4, REQUIRED_MEMORY = 8 * 1024 * 1024 };
 #ifdef DL_MERIDIAN_SWEEP
+#ifdef DL_MERIDIAN_MOON_SWEEP
+enum { MERIDIAN_WARMUP = 15, MERIDIAN_FRAMES = 120,
+       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = MOON_MODES * MERIDIAN_PASS };
+#else
 enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
        MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 2 * MERIDIAN_PASS };
+#endif
 #endif
 
 typedef struct {
@@ -203,6 +208,12 @@ static DlInput read_input(bool *debug, const DlLauncher *launcher, DlLaunchInput
 #ifdef DL_MERIDIAN
     input.jump = false;
 #if !defined(DL_CAPTURE) && !defined(DL_MERIDIAN_SWEEP)
+#ifdef DL_MERIDIAN_MOONLAB
+    if(!pad.btn.l&&pad.btn.z&&pressed.r){
+        meridian_moon_mode=(meridian_moon_mode+1)%MOON_MODES;
+        input.restart=false;
+    }
+#endif
     if(pad.btn.l){
         if(pressed.a||pressed.z||pressed.r){
             dl_bloom_adjust(&dl_bloom,pressed.a,pressed.z,pressed.r);
@@ -1073,7 +1084,14 @@ int main(void) {
             input=(DlInput){0};
             menu=(DlLaunchInput){0};
             next_debug=false;
-#ifdef DL_MERIDIAN_LAMP_SWEEP
+#ifdef DL_MERIDIAN_MOON_SWEEP
+            /* Match the entire patrol across modes without framebuffer dumps.
+             * Keep the normal game, animation, audio and streaming work. */
+            dt=2*DL_TICK_SECONDS;
+            meridian_moon_mode=stats.frames/MERIDIAN_PASS;
+            dl_meridian_dust_enabled=dl_brass_enabled=true;
+            dl_bloom.mask=DL_GLOW_ALL;
+#elif defined(DL_MERIDIAN_LAMP_SWEEP)
             dl_meridian_dust_enabled=true;
             dl_brass_enabled=true;
             unsigned phase=stats.frames%MERIDIAN_PASS;
@@ -1102,11 +1120,17 @@ int main(void) {
 #else
             dl_meridian_dust_enabled=stats.frames >= MERIDIAN_PASS;
 #endif
-            if(stats.frames==MERIDIAN_PASS){
-                /* Repeat the same patrol from spawn for the second warmup. */
+            if(stats.frames&&stats.frames%MERIDIAN_PASS==0){
+                /* Repeat the same patrol from spawn for each warmup. */
                 dl_game_init(&game,game.level);
                 clock=(DlTickClock){0};
             }
+#ifdef DL_MERIDIAN_MOON_SWEEP
+            if(stats.frames%MERIDIAN_PASS==0){
+                uint8_t levels[DL_CHAMBER_LAMPS]={0};
+                assertf(dl_chamber_set(&dl_archive,levels,true),"Invalid moonlight sweep");
+            }
+#endif
         }
 #endif
 #ifdef DL_STREAM_TEST
@@ -1263,7 +1287,9 @@ int main(void) {
 #endif
         input=(DlInput){0};dt=0;
         if(stats.frames<DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE&&(stats.frames+1)%DL_CAPTURE_STRIDE==0){
-#ifdef DL_MERIDIAN_AFTERGLOW
+#ifdef DL_MERIDIAN_MOON_TOUR
+            dl_render_request_capture(MOON_MODES*(int)view+1);
+#elif defined(DL_MERIDIAN_AFTERGLOW)
             dl_render_request_capture(2*(int)view+1);
 #else
             dl_render_request_capture((int)view+1);
@@ -1369,7 +1395,18 @@ int main(void) {
                 view,(unsigned long)clock.tick,shot.enemies[0].position.x,shot.enemies[0].position.z,
                 shot.lantern_grip.x,shot.lantern_grip.y,shot.lantern_grip.z,
                 shot.lantern.position.x,shot.lantern.position.y,shot.lantern.position.z);
-#ifdef DL_MERIDIAN_AFTERGLOW
+#ifdef DL_MERIDIAN_MOON_TOUR
+        if(stats.frames<DL_CAPTURE_VIEW_COUNT){
+            dl_meridian_repeat=false;
+            for(meridian_moon_mode=0;meridian_moon_mode<MOON_MODES-1;++meridian_moon_mode){
+                dl_render_frame(&shot,&stats);
+                dl_profile_frame_end();
+                dl_profile_frame_begin(stats.debug);
+                dl_render_request_capture(MOON_MODES*view+meridian_moon_mode+2);
+                dl_meridian_repeat=true;
+            }
+        }
+#elif defined(DL_MERIDIAN_AFTERGLOW)
         if(stats.frames<DL_CAPTURE_VIEW_COUNT){
             dl_meridian_repeat=false;
 #ifdef DL_MERIDIAN_BRASS
@@ -1392,7 +1429,7 @@ int main(void) {
         }
 #endif
         stats.cpu_ms = dl_render_frame(&shot, &stats) + update_ms;
-#ifdef DL_MERIDIAN_AFTERGLOW
+#if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
         dl_meridian_repeat=false;
 #endif
 #elif defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP)
@@ -1400,7 +1437,11 @@ int main(void) {
         static DlGame shot;
         shot=game;
         if(stats.frames<MERIDIAN_END){
-#ifdef DL_MERIDIAN_BRASS_SWEEP
+#ifdef DL_MERIDIAN_MOON_SWEEP
+            shot.player=(DlVec3){-5.075f,1.47f,shot.enemies[0].position.z+.64f};
+            shot.yaw=1.366f;
+            shot.pitch=-.734f;
+#elif defined(DL_MERIDIAN_BRASS_SWEEP)
             /* Repeat one close camera arc, including the warmup, without
              * waiting on framebuffer readback or moving the real player. */
             float u=(float)(stats.frames%MERIDIAN_PASS)/(MERIDIAN_PASS-1);
@@ -1429,7 +1470,9 @@ int main(void) {
             unsigned phase=stats.frames % MERIDIAN_PASS;
             if(phase==MERIDIAN_WARMUP || phase==0){
                 dl_profile_report();
-#ifdef DL_MERIDIAN_LAMP_SWEEP
+#ifdef DL_MERIDIAN_MOON_SWEEP
+                debugf("DL64 meridian_phase moon=%u phase=%s frames=%d\n",meridian_moon_mode,
+#elif defined(DL_MERIDIAN_LAMP_SWEEP)
                 debugf("DL64 meridian_phase switching=%d phase=%s frames=%d\n",stats.frames>MERIDIAN_PASS,
 #elif defined(DL_MERIDIAN_BRASS_SWEEP)
                 debugf("DL64 meridian_phase brass=%d phase=%s frames=%d\n",dl_brass_enabled,
@@ -1485,7 +1528,9 @@ int main(void) {
 #endif
         stats.debug = next_debug;
 #ifdef DL_CAPTURE
-#ifdef DL_MERIDIAN_AFTERGLOW
+#ifdef DL_MERIDIAN_MOON_TOUR
+        if(stats.frames==DL_CAPTURE_VIEW_COUNT)debugf("DL64 capture_complete views=%d\n",MOON_MODES*DL_CAPTURE_VIEW_COUNT);
+#elif defined(DL_MERIDIAN_AFTERGLOW)
         if(stats.frames==DL_CAPTURE_VIEW_COUNT)debugf("DL64 capture_complete views=%d\n",2*DL_CAPTURE_VIEW_COUNT);
 #else
         if(stats.frames==DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE)debugf("DL64 capture_complete views=%d\n",DL_CAPTURE_VIEW_COUNT);

@@ -31,7 +31,9 @@ DlBloom dl_bloom;
 DlBloom dl_bloom={DL_GLOW_ALL,0};
 #endif
 #ifdef DL_MERIDIAN_MOONLAB
-unsigned meridian_moon_mode=MOON_CI8;
+unsigned meridian_moon_mode=MOON_SOFT;
+#elif defined(DL_MERIDIAN_WINDOW)
+static const unsigned meridian_moon_mode=MOON_SOFT;
 #endif
 #if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
 bool dl_meridian_repeat;
@@ -794,7 +796,7 @@ static Camera make_camera(const DlGame *g){
 }
 
 #ifdef DL_RENDER_T3D
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
 static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard);
 #endif
 #include "render_t3d.inc"
@@ -1232,8 +1234,9 @@ void dl_render_init(void){
     moon_prepare();
     detail_prepare();
     chamber_upload_prepare(detail->records);
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
     moon_shadow_prepare();
+    debugf("DL64 window glass=1 mode=%u mask_bytes=%u\n",meridian_moon_mode,(unsigned)sizeof moon_soft_mask);
 #endif
 #endif
     dl_profile_set_geometry_evidence(true);
@@ -1321,6 +1324,11 @@ static void capture_frame(surface_t *display){
 #ifdef DL_MERIDIAN_MOON_TOUR
     debugf("DL64 moon frame=%d mode=%u sector=%u phase=%u triangles=%u\n",
            capture_id,meridian_moon_mode,moon_sector,moon_phase,moon_triangles);
+#endif
+#ifdef DL_MERIDIAN_VIGIL
+    debugf("DL64 vigil frame=%d mode=%u glass=%u triangles=%u bloom=%u dust=%u brass=%u\n",
+           capture_id,meridian_moon_mode,(unsigned)glass_active,moon_triangles,dl_bloom.mask,
+           (unsigned)dl_meridian_dust_enabled,(unsigned)dl_brass_enabled);
 #endif
 #ifdef DL_MERIDIAN_GRADE
     debugf("DL64 shadows frame=%d palette=%u strength=%u\n",capture_id,(unsigned)DL_MERIDIAN_GRADE,shadow_strength);

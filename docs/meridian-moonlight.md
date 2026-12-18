@@ -1,9 +1,11 @@
 # Moonlight on the watchman
 
-The **Moonlight Lab** ROM projects stained glass onto the moving guard
-and compares four ways of casting his shadow on the nave floor. The
-ordinary Meridian ROM keeps its original appearance. Neither version
-changes gameplay visibility, hearing or pathfinding.
+The ordinary Meridian ROM projects the rose window onto the moving
+watchman and casts a soft blue-violet shadow from his posed limbs.
+The [Vigil tour](meridian-chamber.md#vigil) uses the same lighting.
+The separate **Moonlight Lab** ROM also includes the earlier reference
+and three alternative shadow methods. Neither version changes gameplay
+visibility, hearing or pathfinding.
 
 ## Play the comparison
 
@@ -16,8 +18,8 @@ python tools/profile_meridian.py --moonlab
 ```
 
 Load `build/DarkLantern64-meridian-dust-moonlab-t3d.z64` with 8 MiB.
-The experiment starts in CI8. Hold Z and tap R once for Soft. Subsequent
-presses cycle through Off, Glass, Limbs, I4, CI8 and Soft. The lower
+The experiment starts in Soft. Hold Z and tap R to cycle through Off,
+Glass, Limbs, I4, CI8 and Soft. The lower
 right of the HUD shows the selection.
 R alone still restarts the scene. Use L + C-down to extinguish the room
 lamps and look west of the armillary. The carried lamp stays on.
@@ -108,12 +110,12 @@ timings. The tour's 360 original frames matched the [five-mode
 baseline](evidence/meridian-moonlab.json) byte for byte. All 72 Soft
 frames differed from Limbs, with the same triangle counts at every pose.
 
-The separate 5,390,336-byte playable ROM has a 3,128,136-byte startup
-image. At the entrance without input, CI8 averaged 33.44 presentations/s
+The original six-mode test ROM occupied 5,390,336 bytes with a 3,128,136-byte
+startup image. At the entrance without input, CI8 averaged 33.44 presentations/s
 with 17 of 750 frames over budget. The 8 MiB boot and the expected 4 MiB
 Expansion Pak warning both passed. Physical controls remain untested.
-The diagnostic tour's 3,144,680-byte startup image leaves 1,048 bytes
-under the 3 MiB build limit. Check this before adding more capture data.
+That diagnostic tour's 3,144,680-byte startup image left 1,048 bytes
+under the 3 MiB build limit. Tours now load their camera data from DFS.
 
 **Tradeoffs.** Across 64 unseen midpoint poses at the eight baked headings,
 mean silhouette overlap was 86.56% for I4 and 90.57% for CI8. Both dropped

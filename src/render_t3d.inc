@@ -477,7 +477,7 @@ static void gpu_prepare(const DlGame *g){
     gpu_prepare_begin(g);while(!gpu_prepare_step(g,TICKS_PER_SECOND)){}gpu_prepare_commit(g);
     gpu_initial_prepare=false;
 }
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
 #include "meridian_glass.inc"
 #endif
 static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
@@ -502,7 +502,7 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
         dl_render_normal_matrix(&normal_palette[b],model->scale,pose->sine,pose->cosine,pose->door_open,&animation_skin[b]);
     if(night)dl_lighting_night_groups(body,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
     else dl_lighting_scalar_groups(&scalar,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
     glass_active=meridian_moon_mode!=0&&glass_pose(mesh,shared,pose->position,normal_palette);
     moon_limb_pose(mesh->animation,model_enemy(g,model));
 #endif
@@ -583,7 +583,7 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
         }
 #endif
         if(grouped&&highlight==0&&!fog){
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
             if(glass_active){
                 for(unsigned v=0;v<batches->vertex_count;++v){
                     unsigned src=batches->vertices[v].source_vertex,group=model->mesh->normal_groups[src];
@@ -617,7 +617,7 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
             if(grouped){
                 DlLightingPair pair=gpu_group_colors[model->mesh->normal_groups[ref.source_vertex]];
                 color=gpu_native(side?pair.back:pair.front);
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
                 if(glass_active){
                     unsigned src=ref.source_vertex,group=model->mesh->normal_groups[src];
                     uint32_t rgba=glass_tint(gpu_color(color),src,group);
@@ -731,6 +731,9 @@ static bool chamber_visible(const ChamberPlane *planes,const GpuMesh *mesh){
 #endif
 #endif
 static void geometry_gpu(const DlGame *g){
+#ifdef DL_MERIDIAN_WINDOW
+    glass_active=false;
+#endif
     if(cached_level!=g->level){DlProfileMark mark=dl_profile_mark();build_cache(g);dl_profile_record(DL_PROFILE_CACHE,mark);}
 #ifdef DL_MERIDIAN
     archive_props_update(g,&dl_archive);
@@ -944,7 +947,7 @@ static void geometry_gpu(const DlGame *g){
         if(mesh->animation)
 #endif
             t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
         bool sheen=grouped&&glass_active&&!fog&&highlight==0&&textured;
         if(sheen){
             rdpq_mode_fog(0);
@@ -976,7 +979,7 @@ static void geometry_gpu(const DlGame *g){
                 rspq_block_run(model->commands[command]);
             }
         }
-#ifdef DL_MERIDIAN_MOONLAB
+#ifdef DL_MERIDIAN_WINDOW
         if(sheen){
             rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
             rdpq_mode_fog(RDPQ_FOG_STANDARD);

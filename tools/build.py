@@ -154,7 +154,15 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
-              meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False):
+              meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False):
+    if meridian_vigil and (not meridian_procession or meridian_moonlab or meridian_afterglow or meridian_resident
+                           or meridian_palette not in (None,"midnight")):
+        raise ValueError("Vigil requires a streamed Midnight tour with the gameplay lighting")
+    if meridian_vigil:
+        meridian_palette="midnight"
+    # Retain the older diagnostic captures as references. Gameplay and its
+    # timing sweeps use the same window and limb pass as the Vigil movie.
+    meridian_window=meridian and (not capture or meridian_moonlab or meridian_vigil)
     if meridian_moon_tour and not (meridian_moonlab and meridian_procession and not meridian_resident):
         raise ValueError("Moonlight comparison requires the streamed Meridian procession")
     if meridian_moonlab and (not meridian or bool(capture)!=bool(meridian_moon_tour)
@@ -166,7 +174,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     meridian_palette=meridian_palette_for_build(
         meridian_palette, meridian=meridian, capture=capture,
         blackout_tour=meridian_nocturne and not meridian_brass and
-        (not meridian_procession or meridian_afterglow or meridian_moon_tour))
+        (not meridian_procession or meridian_afterglow or meridian_moon_tour or meridian_vigil))
     if meridian_brass_sweep and (not meridian_sweep or meridian_lamp_sweep or meridian_bloom_sweep):
         raise ValueError("Brass timing requires its own Meridian sweep")
     if meridian_brass and not meridian_afterglow:
@@ -310,7 +318,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if archive_compare:
         name += "-archive-"+archive_compare
     if meridian_tour:
-        name += ("-brass-" if meridian_brass else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
+        name += ("-vigil-" if meridian_vigil else "-brass-" if meridian_brass else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
                  else "-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
         if meridian_palette!="original":
             name += "-"+meridian_palette
@@ -468,20 +476,27 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         fades=bundle_output/"romfs/meridian.fades"
         fade_report=meridian_fades.write_fades(tiles,uniform,pages,fade_header,fades)
         extra_headers.extend([fade_header,fades])
+        if meridian_window:
+            if __package__:
+                from . import meridian_glass
+            else:
+                import meridian_glass
+            common += ["-DDL_MERIDIAN_WINDOW=1"]
+            glass_header=work/"meridian_glass_data.h"
+            glass_report=meridian_glass.write_glass(glass_header)
+            extra_headers.append(glass_header)
         if meridian_moonlab:
             if __package__:
-                from . import meridian_glass, meridian_shadow_atlas
+                from . import meridian_shadow_atlas
             else:
-                import meridian_glass, meridian_shadow_atlas
+                import meridian_shadow_atlas
             common += ["-DDL_MERIDIAN_MOONLAB=1"]
             if meridian_sweep:
                 common += ["-DDL_MERIDIAN_MOON_SWEEP=1"]
-            glass_header=work/"meridian_glass_data.h"
-            glass_report=meridian_glass.write_glass(glass_header)
             atlas_header=work/"meridian_shadow_data.h"
             atlas=bundle_output/"romfs/meridian.shadow"
             atlas_report=meridian_shadow_atlas.write_atlas(atlas_header,atlas,cooked_dir/"generated/demo_level.h")
-            extra_headers.extend([atlas_header,atlas,glass_header])
+            extra_headers.extend([atlas_header,atlas])
         geometry, focus = work/"meridian_page_geometry.h", work/"meridian_focus_data.h"
         meridian_page_geometry.write_header(geometry,meridian_pages.SURFACES,cooked_dir)
         meridian_pages.write_focus(focus,page_report)
@@ -561,6 +576,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                         from meridian_procession import procession_views
                     views = procession_views(meridian_tour)
                     common += ["-DDL_MERIDIAN_PROCESSION=1"]
+                    if meridian_vigil:
+                        if __package__:
+                            from .meridian_vigil import vigil_views
+                        else:
+                            from meridian_vigil import vigil_views
+                        views = vigil_views(meridian_tour)
+                        common += ["-DDL_MERIDIAN_VIGIL=1"]
                     if meridian_moon_tour:
                         if __package__:
                             from .meridian_moon_tour import moon_views
@@ -582,6 +604,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                                 from meridian_brass import brass_views
                             views = brass_views(meridian_tour)
                             common += ["-DDL_MERIDIAN_BRASS=1"]
+            if __package__:
+                from . import meridian_cameras
+            else:
+                import meridian_cameras
+            capture_header=work/"capture_views.h"
+            cameras=bundle_output/"romfs/meridian.cameras"
+            camera_report=meridian_cameras.write_cameras(views,capture_header,cameras,
+                nocturne=meridian_nocturne,trials=meridian_trials,resident=meridian_resident)
+            extra_headers.extend([capture_header,cameras])
+    if capture and not meridian_tour:
         rows = []
         for view in views:
             door_open = view.get("door_open", False)
@@ -600,22 +632,6 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             settings = ["{%d,%d,%d}"%(v["desk"],v["pier"],v["transport"]) for v in views]
             with capture_header.open("a") as out:
                 out.write("static const uint8_t archive_settings[][3]={"+",".join(settings)+"};\n")
-        if meridian_nocturne:
-            settings = []
-            for v in views:
-                if len(v["levels"])!=12 or any(type(p) is not int or not 0<=p<=4 for p in v["levels"]):
-                    raise ValueError("Invalid Nocturne lamp cue")
-                settings.append("{"+",".join(map(str,v["levels"]))+"}")
-            with capture_header.open("a") as out:
-                out.write("static const uint8_t chamber_settings[][12]={"+",".join(settings)+"};\n")
-                if meridian_trials:
-                    out.write("static const struct { bool detail,probes,escort,cut; DlVec3 position; } trials[]={\n")
-                    for i,v in enumerate(views):
-                        pos = ",".join(f"{float(x):.6f}f" for x in (v["escort"] or [0,0,0]))
-                        cut = not i or v["shot"]!=views[i-1]["shot"]
-                        out.write("{%d,%d,%d,%d,{%s}},\n"%(v["detail"] and not meridian_resident,
-                                  v["probes"],bool(v["escort"]),cut,pos))
-                    out.write("};\n")
         extra_headers.append(capture_header)
     sources = [ROOT / "src" / f for f in ("game.c", "tick.c", "main.c", "dl_profile.c", "dl_music.c", "launch.c", "animation.c",
                                          "render_lighting.c", "render_batches.c", "render_transform.c", "render_texture_packing.c",
@@ -860,7 +876,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_sparse": sparse_report if meridian else None,
               "meridian_moonlab": meridian_moonlab, "meridian_moon_tour": meridian_moon_tour,
               "meridian_shadow": atlas_report if meridian_moonlab else None,
-              "meridian_glass": glass_report if meridian_moonlab else None,
+              "meridian_glass": glass_report if meridian_window else None,
+              "meridian_soft_limbs": meridian_window, "meridian_vigil": meridian_vigil,
+              "meridian_cameras": camera_report if meridian_tour else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,

@@ -30,6 +30,20 @@ static DlRenderStats *replay_stats;
 #endif
 #ifdef DL_CAPTURE
 #include "capture_views.h"
+#ifdef DL_MERIDIAN_TOUR
+#include "meridian_preload.h"
+/* Big-endian DFS rows from tools/meridian_cameras.py. */
+typedef struct {
+    DlVec3 position;
+    float yaw,pitch,animation_time;
+    uint8_t levels[DL_CHAMBER_LAMPS];
+    uint8_t door_open,detail,probes,cut,escort,padding[3];
+    DlVec3 escort_position;
+} DlMeridianCamera;
+_Static_assert(sizeof(DlMeridianCamera)==56 && offsetof(DlMeridianCamera,escort_position)==44,
+               "Camera format mismatch");
+_Static_assert(DL_CAMERA_BYTES==((DL_CAPTURE_VIEW_COUNT*56+15)&~15),"Camera track length mismatch");
+#endif
 #endif
 
 enum { SAMPLE_RATE = 32000, VOICE_COUNT = 4, REQUIRED_MEMORY = 8 * 1024 * 1024 };
@@ -1009,6 +1023,10 @@ int main(void) {
     while(1)wait_ms(100);
 #endif
     if(dl_bundle.has_rom_assets)assertf(dfs_init(DFS_DEFAULT_LOCATION)==DFS_ESUCCESS,"ROM asset filesystem unavailable");
+#ifdef DL_MERIDIAN_TOUR
+    const DlMeridianCamera *dl_capture_views=chamber_preload("/meridian.cameras",DL_CAMERA_BYTES,DL_CAMERA_CRC32);
+    assertf(dl_capture_views,"Missing or corrupt Meridian camera track");
+#endif
     dl_music_init();
     dl_render_init();
 
@@ -1238,16 +1256,16 @@ int main(void) {
 #endif
 #ifdef DL_MERIDIAN_TOUR
 #ifdef DL_MERIDIAN_NOCTURNE
-        assertf(dl_chamber_set(&dl_archive,chamber_settings[view],true),"Invalid chamber lighting cue");
+        assertf(dl_chamber_set(&dl_archive,dl_capture_views[view].levels,true),"Invalid chamber lighting cue");
 #endif
         /* Run real 60 Hz world ticks with the player at the safe entrance.
          * Only the render copy below receives the dolly's pose. */
         unsigned target=(unsigned)roundf(dl_capture_views[view].animation_time*DL_TICK_RATE);
 #ifdef DL_MERIDIAN_TRIALS
-        dl_meridian_pages_enabled=trials[view].detail;
-        dl_meridian_probes_enabled=trials[view].probes;
+        dl_meridian_pages_enabled=dl_capture_views[view].detail;
+        dl_meridian_probes_enabled=dl_capture_views[view].probes;
 #ifdef DL_MERIDIAN_PROCESSION
-        dl_meridian_cut=trials[view].cut;
+        dl_meridian_cut=dl_capture_views[view].cut;
 #endif
         if(game.door_open!=dl_capture_views[view].door_open){
             /* Exercise the normal interaction, including obstruction and events.
@@ -1384,8 +1402,8 @@ int main(void) {
         shot.yaw=dl_capture_views[view].yaw;
         shot.pitch=dl_capture_views[view].pitch;
 #ifdef DL_MERIDIAN_TRIALS
-        if(trials[view].escort){
-            shot.enemies[0].position=trials[view].position;
+        if(dl_capture_views[view].escort){
+            shot.enemies[0].position=dl_capture_views[view].escort_position;
             shot.enemies[0].yaw=0;
             dl_meridian_lantern_update(&shot);
         }

@@ -1,26 +1,31 @@
 /* Floor-only occlusion of the rose. Geometry and IA16 TLUTs have different
  * lifetimes: RSP fences release vertices, display reacquisition frees TLUTs. */
-#include "meridian_shadow.h"
 #include "meridian_penumbra.h"
+#ifdef DL_MERIDIAN_MOONLAB
+#include "meridian_shadow.h"
 static void *chamber_preload(const char *path,int bytes,uint32_t checksum);
 static unsigned archive_slot;
 static const uint8_t *moon_atlas;
-static unsigned moon_sector,moon_phase,moon_triangles;
+static unsigned moon_sector,moon_phase;
 static float moon_stride;
 static uint16_t moon_alpha[GPU_FRAMES][256] __attribute__((aligned(16)));
-static T3DVertPacked moon_floor[GPU_FRAMES][30] __attribute__((aligned(16)));
 static uint8_t moon_capsule[32*32] __attribute__((aligned(16)));
+#endif
+static unsigned moon_triangles;
 static uint8_t moon_soft_mask[32*32] __attribute__((aligned(16)));
 
 static void moon_shadow_prepare(void){
+#ifdef DL_MERIDIAN_MOONLAB
     moon_atlas=chamber_preload("/meridian.shadow",DL_ATLAS_BYTES,DL_ATLAS_CRC32);
     debugf("DL64 moon_atlas bytes=%u\n",moon_atlas?(unsigned)DL_ATLAS_BYTES:0u);
     for(int j=0;j<32;++j)for(int i=0;i<32;++i){
         float x=i-15.5f,y=fmaxf(0,fabsf(j-15.5f)-8)*2;
         moon_capsule[32*j+i]=(uint8_t)clampf((15.5f-sqrtf(x*x+y*y))*35,0,255);
-        moon_soft_mask[32*j+i]=moon_soft_texel(i,j);
     }
     data_cache_hit_writeback(moon_capsule,sizeof moon_capsule);
+#endif
+    for(unsigned j=0;j<32;++j)for(unsigned i=0;i<32;++i)
+        moon_soft_mask[32*j+i]=moon_soft_texel(i,j);
     data_cache_hit_writeback(moon_soft_mask,sizeof moon_soft_mask);
 }
 
@@ -42,6 +47,12 @@ static const MoonLimb moon_limbs[]={
     {19,MOON_BOOT,{-.115f,.075f,-.04f},{-.115f,.065f,.19f},.086f}
 };
 enum { MOON_LIMBS_COUNT=sizeof moon_limbs/sizeof *moon_limbs };
+#ifdef DL_MERIDIAN_MOONLAB
+enum { MOON_FLOOR_PAIRS=30 }; /* 10 x 6 vertices for the two atlas modes */
+#else
+enum { MOON_FLOOR_PAIRS=2*MOON_LIMBS_COUNT };
+#endif
+static T3DVertPacked moon_floor[GPU_FRAMES][MOON_FLOOR_PAIRS] __attribute__((aligned(16)));
 static DlVec3 moon_poses[MOON_LIMBS_COUNT][2];
 static bool moon_posed;
 static DlVec3 moon_land(DlVec3 p){
@@ -51,13 +62,13 @@ static DlVec3 moon_land(DlVec3 p){
 }
 
 static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard){
-    if(!guard)return;
+    if(!guard||rig->bone_count!=20||meridian_moon_mode<MOON_LIMBS)return;
+#ifdef DL_MERIDIAN_MOONLAB
     if(!moon_stride){
         int clip=dl_animation_find_clip(rig,"walk");
-        if(clip<0||rig->bone_count!=20)return;
+        if(clip<0)return;
         moon_stride=rig->clips[clip].stride_length;
     }
-    if(meridian_moon_mode<MOON_LIMBS)return;
     /* Fall back to the skeleton at rest or between headings. This also
      * avoids posing any capsule on a well-aligned atlas frame. */
     if((meridian_moon_mode==MOON_I4||meridian_moon_mode==MOON_CI8)&&
@@ -66,6 +77,7 @@ static void moon_limb_pose(const DlAnimationAsset *rig,const DlEnemy *guard){
         float angle=guard->yaw-atan2f(dx,dz)+DL_ATLAS_LIGHT_YAW-3.141592654f;
         if(fabsf(remainderf(angle,.785398163f))<.28798f)return;
     }
+#endif
     for(unsigned i=0;i<MOON_LIMBS_COUNT;++i){
         const MoonLimb *l=&moon_limbs[i];
         const DlAnimMatrix *m=&gpu_world_palette[l->bone];
@@ -121,7 +133,10 @@ static void moon_limb_draw(T3DVertPacked *pairs,bool soft){
         moon_corner(pairs,count++,sub(b,s1),tint|end,u,v+size);
     }
     if(!count)return;
-    surface_t mask=surface_make_linear(soft?moon_soft_mask:moon_capsule,soft?FMT_IA8:FMT_I8,32,32);
+    surface_t mask=surface_make_linear(moon_soft_mask,FMT_IA8,32,32);
+#ifdef DL_MERIDIAN_MOONLAB
+    if(!soft)mask=surface_make_linear(moon_capsule,FMT_I8,32,32);
+#endif
     rdpq_tex_upload(TILE0,&mask,NULL);
     data_cache_hit_writeback(pairs,count/2*sizeof *pairs);
     t3d_vert_load(pairs,0,count);
@@ -132,6 +147,7 @@ static void moon_limb_draw(T3DVertPacked *pairs,bool soft){
     moon_triangles=count/2;
 }
 
+#ifdef DL_MERIDIAN_MOONLAB
 static void moon_atlas_draw(T3DVertPacked *pairs,DlVec3 feet,float dx,float dz){
     /* One patch in light space. Only the long axis stretches as the
      * distance to the moon changes. Per-vertex opacity follows the pool. */
@@ -168,27 +184,40 @@ static void moon_atlas_draw(T3DVertPacked *pairs,DlVec3 feet,float dx,float dz){
     }
     moon_triangles=90;
 }
+#endif
 
 static void moon_shadow(const DlGame *g,unsigned frame){
-    moon_triangles=moon_phase=moon_sector=0;
+    moon_triangles=0;
     bool posed=moon_posed;
     moon_posed=false;
-    if(!g->enemy_count||!moon_stride)return;
+    if(!g->enemy_count)return;
     const DlEnemy *guard=&g->enemies[0];
     DlVec3 p=guard->position;
+#ifdef DL_MERIDIAN_MOONLAB
+    moon_phase=moon_sector=0;
+    if(!moon_stride)return;
     float dx=p.x-7.3f,dz=p.z+29;
     moon_sector=moon_heading(guard->yaw,dx,dz);
     moon_phase=moon_walk_phase(guard->animation_distance,moon_stride);
+#endif
     if(meridian_moon_mode<MOON_LIMBS||fabsf(p.y)>.04f||p.z< -8||p.x>1.5f)return;
     bool soft=meridian_moon_mode==MOON_SOFT;
-    bool limbs=soft||posed||meridian_moon_mode==MOON_LIMBS||!moon_atlas||guard->animation_speed<.4f;
-    if(limbs&&!posed)return;
+#ifdef DL_MERIDIAN_MOONLAB
+    bool atlas=!posed&&(meridian_moon_mode==MOON_I4||meridian_moon_mode==MOON_CI8)&&
+               moon_atlas&&guard->animation_speed>=.4f;
+    if(!posed&&!atlas)return;
+#else
+    if(!posed)return;
+#endif
     if(soft)rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
     else rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,SHADE),(TEX0,0,SHADE,0)));
     rdpq_mode_filter(FILTER_BILINEAR);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH);
-    if(limbs)moon_limb_draw(moon_floor[frame],soft);
-    else moon_atlas_draw(moon_floor[frame],p,dx,dz);
+#ifdef DL_MERIDIAN_MOONLAB
+    if(atlas)moon_atlas_draw(moon_floor[frame],p,dx,dz);
+    else
+#endif
+        moon_limb_draw(moon_floor[frame],soft);
     if(moon_triangles){
         t3d_tri_sync();
         submitted_triangles+=moon_triangles;

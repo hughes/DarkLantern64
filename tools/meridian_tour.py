@@ -117,11 +117,31 @@ def verify_shadows(views,lines,palette,paired):
         view["shadow_strength"]=strength
 
 
+def verify_vigil(views,lines):
+    for i,(view,line) in enumerate(zip(views,lines,strict=True),1):
+        row={k:int(v) for k,v in (part.split("=") for part in line.split()[2:])}
+        if (row["frame"]!=i or row["mode"]!=5 or row["bloom"]!=31 or
+                row["dust"]!=1 or row["brass"]!=1 or row["glass"] not in (0,1) or
+                not 0<=row["triangles"]<=24 or row["triangles"]%2):
+            raise ValueError(f"Unexpected gameplay effects at exposure {i}")
+        if view["shot"]=="Penumbra" and (not row["glass"] or not row["triangles"]):
+            raise ValueError(f"Missing watchman lighting at exposure {i}")
+        view["window"]=row
+
+
 def run(args):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
     views = meridian_nocturne.nocturne_views(args.stride) if args.nocturne else tour_views(args.stride)
-    if args.afterglow:
+    if args.vigil:
+        if __package__:
+            from .meridian_vigil import vigil_views
+        else:
+            from meridian_vigil import vigil_views
+        views=vigil_views(args.stride)
+        args.procession=args.trials=args.nocturne=True
+        args.palette="midnight"
+    elif args.afterglow:
         if __package__:
             from . import meridian_afterglow, meridian_comparison
         else:
@@ -155,13 +175,16 @@ def run(args):
                           meridian_nocturne=args.nocturne,meridian_trials=args.trials,
                           meridian_procession=args.procession,meridian_resident=args.resident,
                           meridian_afterglow=args.afterglow,meridian_brass=args.brass,
-                          meridian_palette=args.palette)
+                          meridian_palette=args.palette,meridian_vigil=args.vigil)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
             or manifest["meridian_afterglow"]!=args.afterglow
-            or manifest["meridian_brass"]!=args.brass
+            or manifest["meridian_brass"]!=args.brass or manifest["meridian_vigil"]!=args.vigil
+            or manifest["meridian_cameras"]["count"]!=len(views)
+            or (args.vigil and (not manifest["meridian_glass"] or not manifest["meridian_soft_limbs"]
+                                or manifest["meridian_shadow"] is not None))
             or manifest.get("meridian_palette","original")!=args.palette
             or manifest["rom_sha256"] != object_cache.digest(rom) or manifest["renderer"] != "t3d"):
         raise ValueError("Meridian tour build mismatch")
@@ -190,12 +213,15 @@ def run(args):
     if args.trials:
         output = output.with_name("trials" if args.stride==1 else f"trials-boards-{args.stride}")
     if args.procession:
-        name="brass" if args.brass else "afterglow" if args.afterglow else "resident" if args.resident else "procession"
+        name="vigil" if args.vigil else "brass" if args.brass else "afterglow" if args.afterglow else "resident" if args.resident else "procession"
         output=output.with_name(name if args.stride==1 else f"{name}-boards-{args.stride}")
     if args.palette!="original":
         output=output.with_name(output.name+"-"+args.palette)
         with log.open(encoding="ascii",errors="replace") as stream:
             verify_shadows(views,(s for s in stream if s.startswith("DL64 shadows ")),args.palette,args.afterglow)
+    if args.vigil:
+        with log.open(encoding="ascii",errors="replace") as stream:
+            verify_vigil(views,(s for s in stream if s.startswith("DL64 vigil ")))
     frames = meridian_movie.decode(log,count,output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
@@ -228,7 +254,7 @@ def run(args):
         result.update(movie=str(movie),movie_sha256=object_cache.digest(movie),
                       comparison=str(comparison),comparison_sha256=object_cache.digest(comparison))
     elif args.stride==1:
-        movie = output/("Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
+        movie = output/("Vigil.mp4" if args.vigil else "Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
                         "Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
         # Only enlarge the actual 320x165 game viewport. No frame interpolation.
         filters = ("scale=1280:660:flags=neighbor,pad=1280:720:0:30:black,"
@@ -253,6 +279,7 @@ if __name__ == "__main__":
         Path(os.environ.get("LOCALAPPDATA",""))/"ares/ares.exe"))))
     cli.add_argument("--timeout",type=float,default=1200)
     modes = cli.add_mutually_exclusive_group()
+    modes.add_argument("--vigil",action="store_true",help="Tour the chamber with Midnight, stained glass and soft shadows")
     modes.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
     modes.add_argument("--trials",action="store_true",help="Record lamp, texture streaming and gate trials")
     modes.add_argument("--procession",action="store_true",help="Tour all sides of the chamber with CI8 detail")
@@ -263,7 +290,7 @@ if __name__ == "__main__":
                      help="Shadow treatment for --nocturne, --trials or --afterglow cutscenes")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
     opts=cli.parse_args()
-    if opts.palette!="original" and not (opts.nocturne or opts.trials or opts.afterglow):
+    if opts.palette!="original" and not (opts.nocturne or opts.trials or opts.afterglow or (opts.vigil and opts.palette=="midnight")):
         cli.error("--palette requires --nocturne, --trials or --afterglow")
     if opts.brass:
         opts.afterglow=True

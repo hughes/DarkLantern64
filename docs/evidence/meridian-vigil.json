@@ -1,0 +1,210 @@
+{
+  "source_baseline": "eb2aa45bb566b5fe187b88b1b403cf61cbffe1f1",
+  "changes": {
+    "src/main.c": "17fc824d0276ff8852cebc218473a251e9f5a64567ac74f5b48a10395188557d",
+    "src/meridian_archive_render.inc": "266b77c8dd946bfd19f92533b895f123176903969b184c77756f07ec9064c176",
+    "src/meridian_preload.h": "66fbafb4acc4eff363dbf6d8a8fbd413195031f09db0152e846b911735e0ab4a",
+    "src/meridian_render.inc": "0873f47b176af72ddc99faaf5a9edd9e62a889ca81d1435fff968d71a29b6647",
+    "src/meridian_shadow.inc": "ca60ac106350f39b3f734ba301b2fb1295b0d9b3b9c40a1aa4790db559275f1e",
+    "src/render.c": "9b7678a83e866623b4e3ff848a14b52d42b17ef9bd01364d175d82e812c63019",
+    "src/render.h": "88415683c02082857f0381f5f56d912626b789bd308e5d587fbccc4267edb8d7",
+    "src/render_t3d.inc": "1e12936f68df9b8cb19ccf6b275c559abcb80a624da0f9b3e1c673c0722bbe2c",
+    "tools/build.py": "6be17da758a2717254710fe2a9aa8d12749415f84662a6be38422437ccb35651",
+    "tools/meridian_cameras.py": "da314c4afbbf7d28d66193fa94396488bf59655ccf3d9574e3d4ec3f3429becf",
+    "tools/meridian_tour.py": "ce0ad9a051a2fa9839854f3ae60166de97b323db0bc36a052c73512cd7a821c1",
+    "tools/meridian_vigil.py": "920e47d22e924b39f66c966d8e17af898becf22fd6b1ce2aca9c18badbbd27b0",
+    "tests/test_meridian_cameras.py": "4e41ffed031125d73ff93a64abaca43729dff4e7ac093fa6457462dacd54b538",
+    "tests/test_meridian_vigil.py": "5f582f42b2869bdfa8b23eac0e14d787e5e260b0a2a2a58ce71be0e750393224"
+  },
+  "scene_sha256": "607df5036170daee6936603f66bb9f65739f6953525fd4e44d10cf7c099349da",
+  "source_sha256": "4fbc79ae3f71827b237e926600b8ddae3d53c8d4150e71875833d24232bef978",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "tests": {
+    "test_meridian*.py": 87,
+    "test_*build.py": 14,
+    "test_capture_ares.py": 10,
+    "portable_c": 27
+  },
+  "glass": {
+    "bytes": 18492,
+    "sha256": "aae7636c19fed178d95fbedf10d77b8ee93ad98e593ef0324597716cadfe25bf",
+    "inputs": {
+      "content/meridian/rose-02.png": "6301844242ed0cf38ea102496c6834bb33ee8120757ad9e9b60b0096ae10864b",
+      "content/meridian/rose-03.png": "55cd3919643f88341127940ddec6347f6e02d3ae9f587414a82bc0cefc8af7e3",
+      "content/meridian/rose-12.png": "531624dc6f50e6f4a00c4504f436fcc0eb7f66dede4a28715301cfa878e4e609",
+      "content/meridian/rose-13.png": "c3853f354ab1dbe2e5fdbf59d0f4176cfe7029ba452266c902eee3a65de0f610",
+      "content/assets/guard/guard.character.json": "b9d5a6b99f558485a86c74e51d7770f27ca1c78db9e160743a44d186bcf3c78c"
+    },
+    "vertices": 738,
+    "positions": 316
+  },
+  "tour": {
+    "rom_bytes": 5324800,
+    "static_image_bytes": 3131720,
+    "rom_sha256": "561283e09ee2d53d137317885967134080a59df220246bcb8747e403881b878d",
+    "build_id": "aa6f481c5fd179168b84130aea1e44afa220f3ebff9664a2675897929d98e30b",
+    "cameras": {
+      "count": 900,
+      "bytes": 50400,
+      "crc32": 3356751079,
+      "sha256": "0e3bd31975ee05760989d8ca84d7bb8149fe10490fe3e45a14c3df199ee64fe7"
+    },
+    "rom": "DarkLantern64-meridian-capture-dust-vigil-1-midnight-t3d.z64",
+    "started_at_utc": "2026-12-18T20:50:08Z",
+    "log_sha256": "b490bcf7887862b7fcf3e27de8bfb4977381bbc24ea172dbe645a2c540da3ec4",
+    "frames": 900,
+    "fps": 30,
+    "movie": "Vigil.mp4",
+    "movie_sha256": "3f35a4a412782de9b507bcb19e38d2b436d57a60d74d0f6b0e8759bfe999e0b6",
+    "frame_sequence_sha256": "9083e32b1a10ea3e82b189e123b6de751fbd1303490c50510aad9ebf5cc1016f",
+    "encoding": {
+      "codec_name": "h264",
+      "width": 1280,
+      "height": 720,
+      "avg_frame_rate": "30/1",
+      "duration": "30.000000",
+      "nb_frames": "900"
+    },
+    "final_page_reads": 606,
+    "gate_open_tick": 1596,
+    "shots": [
+      {
+        "title": "Bearer",
+        "frames": 48,
+        "guard_lighting_frames": 48,
+        "shadow_draws": 48
+      },
+      {
+        "title": "Penumbra",
+        "frames": 48,
+        "guard_lighting_frames": 48,
+        "shadow_draws": 48
+      },
+      {
+        "title": "Visor",
+        "frames": 48,
+        "guard_lighting_frames": 48,
+        "shadow_draws": 48
+      },
+      {
+        "title": "Awakening",
+        "frames": 96,
+        "guard_lighting_frames": 96,
+        "shadow_draws": 59
+      },
+      {
+        "title": "Orrery",
+        "frames": 96,
+        "guard_lighting_frames": 96,
+        "shadow_draws": 0
+      },
+      {
+        "title": "Gilded pages",
+        "frames": 96,
+        "guard_lighting_frames": 0,
+        "shadow_draws": 0
+      },
+      {
+        "title": "Garnet",
+        "frames": 72,
+        "guard_lighting_frames": 0,
+        "shadow_draws": 0
+      },
+      {
+        "title": "Silver dust",
+        "frames": 96,
+        "guard_lighting_frames": 14,
+        "shadow_draws": 0
+      },
+      {
+        "title": "The rose",
+        "frames": 96,
+        "guard_lighting_frames": 0,
+        "shadow_draws": 0
+      },
+      {
+        "title": "Rekindling",
+        "frames": 72,
+        "guard_lighting_frames": 72,
+        "shadow_draws": 72
+      },
+      {
+        "title": "Beyond the seal",
+        "frames": 132,
+        "guard_lighting_frames": 0,
+        "shadow_draws": 0
+      }
+    ]
+  },
+  "lab_regression": {
+    "rom_bytes": 5390336,
+    "static_image_bytes": 3139912,
+    "rom_sha256": "d8299bead8a0c073eb53d21ab4786df5cb3275b1dda50391205a1345b8a11c36",
+    "build_id": "c7bcc8a10d1c5c0ca05ea87b83a5d64d6e37552bd28e31d4c9fcb813a564e714",
+    "cameras": {
+      "count": 6,
+      "bytes": 336,
+      "crc32": 1057292160,
+      "sha256": "8f5d60ab2d948f19ee9568fff3e980036c021ff6298d1131c0c9570af1c5c59e"
+    },
+    "rom": "DarkLantern64-meridian-capture-dust-moonlab-procession-12-midnight-t3d.z64",
+    "started_at_utc": "2026-12-18T20:54:37Z",
+    "log_sha256": "69962cd64bbce46c47020e4fc5988dbb2021d56e250fc2ccf02e5500453e830f",
+    "frames": 36,
+    "frame_sequence_sha256": "05aefe9179c74c22c2569b26282f4c0fa839577d9a020b1b390d79b6fa802c32",
+    "stride": 12
+  },
+  "playable": {
+    "rom_bytes": 5275648,
+    "static_image_bytes": 3120072,
+    "rom_sha256": "87672c699a53be36375cc86bdbcb400aac4242f9ab584fb1a532a56f68d4b1d5",
+    "build_id": "d62e1a3044eb8784589e8ede77954dc4a9a1112853bc1079656461e5b70efd38",
+    "cameras": null,
+    "rom": "DarkLantern64-meridian-dust-t3d.z64",
+    "started_at_utc": "2026-12-18T20:53:57Z",
+    "log_sha256": "9836c4cee566be402df88f91801905a4a5be68e8f25585aa24495c5c318321b0",
+    "video": {
+      "vis": 1336,
+      "presents": 777,
+      "repeats": 559,
+      "ticks": 1046782419,
+      "tracked": true,
+      "max_gap_vis": 3,
+      "max_interval_ms": 18.200618666666667,
+      "seconds": 22.331358272,
+      "native_refresh_hz": 59.826186285996464,
+      "presented_fps": 34.794121814535366
+    },
+    "frames": 777,
+    "complete_windows": 22,
+    "audio_calls": 562,
+    "elapsed": {
+      "samples": 777,
+      "average_ms": 28.73873343972544,
+      "min_ms": 23.661034666666666,
+      "max_ms": 34.456426666666665,
+      "p50_ms": 28.900565333333333,
+      "p95_ms": 31.134741333333334,
+      "p99_ms": 32.52,
+      "over_budget_frames": 4,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    }
+  },
+  "four_mib": {
+    "rom_bytes": 5275648,
+    "static_image_bytes": 3120072,
+    "rom_sha256": "87672c699a53be36375cc86bdbcb400aac4242f9ab584fb1a532a56f68d4b1d5",
+    "build_id": "d62e1a3044eb8784589e8ede77954dc4a9a1112853bc1079656461e5b70efd38",
+    "cameras": null,
+    "rom": "DarkLantern64-meridian-dust-t3d.z64",
+    "started_at_utc": "2026-12-18T20:54:32Z",
+    "log_sha256": "415b8dc9f1f563b847a40a1cafa6f824430667a1fdc6f380a8c058305b4c261b"
+  },
+  "limits": [
+    "Short emulated tests. No original hardware, long patrol, manual controller or full acceptance result.",
+    "Existing test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors failure: ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "Earlier skips for Windows symlink privilege and unavailable DL_THIEF_GOLD data.",
+    "The lab's input snapshots include unrelated local editor tool metadata. ROMs are identified by their own SHA-256 hashes.",
+    "The 30 fps movie uses synchronous Ares readback with fixed ticks and prewarmed cuts. Timing at the entrance was measured separately with no controller input."
+  ]
+}

@@ -16,6 +16,7 @@ Run from the repository root with the [project toolchain](bootstrap.md).
 ```powershell
 python tools/build.py --meridian
 python tools/build.py --meridian --start-preset threshold
+python tools/meridian_tour.py --vigil
 python tools/meridian_tour.py --brass
 python tools/profile_meridian.py --brass
 python tools/meridian_tour.py --afterglow
@@ -43,17 +44,36 @@ the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
 
-See the [Midnight performance results](meridian-research.md#midnight-with-all-effects)
-for the current moving-camera measurements. The earlier profiles below
-describe their respective builds. The current `--lamps` test includes
-polished brass in both phases.
+**The watchman now catches colored light from the rose and casts soft
+blue-violet shadows across the floor.** The standard ROM and gameplay
+timing sweeps use this treatment with Midnight. No controller chord is
+needed. The [earlier Midnight measurements](meridian-research.md#midnight-with-all-effects)
+predate this change.
 
 Build the [moonlight experiment](meridian-moonlight.md) with
 `python tools/build.py --meridian --moonlab`. In this ROM, hold Z and
-tap R to cycle six treatments. The first press switches from CI8 to soft
-projected limbs. The normal chamber keeps its existing
-controls and lighting. The offline shadow study command above generates
+tap R to cycle six treatments starting from Soft. The normal chamber
+omits the comparison controls and the 96 KiB baked walk atlas.
+The offline shadow study command above generates
 `build/meridian-shadow/review.html` with the original one-heading experiment.
+
+## Vigil
+
+Run `python tools/meridian_tour.py --vigil` for a 30-second silent tour
+using the gameplay lighting. The output is
+`build/lantern-study/meridian/vigil-midnight/Vigil.mp4`. The camera follows
+the western patrol through the beam, pulls back as lamps illuminate the
+nave, circles the armillary and visits the archive and gallery. The room
+goes dark at the rose, then relights before the gate opens. The 11 shots
+share one continuous 60 Hz simulation clock. The capture advances two
+ticks per frame and prewarms detail pages at cuts. Playback is fixed
+at 30 fps and cannot establish real-time performance.
+
+Use `--stride 12` for a 75-frame storyboard. [Vigil's camera track](../tools/meridian_vigil.py)
+and the [other tours](../tools/meridian_cameras.py) load their cues once
+from a checksummed DFS file after the memory check. The established
+comparison tours retain their original lighting settings. See the
+[capture and boot records](evidence/meridian-vigil.json).
 
 ## Shadow palettes
 

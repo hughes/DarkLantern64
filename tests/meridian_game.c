@@ -1,6 +1,7 @@
 /* Walk the actual room and exercise the watchman's patrol and perception. */
 #include "demo_level.h"
 #include "meridian_archive.h"
+#include "meridian_lantern.h"
 #include "render_transform.h"
 #include "tick.h"
 #include <math.h>
@@ -37,8 +38,48 @@ static void lantern_shadow(void) {
     CHECK(fabsf(dl_visibility(&game, hidden) - dl_visibility(&unlit, hidden)) < .001f);
 }
 
+/* Compare the gameplay socket with the renderer over idle, mixed and
+ * walking poses, including active head tracking and wrapped clip times. */
+static void attachment_poses(void) {
+    const DlAnimationAsset *rig = NULL;
+    for (int i=0; i<game.level->model_count; ++i) {
+        const DlModelInstance *m = &game.level->models[i];
+        if (m->role == DL_MODEL_GUARD) rig = game.level->meshes[m->mesh].animation;
+    }
+    CHECK(rig && rig->socket_count);
+    DlGame sample = game;
+    DlEnemy *guard = sample.enemies;
+    for (int state=DL_PATROL; state<=DL_CHASE; ++state) for (int i=0; i<33; ++i) {
+        guard->state = (DlGuardState)state;
+        guard->sees_player = state == DL_CHASE;
+        guard->investigate_target = (DlVec3){3,1,2};
+        guard->animation_speed = (i%5)*.1f;
+        guard->animation_distance = i*.21f;
+        guard->yaw = .37f*i;
+        sample.elapsed = i*.18f;
+        DlAnimationDecision d = dl_animation_decide(rig,guard,dl_player_eye(&sample),sample.elapsed);
+        DlAnimMatrix full[DL_ANIMATION_MAX_BONES], single;
+        CHECK(dl_animation_pose(rig,d.first,d.first_time,d.second,d.second_time,d.blend,
+                                d.head_yaw,d.head_pitch,full));
+        for (int b=0; b<rig->bone_count; ++b) {
+            CHECK(dl_animation_bone_pose(rig,&d,b,&single));
+            CHECK(!memcmp(&single,&full[b],sizeof single));
+        }
+        dl_meridian_lantern_update(&sample);
+        CHECK(sample.lantern.intensity > 0);
+        for (int j=0; j<rig->socket_count; ++j) if (!strcmp(rig->sockets[j].id,"hand_r")) {
+            DlVec3 hand = dl_animation_point(&full[rig->sockets[j].bone],(DlVec3){-.39f,.847f,.028f});
+            float s = sinf(guard->yaw), c = cosf(guard->yaw);
+            CHECK(sample.lantern_grip.x == guard->position.x + c*hand.x + s*hand.z);
+            CHECK(sample.lantern_grip.y == guard->position.y + hand.y);
+            CHECK(sample.lantern_grip.z == guard->position.z - s*hand.x + c*hand.z);
+        }
+    }
+}
+
 static void patrol(void) {
     CHECK(dl_game_start(&game, &dl_demo_level, -1) && game.enemy_count == 1);
+    attachment_poses();
     const DlEnemyDef *watch = game.level->enemies;
     const DlEnemy *guard = game.enemies;
     CHECK(watch->behavior == DL_BEHAVIOR_PATROL && watch->patrol_count == 8);

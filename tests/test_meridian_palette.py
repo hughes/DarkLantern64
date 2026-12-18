@@ -1,5 +1,5 @@
 """Exercise the ROM's incremental fixed-point evaluator with the C host compiler."""
-from itertools import groupby
+from itertools import combinations, groupby, product
 from pathlib import Path
 import struct
 import tempfile
@@ -12,8 +12,31 @@ from tools import archive_transport as ci8, cook_lighting, meridian_nocturne, me
 WORKER = r"""
 #include <stdio.h>
 #include "meridian_palette.h"
+/* Check prefix membership against direct quantization, including weak
+ * terms beyond the last cutoff and the old full/half thresholds (4/8). */
+static int valid_prefixes(void){
+    for(unsigned g=0;g<ARCHIVE_TILES*CHAMBER_GROUPS;++g){
+        for(unsigned d=1;d<=8;++d){
+            unsigned n=archive_prefix[g*8+d-1];
+            if(n>archive_offset[g+1]-archive_offset[g])return 0;
+            for(unsigned j=archive_offset[g];j<archive_offset[g+1];++j){
+                uint64_t term=archive_response[j];
+                uint64_t full=archive_radiance[g/CHAMBER_GROUPS][term>>48];
+                bool changed=false;
+                for(unsigned shift=0;shift<=32;shift+=16){
+                    unsigned base=(full>>shift)&65535,loss=((term>>shift)&65535)*d;
+                    unsigned q=base>loss?(base-loss)>>2:0;
+                    if(archive_channel[q]!=archive_channel[base>>2])changed=true;
+                }
+                if(changed!=(j-archive_offset[g]<n))return 0;
+            }
+        }
+    }
+    return 1;
+}
 int main(int argc,char **argv){
     if(argc!=3)return 1;
+    if(!valid_prefixes())return 4;
     FILE *input=fopen(argv[1],"rb"),*output=fopen(argv[2],"wb");
     if(!input||!output)return 2;
     static DlChamberPalette cache[ARCHIVE_TILES];
@@ -69,6 +92,12 @@ class MeridianPaletteTests(unittest.TestCase):
         states += [ci8.DARK,states[23],ci8.FULL,states[23],states[23],states[9],states[-3]]
         states += [(q,)*12 for q in range(5)]
         states += [tuple(q if i==lamp else 4 for i in range(12)) for lamp in range(12) for q in range(4)]
+        # Exercise every pair and all combined losses from two to eight.
+        for a,b in combinations(range(ci8.LIGHTS),2):
+            for x,y in product(range(4),repeat=2):
+                state = list(ci8.FULL)
+                state[a],state[b] = x,y
+                states.append(tuple(state))
         states += [tuple((i*7+j*i*i+3*j)%5 for i in range(12)) for j in range(7)]
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
@@ -76,9 +105,10 @@ class MeridianPaletteTests(unittest.TestCase):
                 ci8.write_header(folder,folder/"archive_data.h")
             raw = evaluate(folder,states)
         expected = bytearray()
+        compact = [ci8.compact(indices,table) for _,_,indices,table,_ in tiles]
         for state in states:
-            for _,_,indices,table,_ in tiles:
-                _,full,active = ci8.compact(indices,table)
+            for _,base,active in compact:
+                full = base.copy()
                 for j,(r,g,b) in enumerate(ci8.palette(active,state)):
                     full[j] = (r<<11)|(g<<6)|(b<<1)|1
                 expected.extend(struct.pack("=256H",*full))

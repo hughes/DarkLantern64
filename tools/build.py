@@ -433,14 +433,19 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     extra_headers = []
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
-        if meridian_palette!="original":
-            common += [f"-DDL_MERIDIAN_GRADE={MERIDIAN_PALETTES[meridian_palette]}"]
+        grade = MERIDIAN_PALETTES[meridian_palette]
+        if grade:
+            common += [f"-DDL_MERIDIAN_GRADE={grade}"]
         if __package__:
-            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
+            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry, meridian_fades
         else:
-            import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry
+            import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry, meridian_fades
         tables, props = work/"archive_data.h", work/"archive_props.h"
-        archive_transport.write_header(cooked_dir,tables)
+        sparse_header=work/"meridian_sparse_data.h"
+        sparse=bundle_output/"romfs/meridian.sparse"
+        tiles,uniform=archive_transport.write_header(cooked_dir,tables,grade=grade,sparse=(sparse_header,sparse))
+        sparse_report=dict(bytes=sparse.stat().st_size,sha256=object_cache.digest(sparse))
+        extra_headers.extend([sparse_header,sparse])
         metal=work/"meridian_metal_data.h"
         archive_vertices.write_header(cooked_dir/"generated",props,metal)
         extra_headers.append(metal)
@@ -449,6 +454,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         detail = work/"meridian_page_data.h"
         pages = bundle_output/"romfs/meridian.pages"
         page_report = meridian_pages.write_pages(cooked_dir,detail,pages)
+        fade_header=work/"meridian_fade_data.h"
+        fades=bundle_output/"romfs/meridian.fades"
+        fade_report=meridian_fades.write_fades(tiles,uniform,pages,fade_header,fades)
+        extra_headers.extend([fade_header,fades])
         geometry, focus = work/"meridian_page_geometry.h", work/"meridian_focus_data.h"
         meridian_page_geometry.write_header(geometry,meridian_pages.SURFACES,cooked_dir)
         meridian_pages.write_focus(focus,page_report)
@@ -816,6 +825,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_bloom_sweep": meridian_bloom_sweep,
               "meridian_brass_sweep": meridian_brass_sweep,
               "meridian_pages": page_report if meridian else None,
+              "meridian_fades": fade_report if meridian else None,
+              "meridian_sparse": sparse_report if meridian else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,
               "lighting_bake_verify": lighting_bake_verify, "disable_lighting_bake": disable_lighting_bake,

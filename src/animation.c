@@ -91,8 +91,9 @@ bool dl_animation_validate(const DlAnimationAsset *a,int vertex_count){
     for(int s=0;s<a->socket_count;++s)if(a->sockets[s].bone>=a->bone_count||!finite_transform(a->sockets[s].local))return false;
     return true;
 }
-static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *out){
-    for(int b=0;b<a->bone_count;++b)out[b]=a->bones[b].rest;
+static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *out,uint32_t mask){
+    for(int b=0;b<a->bone_count;++b)
+        if(mask&(UINT32_C(1)<<b))out[b]=a->bones[b].rest;
     if(ci<0||ci>=a->clip_count)return;
     const DlAnimClip *c=&a->clips[ci];
     if(!isfinite(time))time=0;
@@ -103,6 +104,7 @@ static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *
     float blend=frame-left;
     for(int t=0;t<c->track_count;++t){
         const DlAnimTrack *track=&c->tracks[t];
+        if(!(mask&(UINT32_C(1)<<track->bone)))continue;
         int l=track->sample_count==1?0:left,r=track->sample_count==1?0:right;
         if(track->channel==DL_ANIM_ROTATION){
             const int16_t *p=track->values+l*4,*q=track->values+r*4;
@@ -116,36 +118,63 @@ static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *
         }
     }
 }
-bool dl_animation_pose(const DlAnimationAsset *a,int ca,float ta,int cb,float tb,float blend,
-                       float yaw,float pitch,DlAnimMatrix *skin){
+static bool pose_matrices(const DlAnimationAsset *a,int ca,float ta,int cb,float tb,float blend,
+                          float yaw,float pitch,int target,DlAnimMatrix *skin){
     /* Full validation belongs to asset load. This hot path only rejects shape
      * errors; callers must not pass unvalidated external track buffers. */
     if(!a||!a->bones||!a->bone_count||a->bone_count>DL_ANIMATION_MAX_BONES||!skin)return false;
+    _Static_assert(DL_ANIMATION_MAX_BONES<=32,"Bone mask capacity");
+    /* Only ancestors contribute to a single attachment. Compose in the
+     * same parent-first order as the renderer to preserve float rounding. */
+    uint32_t mask=UINT32_MAX;
+    if(target>=0){
+        if(target>=a->bone_count)return false;
+        mask=0;
+        for(int b=target;b>=0;b=a->bones[b].parent){
+            if(a->bones[b].parent>=b)return false;
+            mask|=UINT32_C(1)<<b;
+        }
+    }
     DlAnimTransform pose[DL_ANIMATION_MAX_BONES],other[DL_ANIMATION_MAX_BONES];
     blend=isfinite(blend)?clampf(blend,0,1):0;
-    sample(a,blend>=1?cb:ca,blend>=1?tb:ta,pose);
+    sample(a,blend>=1?cb:ca,blend>=1?tb:ta,pose,mask);
     if(blend>0&&blend<1){
-        sample(a,cb,tb,other);
+        sample(a,cb,tb,other,mask);
         for(int b=0;b<a->bone_count;++b){
+            if(!(mask&(UINT32_C(1)<<b)))continue;
             pose[b].translation=add(scale(pose[b].translation,1-blend),scale(other[b].translation,blend));
             pose[b].rotation=mixq(pose[b].rotation,other[b].rotation,blend);
         }
     }
-    yaw=isfinite(yaw)?clampf(yaw,-0.7853982f,0.7853982f):0;
-    pitch=isfinite(pitch)?clampf(pitch,-0.4363323f,0.4363323f):0;
-    DlQuat attention=product((DlQuat){0,sinf(yaw*.5f),0,cosf(yaw*.5f)},
-        (DlQuat){sinf(pitch*.5f),0,0,cosf(pitch*.5f)});
     for(int b=0;b<a->bone_count;++b){
+        if(!(mask&(UINT32_C(1)<<b)))continue;
         int parent=a->bones[b].parent;
         if(parent < -1||parent>=b)return false;
         if(parent>=0)pose[b]=compose(pose[parent],pose[b]);
         /* Rotate head around its posed pivot in model axes. This works with
          * arbitrarily oriented Blender edit bones and does not move AI eyes. */
-        if(b==a->head_bone)pose[b].rotation=product(attention,pose[b].rotation);
-        skin[b]=matrix(compose(pose[b],a->bones[b].inverse_bind));
+        if(b==a->head_bone){
+            yaw=isfinite(yaw)?clampf(yaw,-0.7853982f,0.7853982f):0;
+            pitch=isfinite(pitch)?clampf(pitch,-0.4363323f,0.4363323f):0;
+            DlQuat attention=product((DlQuat){0,sinf(yaw*.5f),0,cosf(yaw*.5f)},
+                (DlQuat){sinf(pitch*.5f),0,0,cosf(pitch*.5f)});
+            pose[b].rotation=product(attention,pose[b].rotation);
+        }
+        if(target<0||target==b)
+            skin[target<0?b:0]=matrix(compose(pose[b],a->bones[b].inverse_bind));
     }
     return true;
 }
+bool dl_animation_pose(const DlAnimationAsset *a,int ca,float ta,int cb,float tb,float blend,
+                       float yaw,float pitch,DlAnimMatrix *skin){
+    return pose_matrices(a,ca,ta,cb,tb,blend,yaw,pitch,-1,skin);
+}
+#ifdef DL_MERIDIAN
+bool dl_animation_bone_pose(const DlAnimationAsset *a,const DlAnimationDecision *d,int bone,DlAnimMatrix *skin){
+    return bone>=0&&d&&pose_matrices(a,d->first,d->first_time,d->second,d->second_time,d->blend,
+                                    d->head_yaw,d->head_pitch,bone,skin);
+}
+#endif
 DlVec3 dl_animation_point(const DlAnimMatrix *s,DlVec3 p){const float *m=s->m;
     return (DlVec3){m[0]*p.x+m[1]*p.y+m[2]*p.z+m[3],m[4]*p.x+m[5]*p.y+m[6]*p.z+m[7],m[8]*p.x+m[9]*p.y+m[10]*p.z+m[11]};}
 DlVec3 dl_animation_normal(const DlAnimMatrix *s,DlVec3 n){const float *m=s->m;

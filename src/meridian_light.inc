@@ -12,6 +12,11 @@ static int lamp_tile_count;
 static bool lamp_grid_ready[GPU_FRAMES][LAMP_TILES];
 static LampBuffer lamp_buffers[GPU_FRAMES] __attribute__((aligned(16)));
 static rspq_block_t *lamp_grid_commands;
+static DlProbeFrame lamp_probe;
+
+static void lamp_probe_prepare(const DlGame *g){
+    if(dl_meridian_probes_enabled)dl_probe_prepare(&lamp_probe,&g->lantern,g->door_open);
+}
 
 static void lamp_grid_prepare(void){
     if(lamp_grid_commands)return;
@@ -62,7 +67,6 @@ static bool lamp_floor_legacy(const DlGame *g,const DlModelInstance *instance,co
     rdpq_set_prim_color(rgb(169,78,18));
     rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
-    t3d_matrix_set(&model->matrices[frame][0],false);
     t3d_vert_load(pairs,0,LAMP_GRID*LAMP_GRID);
     rspq_block_run(lamp_grid_commands);
     rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
@@ -77,7 +81,7 @@ static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlM
     if(texture<0||!probe_panel[texture]||mesh->vertex_count!=4)return false;
     unsigned panel=probe_panel[texture]-1;
     DlProbeMix mix;
-    if(!dl_probe_mix(&mix,panel,&g->lantern,g->door_open))return false;
+    if(!dl_probe_panel(&mix,panel,&lamp_probe))return false;
     ++lamp_tile_count;
     T3DVertPacked *pairs=lamp_buffers[frame].floor[panel];
     if(!lamp_grid_ready[frame][panel]){
@@ -104,7 +108,6 @@ static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlM
     rdpq_set_prim_color(rgb(255,255,255));
     rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
-    t3d_matrix_set(&model->matrices[frame][0],false);
     t3d_vert_load(pairs,0,LAMP_GRID*LAMP_GRID);
     rspq_block_run(lamp_grid_commands);
     rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);

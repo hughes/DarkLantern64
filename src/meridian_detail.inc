@@ -3,16 +3,36 @@
  * fence protects geometry, display reacquisition protects palettes. */
 #include "meridian_page_geometry.h"
 #include "meridian_focus.h"
+#include "meridian_detail_palette.h"
+#include "meridian_fade_data.h"
+
+/* One transfer at startup, after the Expansion Pak check. Loading only
+ * referenced prefixes keeps the four uniform detail states compact.
+ * A missing or damaged table leaves the exact live evaluator available. */
+static const uint16_t *detail_fades;
+
+static const uint16_t *detail_fade_row(unsigned surface,unsigned page,unsigned step){
+    unsigned i=surface*DL_PAGES_PER_SURFACE+page;
+    unsigned offset=meridian_fade_offset[i];
+    unsigned stride=meridian_fade_offset[i+1]-offset;
+    /* Four contiguous, eight-byte aligned prefixes. The cooker reserves
+     * a final 512-byte guard for the last full TLUT read. */
+    return detail_fades+16*offset+4*step*stride;
+}
 typedef struct {
     uint32_t key;
     int surface;
     unsigned pins;
+    bool original;
+    uint16_t prefix[DL_PAGES_PER_SURFACE];
     uint16_t colors[DL_PAGES_PER_SURFACE][256] __attribute__((aligned(16)));
 } DetailBank;
 enum { DETAIL_PAIRS=(DETAIL_VERTEX_BUDGET+64*DL_PAGE_ACTIVE)/2 };
 typedef struct {
     DlMeridianPage records[DL_PAGE_SLOTS];
     DetailBank banks[GPU_FRAMES*DL_PAGE_ACTIVE];
+    const DlMesh *flat_owner[DL_PAGE_SURFACES];
+    T3DVertPacked flat[DL_PAGE_SURFACES][2*DL_PAGES_PER_SURFACE] __attribute__((aligned(16)));
     T3DVertPacked vertices[GPU_FRAMES][DETAIL_PAIRS] __attribute__((aligned(16)));
 } DetailArena;
 static DetailArena *detail;
@@ -23,7 +43,10 @@ static void detail_prepare(void){
     detail=memalign(16,sizeof *detail);
     assertf(detail,"Cannot allocate chamber streaming buffers");
     memset(detail->banks,0,sizeof detail->banks);
+    memset(detail->flat_owner,0,sizeof detail->flat_owner);
     dl_pages_init(detail->records);
+    detail_fades=chamber_preload("/meridian.fades",MERIDIAN_FADE_BYTES,MERIDIAN_FADE_CRC32);
+    debugf("DL64 detail_fades bytes=%lu\n",detail_fades?(unsigned long)MERIDIAN_FADE_BYTES:0ul);
 }
 static unsigned detail_drawn,detail_used;
 static uint64_t detail_mask;
@@ -46,7 +69,10 @@ static DetailBank *detail_bank(int surface,uint32_t key){
     for(int i=0;i<GPU_FRAMES*DL_PAGE_ACTIVE;++i){
         DetailBank *b=&detail->banks[i];
         if(b->key==key&&b->surface==surface){bank=b;break;}
-        if(!b->pins&&(!bank||!b->key))bank=b;
+        /* Prefer empty banks, then unpinned copies of this surface so
+         * their immutable black tails survive across lamp changes. */
+        if(!b->pins&&(!bank||!b->key||
+            (bank->key&&bank->surface!=surface&&b->surface==surface)))bank=b;
     }
     assertf(bank,"Too many active CI8 detail palettes");
     if(bank->surface!=surface)bank->key=0;
@@ -55,36 +81,18 @@ static DetailBank *detail_bank(int surface,uint32_t key){
     return bank;
 }
 
-/* A Q15 factor rounded upwards preserves exact half-way cases for all
- * 5-bit colors. Divide once per changed base channel, not per page entry. */
-static unsigned detail_gain(unsigned base,unsigned current){
-    base&=31;current&=31;
-    return base?(current*32768+base-1)/base:32768;
-}
-
 static void detail_colors(int surface,unsigned tile,const uint16_t *lit,DetailBank *bank){
-    struct Gain { unsigned r,g,b,changed; } gains[256];
-    for(int i=0;i<256;++i){
-        unsigned old=archive_full[tile][i],now=lit[i];
-        gains[i].changed=old!=now;
-        if(old==now)continue;
-        gains[i].r=detail_gain(old>>11,now>>11);
-        gains[i].g=detail_gain(old>>6,now>>6);
-        gains[i].b=detail_gain(old>>1,now>>1);
-    }
+    DlDetailGain gains[256];
+    bool fresh=!bank->key||bank->original;
+    /* A global dimmer change can leave an entire receiver unchanged.
+     * Use the pinned pages' original TLUTs for this display key. */
+    bank->original=!dl_detail_gains(gains,archive_full[tile],lit);
+    if(bank->original)return;
     for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
         const DlMeridianPage *data=dl_pages_get(surface,page);
-        for(int i=0;i<256;++i){
-            const struct Gain *k=&gains[archive_indices[tile][data->texel[i]]];
-            unsigned code=data->palette[i];
-            if(k->changed){
-                unsigned r=((code>>11)*k->r+16384)>>15;
-                unsigned g=(((code>>6)&31)*k->g+16384)>>15;
-                unsigned b=(((code>>1)&31)*k->b+16384)>>15;
-                code=(r<<11)|(g<<6)|(b<<1)|1;
-            }
-            bank->colors[page][i]=code;
-        }
+        uint16_t *out=bank->colors[page];
+        if(fresh)bank->prefix[page]=dl_detail_prefix(out,data->palette);
+        dl_detail_relight(out,data->palette,data->texel,archive_indices[tile],gains,bank->prefix[page]);
     }
     data_cache_hit_writeback(bank->colors,sizeof bank->colors);
 }
@@ -124,23 +132,44 @@ static void detail_batch(unsigned frame,const DetailBatch *batch,const uint8_t *
     submitted_triangles+=batch->indices/3;
 }
 
-static void detail_quad(unsigned frame,unsigned page,bool portrait,const DlMesh *mesh,const DlProbeMix *mix){
-    T3DVertPacked *pairs=detail_alloc(frame,4);
+/* The 16 quads of a planar material meet on a 5 by 5 grid. Evaluate
+ * each position and lantern sample once, then fan out to the 64 page
+ * corners. Only the texture coordinates jump at a page boundary. */
+static T3DVertPacked *detail_grid(unsigned frame,int surface,bool portrait,const DlMesh *mesh,const DlProbeMix *mix){
+    /* Flat grids outside the moving light have immutable coordinates,
+     * UVs and colors. A different mesh or an active probe uses scratch. */
+    if(!mix&&detail->flat_owner[surface]==mesh)return detail->flat[surface];
+    T3DVertPacked *pairs;
+    if(!mix&&!detail->flat_owner[surface]){
+        detail->flat_owner[surface]=mesh;
+        pairs=detail->flat[surface];
+    }else pairs=detail_alloc(frame,4*DL_PAGES_PER_SURFACE);
     DlVec3 origin=mesh->vertices[0],du=sub(mesh->vertices[1],origin),dv=sub(mesh->vertices[3],origin);
-    for(int n=0;n<4;++n){
-        int right=n==1||n==2,top=n>=2;
-        int x=page%4+right,y=3-page/4+top;
+    struct Point { int16_t pos[3]; uint32_t color; } grid[25];
+    for(int y=0;y<5;++y)for(int x=0;x<5;++x){
+        struct Point *v=&grid[y*5+x];
         DlVec3 p=add(origin,add(mul(du,x*.25f),mul(dv,y*.25f)));
-        T3DVertPacked *pair=&pairs[n/2];
-        int16_t *pos=n&1?pair->posB:pair->posA,*st=n&1?pair->stB:pair->stA;
-        pos[0]=roundf(p.x*1024);pos[1]=roundf(p.y*1024);pos[2]=roundf(p.z*1024);
-        st[0]=32*(1+61*(portrait?!top:right));
-        st[1]=32*(1+29*(portrait?right:!top));
+        v->pos[0]=roundf(p.x*1024);v->pos[1]=roundf(p.y*1024);v->pos[2]=roundf(p.z*1024);
         unsigned sample=((y*7+2)/4)*8+(x*7+2)/4;
-        uint32_t rgba=mix?dl_probe_color(mix,sample):255u;
-        if(n&1)pair->rgbaB=rgba;else pair->rgbaA=rgba;
+        v->color=mix?dl_probe_color(mix,sample):255u;
     }
-    data_cache_hit_writeback(pairs,2*sizeof *pairs);
+    for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
+        struct Point *p=&grid[(3-page/4)*5+page%4];
+        T3DVertPacked *q=pairs+2*page;
+        memcpy(q[0].posA,p[0].pos,sizeof p->pos);q[0].rgbaA=p[0].color;
+        memcpy(q[0].posB,p[1].pos,sizeof p->pos);q[0].rgbaB=p[1].color;
+        memcpy(q[1].posA,p[6].pos,sizeof p->pos);q[1].rgbaA=p[6].color;
+        memcpy(q[1].posB,p[5].pos,sizeof p->pos);q[1].rgbaB=p[5].color;
+        q[0].stA[0]=portrait?1984:32;q[0].stA[1]=portrait?32:960;
+        q[0].stB[0]=1984;q[0].stB[1]=960;
+        q[1].stA[0]=portrait?32:1984;q[1].stA[1]=portrait?960:32;
+        q[1].stB[0]=32;q[1].stB[1]=32;
+    }
+    data_cache_hit_writeback(pairs,2*DL_PAGES_PER_SURFACE*sizeof *pairs);
+    return pairs;
+}
+
+static void detail_quad(T3DVertPacked *pairs){
     t3d_vert_load(pairs,0,4);
     t3d_tri_draw(0,1,2);t3d_tri_draw(0,2,3);
     t3d_tri_sync();
@@ -155,7 +184,6 @@ static void detail_other_piers(GpuModel *model,unsigned frame){
     rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
     rdpq_mode_filter(FILTER_BILINEAR);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
-    t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
     t3d_segment_set(T3D_SEGMENT_1,model->vertices[frame][0]);
     unsigned last=pier_control[0];
     for(unsigned i=0;i<model->command_count;++i){
@@ -189,12 +217,13 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
              (const uint8_t*)&night_colors[g->door_open][models[index].triangle_start];
     DlProbeMix mix;
     bool lamp=dl_meridian_probes_enabled&&probe_panel[texture]&&
-        dl_probe_mix(&mix,probe_panel[texture]-1,&g->lantern,g->door_open);
+        dl_probe_panel(&mix,probe_panel[texture]-1,&lamp_probe);
     if(lamp)++lamp_tile_count;
     bool relit=dl_archive.transport&&(count==1?*levels!=4:archive_key!=CHAMBER_FULL_KEY);
     uint32_t key=count==1?chamber_key(levels,count):archive_key;
     uint32_t display_key=chamber_display_key(key);
-    DetailBank *bank=relit?detail_bank(surface,display_key):NULL;
+    bool cooked=relit&&detail_fades&&archive_uniform_step>=0&&tile!=PIER_SHADE_TILE;
+    DetailBank *bank=relit&&!cooked?detail_bank(surface,display_key):NULL;
     if(bank&&bank->key!=display_key){
         DlProfileMark begin=dl_profile_mark();
         const uint16_t *lit=chamber_display_palette(slot,tile,levels,count,key);
@@ -202,6 +231,7 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         bank->key=display_key;
         archive_ticks+=animation_elapsed_ticks(begin);
     }
+    if(bank&&bank->original)bank=NULL;
     rdpq_mode_tlut(TLUT_RGBA16);
     rdpq_set_prim_color(rgb(255,255,255));
     rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
@@ -209,18 +239,18 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     rdpq_mode_filter(FILTER_BILINEAR);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|
                             (instance->double_sided?0:T3D_FLAG_CULL_BACK));
-    t3d_matrix_set(&model->matrices[frame][0],false);
+    T3DVertPacked *grid=shape?NULL:detail_grid(frame,surface,archive_width[tile]==32,mesh,lamp?&mix:NULL);
     for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
         DetailRange r=shape?detail_ranges[shape-1][page]:(DetailRange){0,0};
         if(shape&&!r.count)continue;
         const DlMeridianPage *data=dl_pages_get(surface,page);
         assertf(data,"Partial detail receiver");
-        rdpq_tex_upload_tlut((void*)(bank?bank->colors[page]:data->palette),0,256);
-        surface_t indices=surface_make_linear((void*)data->indices,FMT_CI8,64,32);
-        rdpq_tex_upload(TILE0,&indices,NULL);
+        const uint16_t *colors=cooked?detail_fade_row(surface,page,archive_uniform_step):
+                               bank?bank->colors[page]:data->palette;
+        chamber_upload_ci8(ARCHIVE_TILES+(data-detail->records),colors);
         ++detail_drawn;
         ++texture_uploads;
-        if(!shape)detail_quad(frame,page,archive_width[tile]==32,mesh,lamp?&mix:NULL);
+        if(grid)detail_quad(grid+2*page);
         for(int i=r.first;i<r.first+r.count;++i){
             const DetailBatch *b=&detail_batches[i];
             if(!b->lamp||b->lamp==detail_pier)detail_batch(frame,b,base);

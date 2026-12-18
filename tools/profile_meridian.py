@@ -80,12 +80,12 @@ def analyze(log, lamps=False,bloom=False,brass=False):
                       for key in ("average_ms", "p95_ms", "p99_ms", "max_ms", "over_budget_frames")}
              for metric in ("work", "elapsed", "display_wait")}
     return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
-                camera=(dict(route="Entrance strafe and turn",changes=20,dust=True) if lamps else
+                camera=(dict(route="Entrance strafe and turn",changes=20,dust=True,brass=True,bloom=True) if lamps else
                         dict(route="Armillary orbit",radius=2.3,bloom=True,dust=True) if brass else
                         dict(feet=[3.35, 0, 2.09], yaw_degrees=220, pitch_degrees=13)),
                 ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=WARMUP,
                 modes=modes, on_minus_off=delta,
-                scope=("Ares moving player with bloom, steady lamps then single, grouped and alternating changes. "
+                scope=("Ares moving player with polished brass and bloom, steady lamps then single, grouped and alternating changes. "
                        if lamps else "Ares moving camera, bloom and dust on, polished metal off then on. " if brass else
                        "Ares fixed camera, dust on, bloom off then on. " if bloom else
                        "Ares fixed-camera diagnostic. ")+"Host video and sound disabled. "

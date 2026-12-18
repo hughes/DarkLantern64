@@ -1095,7 +1095,15 @@ static void profile_hud(const DlGame *g,const DlRenderStats *stats){
 /* Like the regular HUD, keep the invariant glyphs in display lists.
  * This standalone ROM uses one font and one chamber for its lifetime. */
 static rspq_block_t *chamber_controls[2][2],*chamber_state[DL_CHASE+1];
+static rspq_block_t *chamber_loot[9];
 static void chamber_hud_prepare(void){
+    /* The three pickups are worth 25, 50 and 125. */
+    for(unsigned i=0;i<9;++i){
+        if(i==4)continue;
+        rspq_block_begin();
+        rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)i*25);
+        chamber_loot[i]=rspq_block_end();
+    }
     for(int i=DL_PATROL;i<=DL_CHASE;++i){
         rspq_block_begin();
         rdpq_text_print(NULL,1,116,17,dl_guard_state_name(i));
@@ -1153,7 +1161,9 @@ static void hud(const DlGame *g,const DlRenderStats *stats){
         rdpq_text_printf(NULL,1,12,228,"^02Left Dim   C-up Pages %s   B Lamp %s",
                          dl_meridian_pages_enabled?"on":"off",dl_meridian_probes_enabled?"baked":"simple");
     }else rspq_block_run(chamber_controls[g->caught][dl_meridian_dust_enabled]);
-    rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)g->loot_value);
+    unsigned score=g->loot_value/25;
+    if(score<9&&score*25==g->loot_value&&chamber_loot[score])rspq_block_run(chamber_loot[score]);
+    else rdpq_text_printf(NULL,1,205,17,"Loot  %3lu / 200",(unsigned long)g->loot_value);
     dl_profile_record(DL_PROFILE_HUD,mark);
     if(stats->debug)profile_hud(g,stats);
     return;
@@ -1205,6 +1215,7 @@ void dl_render_init(void){
 #ifdef DL_MERIDIAN
     moon_prepare();
     detail_prepare();
+    chamber_upload_prepare(detail->records);
 #endif
     dl_profile_set_geometry_evidence(true);
     for(int i=0;i<GPU_FRAMES;++i){
@@ -1234,11 +1245,32 @@ static void background(const DlGame *game){
     if(!game->level->environment.enabled)return;
     const DlEnvironment *env=&game->level->environment;
     rdpq_set_mode_fill(rgb(0,0,0));
+#ifdef DL_MERIDIAN
+    /* The sky is fixed in this 16-bit room. Most adjacent strips are
+     * the very same RGB555 value. Draw each contiguous run once. */
+    static const DlEnvironment *sky;
+    static struct { color_t color; int end; } bands[(VIEW_BOTTOM-VIEW_TOP+3)/4];
+    static unsigned count;
+    if(sky!=env){
+        sky=env;count=0;
+        for(int y=VIEW_TOP;y<VIEW_BOTTOM;y+=4){
+            float t=clampf((float)(y-VIEW_TOP)/(VIEW_BOTTOM-VIEW_TOP),0,1);
+            DlVec3 c=add(mul(env->sky_top,1-t),mul(env->sky_bottom,t));
+            color_t color=rgb((int)(c.x*255),(int)(c.y*255),(int)(c.z*255));
+            if(!count||color_to_packed16(bands[count-1].color)!=color_to_packed16(color))
+                bands[count++].color=color;
+            bands[count-1].end=y+4<VIEW_BOTTOM?y+4:VIEW_BOTTOM;
+        }
+    }
+    for(unsigned i=0;i<count;++i)
+        box(0,i?bands[i-1].end:VIEW_TOP,SCREEN_W,bands[i].end,bands[i].color);
+#else
     for(int y=VIEW_TOP;y<VIEW_BOTTOM;y+=4){
         float t=clampf((float)(y-VIEW_TOP)/(VIEW_BOTTOM-VIEW_TOP),0,1);
         DlVec3 color=add(mul(env->sky_top,1-t),mul(env->sky_bottom,t));
         box(0,y,SCREEN_W,y+4<VIEW_BOTTOM?y+4:VIEW_BOTTOM,rgb((int)(color.x*255),(int)(color.y*255),(int)(color.z*255)));
     }
+#endif
     Camera camera=make_camera(game);
     DlVec3 moon=env->moon_direction;
     float z=dot(moon,camera.forward);

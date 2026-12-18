@@ -21,13 +21,12 @@ void dl_meridian_lantern_update(DlGame *g) {
         if (!strcmp(rig->sockets[i].id, "hand_r")) bone = rig->sockets[i].bone;
     if (bone < 0 || bone >= rig->bone_count) return;
     DlAnimationDecision d = dl_animation_decide(rig, guard, dl_player_eye(g), g->elapsed);
-    DlAnimMatrix skin[DL_ANIMATION_MAX_BONES];
-    if (!dl_animation_pose(rig, d.first, d.first_time, d.second, d.second_time, d.blend,
-                           d.head_yaw, d.head_pitch, skin)) return;
+    DlAnimMatrix skin;
+    if (!dl_animation_bone_pose(rig, &d, bone, &skin)) return;
     /* Centre of the glove in the watchman's bind pose (guard_character.py).
      * The bail pivots freely. Keep the burner below the hand while the
      * forearm swings, with a small trailing displacement along the stride. */
-    DlVec3 hand = dl_animation_point(&skin[bone], (DlVec3){-.39f,.847f,.028f});
+    DlVec3 hand = dl_animation_point(&skin, (DlVec3){-.39f,.847f,.028f});
     float s = sinf(guard->yaw), c = cosf(guard->yaw);
     g->lantern_grip = (DlVec3){guard->position.x + c*hand.x + s*hand.z,
                                guard->position.y + hand.y,

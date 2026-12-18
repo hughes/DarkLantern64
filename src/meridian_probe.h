@@ -11,13 +11,18 @@ typedef struct {
     unsigned weight[4];
 } DlProbeMix;
 
-static inline bool dl_probe_mix(DlProbeMix *mix,unsigned panel,const DlLight *lamp,bool open){
+/* Position, height correction and interpolation are shared by every panel
+ * in the frame. Only the sample IDs and gate response vary by receiver. */
+typedef struct {
+    unsigned index[4], weight[4];
+    bool inside, open;
+} DlProbeFrame;
+
+static inline void dl_probe_prepare(DlProbeFrame *frame,const DlLight *lamp,bool open){
     float fx=lamp->position.x-PROBE_X,fz=lamp->position.z-PROBE_Z;
-    const uint16_t *table=probe_lookup[panel];
-    unsigned gate=open?table[PROBE_W*PROBE_H]:0;
-    mix->gate=probe_rgb[gate];
     bool inside=fx>=-1&&fx<=PROBE_W&&fz>=-1&&fz<=PROBE_H&&lamp->intensity>0;
-    if(!inside&&!gate)return false;
+    frame->open=open;
+    frame->inside=inside;
     if(!inside)fx=fz=0;
     int x=(int)floorf(fx),z=(int)floorf(fz);
     float u=fx-x,v=fz-z;
@@ -27,15 +32,34 @@ static inline bool dl_probe_mix(DlProbeMix *mix,unsigned panel,const DlLight *la
     float rise_z=fminf(1,fmaxf(0,-6-lamp->position.z));
     float h=lamp->position.y-(.53f+.54f*rise_x*rise_z);
     float gain=inside?fminf(1.4f,lamp->intensity/3.8f)*fmaxf(0,1-fabsf(h)*.85f):0;
-    bool active=gate!=0;
     for(unsigned k=0;k<4;++k){
         int col=x+(k&1),row=z+(k>>1);
-        unsigned id=(unsigned)col<PROBE_W&&(unsigned)row<PROBE_H?table[row*PROBE_W+col]:0;
+        frame->index[k]=(unsigned)col<PROBE_W&&(unsigned)row<PROBE_H?row*PROBE_W+col:PROBE_W*PROBE_H;
+        frame->weight[k]=(unsigned)(256*gain*((k&1)?u:1-u)*((k&2)?v:1-v)+.5f);
+    }
+}
+
+static inline bool dl_probe_panel(DlProbeMix *mix,unsigned panel,const DlProbeFrame *frame){
+    const uint16_t *table=probe_lookup[panel];
+    unsigned gate=frame->open?table[PROBE_W*PROBE_H]:0;
+    mix->gate=probe_rgb[gate];
+    if(!frame->inside&&!gate)return false;
+    bool active=gate!=0;
+    for(unsigned k=0;k<4;++k){
+        /* The extra table entry holds the gate, never an out-of-grid tap. */
+        unsigned index=frame->index[k];
+        unsigned id=index<PROBE_W*PROBE_H?table[index]:0;
         mix->sample[k]=probe_rgb[id];
-        mix->weight[k]=(unsigned)(256*gain*((k&1)?u:1-u)*((k&2)?v:1-v)+.5f);
+        mix->weight[k]=frame->weight[k];
         active|=id&&mix->weight[k];
     }
     return active;
+}
+
+static inline bool dl_probe_mix(DlProbeMix *mix,unsigned panel,const DlLight *lamp,bool open){
+    DlProbeFrame frame;
+    dl_probe_prepare(&frame,lamp,open);
+    return dl_probe_panel(mix,panel,&frame);
 }
 
 static inline uint32_t dl_probe_color(const DlProbeMix *m,unsigned index){

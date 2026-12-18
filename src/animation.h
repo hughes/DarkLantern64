@@ -73,6 +73,11 @@ typedef struct {
 /* Shared gameplay-driven clip and attention selection; rendering only samples. */
 DlAnimationDecision dl_animation_decide(const DlAnimationAsset *asset,
     const DlEnemy *enemy, DlVec3 player_eye, float elapsed);
+#ifdef DL_MERIDIAN
+/* One skin matrix for a gameplay attachment, using the render pose's math. */
+bool dl_animation_bone_pose(const DlAnimationAsset *asset, const DlAnimationDecision *decision,
+    int bone, DlAnimMatrix *skin);
+#endif
 
 #ifdef __cplusplus
 }

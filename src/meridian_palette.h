@@ -44,12 +44,21 @@ static inline const uint16_t *chamber_palette(DlChamberPalette *cache,unsigned t
         if(num==2){++num;break;}
         affected[num++]=i;
     }
-    if(num<=2){
+    if(num==1||num==2){
+        /* For either channel loss A or B, dA*A+dB*B is bounded by
+         * (dA+dB)*max(A,B). Scan the union of the two crossing prefixes
+         * for that total dimming, then use the exact weighted responses. */
+        unsigned a=tile*CHAMBER_GROUPS+affected[0],da=4-levels[affected[0]];
+        unsigned b=num==2?tile*CHAMBER_GROUPS+affected[1]:a;
+        unsigned db=num==2?4-levels[affected[1]]:0;
+        unsigned cutoff=da+db-1;
+        unsigned na=archive_prefix[8*a+cutoff],nb=num==2?archive_prefix[8*b+cutoff]:0;
+        if(!na&&!nb)return archive_full[tile];
         memcpy(cache->solo,archive_full[tile],sizeof cache->solo);
         for(unsigned s=0;s<num;++s){
-            unsigned group=tile*CHAMBER_GROUPS+affected[s],dim=4-levels[affected[s]];
-            unsigned end=num==1?archive_solo_end[group]:archive_pair_end[group];
-            unsigned other=num==1?group:tile*CHAMBER_GROUPS+affected[1-s];
+            unsigned group=s?b:a,dim=s?db:da;
+            unsigned end=archive_offset[group]+(s?nb:na);
+            unsigned other=s?a:b;
             unsigned peer=archive_offset[other];
             bool paired=num==2&&peer<archive_offset[other+1];
             for(unsigned j=archive_offset[group];j<end;++j){
@@ -59,11 +68,11 @@ static inline const uint16_t *chamber_palette(DlChamberPalette *cache,unsigned t
                 if(paired){
                     /* A missing term maps to ordinal zero. Check the index
                      * before using it. Both terms may cross together. */
-                    unsigned index=peer+archive_ordinal[other*256+idx];
-                    uint64_t other_term=archive_response[index];
+                    unsigned ordinal=archive_ordinal[other*256+idx];
+                    uint64_t other_term=archive_response[peer+ordinal];
                     if((other_term>>48)==idx){
-                        if(s&&index<archive_pair_end[other])continue;
-                        q-=other_term*(4-levels[affected[1-s]]);
+                        if(s&&ordinal<na)continue;
+                        q-=other_term*(s?da:db);
                     }
                 }
                 cache->solo[idx]=chamber_rgb(q);

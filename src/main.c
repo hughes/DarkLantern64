@@ -1075,6 +1075,7 @@ int main(void) {
             next_debug=false;
 #ifdef DL_MERIDIAN_LAMP_SWEEP
             dl_meridian_dust_enabled=true;
+            dl_brass_enabled=true;
             unsigned phase=stats.frames%MERIDIAN_PASS;
             if(phase>=MERIDIAN_WARMUP){
                 unsigned local=phase-MERIDIAN_WARMUP;

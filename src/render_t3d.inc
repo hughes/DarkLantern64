@@ -35,10 +35,12 @@ typedef struct {
 #ifdef DL_MERIDIAN
     bool color_highlight[GPU_FRAMES];
     uint8_t lantern_lift[GPU_FRAMES];
+    bool room_pose,permanent;
     bool metal_valid[GPU_FRAMES];
     DlVec3 metal_eye[GPU_FRAMES];
 #ifdef DL_MERIDIAN_GRADE
     uint8_t trim_strength[GPU_FRAMES];
+    T3DVertPacked *uniform[2];
 #endif
     uint16_t *night_slots;
 #endif
@@ -52,6 +54,14 @@ typedef struct {
 static GpuResource gpu_resources[MAX_MODELS];
 static GpuModel *gpu_models[MAX_MODELS],*gpu_pending_models[MAX_MODELS];
 static unsigned gpu_model_count,gpu_pending_count;
+#ifdef DL_MERIDIAN_GRADE
+static void prepare_uniform_trim(const DlGame *g);
+static void free_uniform_trim(GpuModel *model){
+    if(model->uniform[1]!=model->uniform[0])free(model->uniform[1]);
+    free(model->uniform[0]);
+    model->uniform[0]=model->uniform[1]=NULL;
+}
+#endif
 static const DlLevel *gpu_pending_level;
 static bool gpu_preparing,gpu_initial_prepare;
 static unsigned gpu_prepare_index,gpu_reused,gpu_built,gpu_step_calls;
@@ -128,6 +138,9 @@ static bool gpu_key_equal(const GpuKey *a,const GpuKey *b){
 }
 static void gpu_free_resource(GpuResource *entry){
     GpuModel *model=&entry->model;
+#ifdef DL_MERIDIAN_GRADE
+    free_uniform_trim(model);
+#endif
 #ifdef DL_MERIDIAN
     free(model->night_slots);
 #endif
@@ -386,7 +399,12 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             rspq_block_begin();
             if(load_group)for(unsigned n=0;n<batch->group_count;++n){
                 const DlRenderBatchGroup *group=&batches->groups[batch->group_offset+n];
-                t3d_matrix_set(t3d_segment_address(T3D_SEGMENT_2,(void*)(group->bone*sizeof(T3DMat4FP))),false);
+#ifdef DL_MERIDIAN
+                /* Rigid receivers share a modelview across batches and
+                 * materials. Only a skinned batch changes bones here. */
+                if(mesh->animation)
+#endif
+                    t3d_matrix_set(t3d_segment_address(T3D_SEGMENT_2,(void*)(group->bone*sizeof(T3DMat4FP))),false);
                 t3d_vert_load(t3d_segment_address(T3D_SEGMENT_1,(void*)((batch->vertex_offset+group->vertex_start)/2*sizeof(T3DVertPacked))),group->vertex_start,group->vertex_count);
             }
             for(unsigned n=gpu_job.command_index;n<end;n+=3){const uint8_t *idx=&batches->indices[batch->index_offset+n];t3d_tri_draw(idx[0],idx[1],idx[2]);}
@@ -435,7 +453,18 @@ static void gpu_prepare_commit(const DlGame *g){
     }
     for(unsigned i=0;i<gpu_model_count;++i){const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         gpu_update_pose(g,(int)i,instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation);
+#ifdef DL_MERIDIAN
+        GpuModel *model=gpu_models[i];
+        model->room_pose=instance->role==DL_MODEL_STATIC&&!mesh->animation&&model->mesh->packed_units==1024&&
+            instance->position.x==0&&instance->position.y==0&&instance->position.z==0&&
+            instance->rotation.x==0&&instance->rotation.y==0&&instance->rotation.z==0&&
+            instance->scale.x==1&&instance->scale.y==1&&instance->scale.z==1;
+        model->permanent=model->room_pose&&instance->id&&!strncmp(instance->id,"body-",5);
+#endif
         batches+=gpu_models[i]->mesh->batches.batch_count;loads+=gpu_models[i]->mesh->batches.vertex_count;}
+#ifdef DL_MERIDIAN_GRADE
+    prepare_uniform_trim(g);
+#endif
     size_t bytes=gpu_data_bytes();
     debugf("DL64 rsp_cache reused=%u built=%u retired=%u models=%u data_bytes=%lu peak_data_bytes=%lu step_calls=%u max_step_ticks=%lu ticks_per_second=%lu scope=packed_data_excluding_rsp_blocks\n",
         gpu_reused,gpu_built,retired,gpu_model_count,(unsigned long)bytes,(unsigned long)gpu_peak_bytes,gpu_step_calls,(unsigned long)gpu_step_max,(unsigned long)TICKS_PER_SECOND);
@@ -476,6 +505,32 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
 #include "meridian_archive_props.inc"
 #include "meridian_metal.inc"
 #endif
+#ifdef DL_MERIDIAN_GRADE
+#include "meridian_eclipse.h"
+typedef struct { uint8_t r[256],g[256],b[256]; } TrimRamp;
+
+static const TrimRamp *gpu_trim_ramp(unsigned strength){
+    /* All static trim uses the same strength in a frame. Each channel is
+     * independent, so one grey ramp reproduces both rounds of the grade. */
+    static TrimRamp ramps[4];
+    static bool cached[4];
+    TrimRamp *ramp=&ramps[strength-1];
+    if(!cached[strength-1]){
+        for(unsigned i=0;i<256;++i){
+            uint32_t rgba=dl_eclipse_mix_rgba(i*0x01010100u,DL_MERIDIAN_GRADE,strength);
+            ramp->r[i]=rgba>>24;ramp->g[i]=rgba>>16;ramp->b[i]=rgba>>8;
+        }
+        cached[strength-1]=true;
+    }
+    return ramp;
+}
+
+static inline uint32_t gpu_trim_color(const TrimRamp *ramp,const uint8_t *rgba){
+    return (uint32_t)ramp->r[rgba[0]]<<24|(uint32_t)ramp->g[rgba[1]]<<16|
+           (uint32_t)ramp->b[rgba[2]]<<8|rgba[3];
+}
+#include "meridian_trim.inc"
+#endif
 static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grouped,float highlight,bool fog,const Camera *camera){
     DlProfileMark mark=dl_profile_mark();
     const DlModelInstance *instance=&g->level->models[index];
@@ -502,9 +557,20 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
             /* Model-local corners are immutable. Only the source RGBA words
              * change, and the frame fence protects this DMA destination. */
             const uint8_t *base=(const uint8_t*)&night_colors[g->door_open][cache->triangle_start]+12*side;
-            for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
-                memcpy(&packed[pair].rgbaA,base+4*model->night_slots[2*pair],4);
-                memcpy(&packed[pair].rgbaB,base+4*model->night_slots[2*pair+1],4);
+#ifdef DL_MERIDIAN_GRADE
+            if(model->trim_strength[frame]){
+                const TrimRamp *ramp=gpu_trim_ramp(model->trim_strength[frame]);
+                for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
+                    packed[pair].rgbaA=gpu_trim_color(ramp,base+4*model->night_slots[2*pair]);
+                    packed[pair].rgbaB=gpu_trim_color(ramp,base+4*model->night_slots[2*pair+1]);
+                }
+            }else
+#endif
+            {
+                for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
+                    memcpy(&packed[pair].rgbaA,base+4*model->night_slots[2*pair],4);
+                    memcpy(&packed[pair].rgbaB,base+4*model->night_slots[2*pair+1],4);
+                }
             }
             data_cache_hit_writeback(packed,batches->vertex_count/2*sizeof(T3DVertPacked));continue;
         }
@@ -566,7 +632,12 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
                 if(g->level->environment.enabled)color.a=(uint8_t)(int)(255*(1-f));
                 else{color.r=(uint8_t)(int)(color.r*(1-f)+12*f);color.g=(uint8_t)(int)(color.g*(1-f)+15*f);color.b=(uint8_t)(int)(color.b*(1-f)+22*f);}
             }
-            if(v&1)packed[v/2].rgbaB=gpu_color(color);else packed[v/2].rgbaA=gpu_color(color);
+            uint32_t rgba=gpu_color(color);
+#ifdef DL_MERIDIAN_GRADE
+            if(model->trim_strength[frame])
+                rgba=dl_eclipse_mix_rgba(rgba,DL_MERIDIAN_GRADE,model->trim_strength[frame]);
+#endif
+            if(v&1)packed[v/2].rgbaB=rgba;else packed[v/2].rgbaA=rgba;
         }
         data_cache_hit_writeback(packed,batches->vertex_count/2*sizeof(T3DVertPacked));
     }
@@ -614,23 +685,6 @@ static void gpu_lab_relight(const DlGame *g){
 #include "meridian_render.inc"
 #include "meridian_archive_render.inc"
 #include "meridian_detail.inc"
-#ifdef DL_MERIDIAN_GRADE
-/* The arches and untextured props carry baked vertex colors. Apply the
- * tint only after an upload from the original colors into a fenced slot. */
-static void shade_trim(GpuModel *model,unsigned frame,bool two_sided,unsigned strength){
-    model->trim_strength[frame]=strength;
-    if(!strength)return;
-    unsigned count=model->mesh->batches.vertex_count/2;
-    for(int side=0;side<(two_sided?2:1);++side){
-        T3DVertPacked *pairs=model->vertices[frame][side];
-        for(unsigned i=0;i<count;++i){
-            pairs[i].rgbaA=dl_eclipse_mix_rgba(pairs[i].rgbaA,DL_MERIDIAN_GRADE,strength);
-            pairs[i].rgbaB=dl_eclipse_mix_rgba(pairs[i].rgbaB,DL_MERIDIAN_GRADE,strength);
-        }
-        data_cache_hit_writeback(pairs,count*sizeof *pairs);
-    }
-}
-#endif
 #ifndef DL_DISABLE_MODEL_CULL
 /* Receiver spheres can reach behind the camera or over the top of a
  * gallery even when the whole textured surface is outside the frustum. */
@@ -660,11 +714,12 @@ static void geometry_gpu(const DlGame *g){
     unsigned frame=gpu_frame++%GPU_FRAMES;
 #ifdef DL_MERIDIAN
     lamp_tile_count=0;
+    lamp_probe_prepare(g);
     detail_drawn=detail_used=0;
     detail_mask=0;
     detail_group(focus_rose);
     detail_group(focus_gate);
-    const T3DMat4FP *room_matrix=NULL;
+    T3DMat4FP *room_matrix=NULL,*bound_matrix=NULL;
 #endif
     DlProfileMark mark=dl_profile_mark();
     if(gpu_fences[frame])rspq_syncpoint_wait(gpu_fences[frame]);
@@ -699,20 +754,25 @@ static void geometry_gpu(const DlGame *g){
         const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         ModelCache *cache=&models[i];GpuModel *model=gpu_models[i];
         bool dynamic=instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation;
-        mark=dl_profile_mark();gpu_update_pose(g,i,dynamic);
+        mark=dl_profile_mark();
+#ifdef DL_MERIDIAN
+        /* Static poses and their bounds were initialized at scene commit. */
+        if(dynamic||instance->role==DL_MODEL_DOOR)
+#endif
+            gpu_update_pose(g,i,dynamic);
         const ModelPose *pose=&model->transform.pose;
         DlVec3 rel=sub(cache->bounds_center,camera.eye);
         DlVec3 center={dot(rel,camera.right),dot(rel,camera.up),dot(rel,camera.forward)};
 #ifdef DL_DISABLE_MODEL_CULL
         cache->visible=dl_game_model_visible(g,instance);
 #else
-        cache->visible=dl_game_model_visible(g,instance)&&dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
 #ifdef DL_MERIDIAN
-        if(cache->visible&&instance->role==DL_MODEL_STATIC&&mesh->uvs&&
-           instance->position.x==0&&instance->position.y==0&&instance->position.z==0&&
-           instance->rotation.x==0&&instance->rotation.y==0&&instance->rotation.z==0&&
-           instance->scale.x==1&&instance->scale.y==1&&instance->scale.z==1)
+        cache->visible=(model->permanent||dl_game_model_visible(g,instance))&&
+                       dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
+        if(cache->visible&&model->room_pose&&mesh->uvs)
             cache->visible=chamber_visible(planes,model->mesh);
+#else
+        cache->visible=dl_game_model_visible(g,instance)&&dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
 #endif
 #endif
         bool grouped=mesh->animation&&mesh->normals&&instance->role==DL_MODEL_GUARD;
@@ -731,14 +791,10 @@ static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN
             /* Exported masonry, fixtures and floor tiles share one world
              * transform and quantization. Keep actor and loot poses separate. */
-            bool room_pose=instance->role==DL_MODEL_STATIC&&!mesh->animation&&
-                model->mesh->packed_units==1024&&instance->position.x==0&&instance->position.y==0&&
-                instance->position.z==0&&instance->rotation.x==0&&instance->rotation.y==0&&
-                instance->rotation.z==0&&instance->scale.x==1&&instance->scale.y==1&&instance->scale.z==1;
-            if(room_pose&&room_matrix){
-                model->matrices[frame][0]=*room_matrix;
-                count=0;
-            }else if(room_pose)room_matrix=model->matrices[frame];
+            if(model->room_pose){
+                if(room_matrix)count=0;
+                else room_matrix=model->matrices[frame];
+            }
 #endif
             for(int b=0;b<count;++b){
                 DlAnimMatrix joint=*world,view;T3DMat4 matrix;
@@ -750,7 +806,7 @@ static void geometry_gpu(const DlGame *g){
                         "RSP modelview exceeds 16.16 range (model %d); split oversized geometry",i);
                 dl_render_matrix_column_major(matrix.m,&view);t3d_mat4_to_fixed(&model->matrices[frame][b],&matrix);
             }
-            data_cache_hit_writeback(model->matrices[frame],(mesh->animation?mesh->animation->bone_count:1)*sizeof(T3DMat4FP));
+            if(count)data_cache_hit_writeback(model->matrices[frame],count*sizeof(T3DMat4FP));
         }
         /* Small dynamic flat props retain the reference lighting path. Smooth
          * guards do no CPU vertex deformation or per-face cross products. */
@@ -791,20 +847,30 @@ static void geometry_gpu(const DlGame *g){
         bool refresh=dynamic||update_loot||fog||model->color_fog[frame]||
                      model->color_state[frame]!=(int)dl_game_lighting_revision(g);
 #ifdef DL_MERIDIAN_GRADE
+        T3DVertPacked *uniform=(!fog&&archive_uniform_step>=0)?model->uniform[g->door_open]:NULL;
         unsigned trim=!mesh->uvs&&instance->role==DL_MODEL_STATIC?shadow_strength:0;
         refresh|=trim!=model->trim_strength[frame];
+        if(uniform)refresh=false;
 #endif
         if(refresh){
-            gpu_update_colors(g,i,frame,grouped,highlight,fog,&camera);
 #ifdef DL_MERIDIAN_GRADE
-            shade_trim(model,frame,instance->double_sided,trim);
+            model->trim_strength[frame]=trim;
 #endif
+            gpu_update_colors(g,i,frame,grouped,highlight,fog,&camera);
         }
         dl_profile_record(DL_PROFILE_LIGHTING,mark);
         mark=dl_profile_mark();
         int texture=mesh->uvs&&instance->texture>=0&&instance->texture<g->level->texture_count?instance->texture:-1;
         bool textured=texture>=0;
 #ifdef DL_MERIDIAN
+        if(mesh->animation)bound_matrix=NULL;
+        else{
+            T3DMat4FP *matrix=model->room_pose?room_matrix:model->matrices[frame];
+            if(matrix!=bound_matrix){
+                t3d_matrix_set(matrix,false);
+                bound_matrix=matrix;
+            }
+        }
         if(polish&&brass_offset[i]){
             assertf(!instance->double_sided&&!mesh->uvs,"Expected single-sided Meridian metal");
             brass_uvs(model,mesh,i,frame,camera.eye);
@@ -850,10 +916,18 @@ static void geometry_gpu(const DlGame *g){
             continue;
         }
 #endif
-        t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
+#ifdef DL_MERIDIAN
+        if(mesh->animation)
+#endif
+            t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
         for(int side=0;side<(instance->double_sided?2:1);++side){
             t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
-            t3d_segment_set(T3D_SEGMENT_1,model->vertices[frame][side]);
+            T3DVertPacked *vertices=model->vertices[frame][side];
+#ifdef DL_MERIDIAN_GRADE
+            if(uniform)vertices=uniform+((instance->double_sided?2:1)*archive_uniform_step+side)*
+                                      (model->mesh->batches.vertex_count/2);
+#endif
+            t3d_segment_set(T3D_SEGMENT_1,vertices);
             for(unsigned command=0;command<model->command_count;++command){
 #ifdef DL_MERIDIAN
                 if(command&&dl_archive.transport&&texture>=0&&archive_tile[texture]==PIER_SHADE_TILE+1&&

@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset=utf-8>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moonlight · Meridian Chamber</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 25% -8%,#1b263a 0,transparent 64%),#080b12;color:#ebecf1;font:14px system-ui;margin:0}
+main{max-width:1420px;margin:auto;width:95%;padding:clamp(12px,2.5vh,32px) 0}header,footer,.tabs,.row,.label{display:flex;align-items:center;gap:12px}
+header,footer,.label{justify-content:space-between}header{flex-wrap:wrap;margin:0 0 23px}small,.label,.label strong{font:600 11px system-ui;letter-spacing:2.2px;color:#b6cbe5;text-transform:uppercase}
+h1{font:normal 37px Georgia,serif;letter-spacing:.06em;color:#f8e9d0;margin:2px 0 0}
+button{background:#0e1420;border:1px solid #28344a;color:#c1d0e3;border-radius:5px;font:inherit;cursor:pointer;padding:10px 18px}
+button:hover{color:white;border-color:#82a3c3}button:focus-visible{outline:2px solid white}
+button[aria-pressed=true]{border-color:#d0ab73;background:#282329;color:#fbe3bc}
+.tabs{gap:6px;flex-wrap:wrap}.row{gap:2px;background:#05080d}
+.panel{flex:1;min-width:0}.panel img{display:block;width:100%;aspect-ratio:320/165;image-rendering:pixelated}
+.label{padding:14px 18px;background:#101622}.label strong{color:#efca93}
+#photos{border:1px solid #2b3244;border-radius:7px;background:#080b12;overflow:hidden}
+footer{margin:13px 0 18px;color:#b1bfd2;font-size:13px;flex-wrap:wrap}footer b{font-weight:500;color:#e6c492}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+nav button{padding:4px 4px 7px;min-width:0;font-size:12px}nav img{display:block;width:100%;opacity:.8;image-rendering:pixelated;margin-bottom:4px}nav button:hover img,nav button[aria-pressed=true] img{opacity:1}
+@media(max-width:840px){.row{display:block}nav{grid-template-columns:repeat(4,1fr)}.label{padding:8px 12px;font-size:10px}.tabs button{padding:9px;font-size:12px}footer{gap:6px}}
+@media(max-width:520px){nav{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<main><header><div><small>Meridian Chamber &nbsp; · &nbsp; Palette study</small><h1>Moonlight</h1></div>
+<div class="tabs"><button id="pair" aria-pressed="true">Side by side</button><button id="solo">Single view</button><button id="all">All three</button></div></header>
+<p id="missing" hidden>Render the three Afterglow storyboards at stride 12 first. <a style="color:#efca93" href="meridian-chamber.md#shadow-palettes">See the capture commands</a>.</p>
+<div id="photos" aria-live="polite"></div>
+<footer><div class="tabs" id="choice"><button>Original</button><button>Midnight</button><button>Eclipse</button></div>
+<div><b id="where"></b><span id="lamps"></span></div></footer>
+<nav aria-label="Camera views"></nav>
+<footer><span>← → Change view &nbsp;&nbsp; · &nbsp;&nbsp; 1 2 3 Choose palette</span><span>Ares &nbsp; · &nbsp; 320 × 165 &nbsp; · &nbsp; Bloom and brass enabled</span></footer>
+</main><script>
+const names=['Original','Midnight','Eclipse'];
+const shots=[
+ [ 4,'Full light',0], [26,'Last lamp',0], [27,'Dimming',2], [28,'Embers',3],
+ [29,'Watchman',4], [30,'Moonlit floor',4], [32,'Archive',4], [34,'Shafts',4],
+ [37,'Tracery',4], [41,'Rose window',4], [47,'Lunar clock',4], [48,'Rekindling',2],
+ [49,'Sunrise',1], [50,'Relit',0]
+];
+const captures=shots.map(([number])=>['','-midnight','-eclipse'].map(suffix=>
+ '../build/lantern-study/meridian/afterglow-boards-12'+suffix+'/on/frame-'+String(number).padStart(4,'0')+'.png'));
+const titles=shots.map(s=>s[1]),order=shots.map((_,i)=>i);
+let scene=4,variant=1,mode='pair';
+document.addEventListener('error',event=>{
+ if(event.target.tagName==='IMG')document.querySelector('#missing').hidden=false
+},true);
+const $=s=>document.querySelector(s), pressed=(b,x)=>b.setAttribute('aria-pressed',String(x));
+const thumbnails=order.map(i=>{
+ const b=document.createElement('button'),im=document.createElement('img');
+ im.src=captures[i][1];im.alt='';b.append(im,titles[i]);b.onclick=()=>{scene=i;draw()};$('nav').append(b);return b
+});
+function panel(i,j){
+ const div=document.createElement('section');div.className='panel';
+ div.innerHTML='<div class="label"><strong>'+names[j]+'</strong><span>'+titles[i]+'</span></div>';
+ const im=document.createElement('img');im.src=captures[i][j];im.alt=titles[i]+' · '+names[j];
+ div.append(im);return div
+}
+function row(i,variants){
+ const div=document.createElement('div');div.className='row';
+ for(const k of variants)div.append(panel(i,k));return div
+}
+function draw(){
+ const vs=mode==='all'?[0,1,2]:mode==='pair'?[0,variant]:[variant];
+ $('#photos').replaceChildren(row(scene,vs));
+ for(const m of ['solo','pair','all'])pressed($('#'+m),m===mode);
+ thumbnails.forEach((b,i)=>pressed(b,scene===order[i]));
+ [...$('#choice').children].forEach((b,i)=>pressed(b,mode!=='all'&&variant===i));
+ $('#where').textContent=titles[scene];
+ $('#lamps').textContent='  ·  Shadow strength '+(25*shots[scene][2])+'%';
+}
+function choose(i){variant=i;if(mode==='all'||i===0)mode='solo';draw()}
+for(const m of ['solo','pair','all'])$('#'+m).onclick=()=>{mode=m;if(m==='pair'&&!variant)variant=1;draw()};
+[...$('#choice').children].forEach((b,i)=>b.onclick=()=>choose(i));
+document.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();scene=order[(order.indexOf(scene)+(e.key==='ArrowLeft'?-1:1)+order.length)%order.length];draw()
+ }else if(/^[123]$/.test(e.key)) choose(+e.key-1)
+};
+draw()
+</script></body></html>

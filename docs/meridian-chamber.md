@@ -42,6 +42,51 @@ the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
 
+## Shadow palettes
+
+**Midnight is the gameplay default.** Hold L and press C-down once
+from full power. All twelve fixed lights go out, leaving the rose,
+the watchman's lantern and the reflections on the brass. Hold L and
+tap C-down four more times to bring the fixtures back in quarter steps.
+L + D-pad down restores full power immediately.
+
+**Eclipse is reserved for cutscenes.** It gives the moonbeams more
+contrast at the cost of detail on stairs and around the archive.
+Midnight keeps those silhouettes easier to follow. The palette affects
+rendering only. The guard still senses the player through the ordinary
+lighting, occlusion and hearing calculations.
+
+![Original, Midnight and Eclipse with the guard under the rose and beside the armillary](images/meridian-eclipse.png)
+
+Generate the three sets of matching frames from the repository root,
+then open the [local comparison](meridian-palettes.html). Use the arrow
+keys to browse and 1, 2 or 3 to select a palette. All three views include
+bloom and polished brass.
+
+```powershell
+python tools/meridian_tour.py --afterglow --stride 12
+python tools/meridian_tour.py --afterglow --stride 12 --palette midnight
+python tools/meridian_tour.py --afterglow --stride 12 --palette eclipse
+```
+
+Omit `--stride 12` to make a movie. The exporter also accepts these
+palettes with `--nocturne` and `--trials`. It uses the original shadow
+response unless a palette is requested. Each named treatment has its
+own build and output directory, such as
+`build/lantern-study/meridian/afterglow-eclipse/`.
+
+The brightest fixed lamp determines how far the shadows deepen.
+A single lamp at full power keeps the original colors. The last four
+steps down progressively tint the low end of the CI8 palette and the
+static trim. The bright end of the palette, direct light from the hand
+lantern, moonbeams and specular map keep their original settings.
+Each update starts from the transport result or baked vertex colors.
+The grade travels with the palette cache key, including when a distant
+light changes while a pier's own lamp stays off.
+
+See the [capture and timing results](evidence/meridian-palettes.json)
+and [research assessment for issue #7](meridian-research.md).
+
 ## Polished armillary
 
 [Compare the two finishes](../build/lantern-study/meridian/brass/Comparison.mp4)
@@ -160,11 +205,12 @@ Normal panels can stay visible while a four-panel set loads. As the doors
 open, the renderer can keep the entire gate and the window beyond it in
 memory together. Spare transfers load the next view before switching.
 
-The [quarter-speed replay](../build/lantern-study/meridian/afterglow/Stability.mp4)
+The historical [quarter-speed replay](../build/lantern-study/meridian/afterglow/Stability.mp4)
 compares four excerpts from Procession at identical poses. Look at the
 left bookcase on frame 263 and the floor tiles behind the guard
 on frame 333. A texture can still sharpen as it arrives. The selector
-now resists an immediate switch back to the base image.
+now resists an immediate switch back to the base image. The local clip
+requires the pre-change captures and is separate from the Afterglow export.
 
 | Same 870 Procession frames in Ares | Before | After |
 | --- | ---: | ---: |

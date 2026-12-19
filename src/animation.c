@@ -1,7 +1,19 @@
 #include "animation.h"
+#ifdef DL_MERIDIAN_LISTEN
+#include "meridian_listen.h"
+#endif
 
 #include <math.h>
 #include <string.h>
+
+#ifdef DL_MERIDIAN
+static float glance(float time, float start, float hold, float release, float end) {
+    if(time<=start || time>=end) return 0;
+    float t=time<hold ? (time-start)/(hold-start) :
+            time>release ? (end-time)/(end-release) : 1;
+    return t*t*(3-2*t);
+}
+#endif
 
 DlAnimationDecision dl_animation_decide(const DlAnimationAsset *asset,
     const DlEnemy *enemy, DlVec3 player_eye, float elapsed) {
@@ -23,6 +35,36 @@ DlAnimationDecision dl_animation_decide(const DlAnimationAsset *asset,
         d.head_yaw=remainderf(atan2f(delta.x,delta.z)-enemy->yaw,6.283185307f);
         d.head_pitch=-atan2f(delta.y,sqrtf(delta.x*delta.x+delta.z*delta.z));
     }
+#ifdef DL_MERIDIAN
+    /* Let the eyes lead the turn, hold a sightline, then settle the chin.
+     * Time the watchman's scans independently of his distance-driven feet.
+     * A real stimulus always takes priority over this pose layer. */
+    else if(enemy->state==DL_PATROL) {
+#ifdef DL_MERIDIAN_LISTEN
+        /* The action starts and ends on the same double-support pose.
+         * Keep both boots planted through the speed ramps, without an
+         * idle blend. The glove socket and renderer share this decision. */
+        if(elapsed>=DL_LISTEN_START && elapsed<=DL_LISTEN_END) {
+            int listen=dl_animation_find_clip(asset,"watch-listen");
+            if(listen>=0) {
+                d.first=listen;
+                d.first_time=elapsed-DL_LISTEN_START;
+                d.blend=0;
+                return d;
+            }
+        }
+        if(elapsed>=DL_LISTEN_START-DL_LISTEN_RAMP && elapsed<=DL_LISTEN_END+DL_LISTEN_RAMP)
+            d.blend=1;
+        if(elapsed>DL_LISTEN_END) elapsed-=DL_LISTEN_END-DL_LISTEN_START;
+#endif
+        float t=fmodf(elapsed,13.7f);
+        float high=glance(t,1.15f,1.95f,3.08f,4.22f);
+        float low=glance(t,5.05f,5.60f,6.33f,7.85f);
+        float turn=glance(t,9.31f,10.07f,10.36f,10.98f);
+        d.head_yaw=d.blend*(.69f*high-.55f*low-.61f*turn);
+        d.head_pitch=d.blend*(-.22f*high+.20f*low-.11f*turn);
+    }
+#endif
     return d;
 }
 

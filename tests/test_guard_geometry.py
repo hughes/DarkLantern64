@@ -1,6 +1,6 @@
-"""The cloth armband is part of the sleeve, with no intersecting overlay."""
+"""The watchman uses closed, connected limbs with painted sleeve bands."""
+from collections import Counter
 import json
-import math
 import os
 from pathlib import Path
 import unittest
@@ -14,66 +14,56 @@ class GuardGeometryTests(unittest.TestCase):
         source = Path(os.environ.get('DL64_GUARD_GEOMETRY', ROOT/'content/assets/guard/guard.character.json'))
         cls.data = json.loads(source.read_bytes())
         cls.mesh = cls.data['mesh']
-        cls.arm = next(i for i, bone in enumerate(cls.data['bones']) if bone['id'] == 'upper_arm_r')
+        cls.bones = [bone['id'] for bone in cls.data['bones']]
+        indices = cls.mesh['indices']
+        cls.triangles = [indices[i:i+3] for i in range(0, len(indices), 3)]
 
-    def triangles(self, color):
-        # This regression concerns geometry, not an artist's atlas layout. Use
-        # the sleeve's authored height interval so a new unwrap cannot disable
-        # the check or make it mistake painted skin/metal for the cloth band.
+    def test_shadow_rig_and_mesh_budget(self):
+        # The renderer indexes the exported world palette directly for all
+        # twelve capsules. Reordering even one sibling can swap entire limbs.
+        self.assertEqual(self.bones, [
+            'root', 'pelvis', 'spine', 'chest',
+            'clavicle_l', 'upper_arm_l', 'forearm_l', 'hand_l',
+            'clavicle_r', 'upper_arm_r', 'forearm_r', 'hand_r', 'neck', 'head',
+            'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r'])
+        self.assertLessEqual(len(self.triangles), 330)
+        self.assertLessEqual(len(self.mesh['vertices']), 368)
+
+    def test_connected_limbs_without_armband_shells_or_internal_caps(self):
+        # Weld UV and normal splits, retaining the owner so that a seam
+        # which opens only when the joint bends still fails the check.
         m = self.mesh
-        selected = []
-        for i in range(0, len(m['indices']), 3):
-            triangle = m['indices'][i:i+3]
-            if not all(m['joints'][v] == self.arm for v in triangle):
-                continue
-            ys = [round(m['vertices'][v][1], 5) for v in triangle]
-            band = min(ys) == 1.188 and max(ys) == 1.244
-            sleeve = min(ys) >= 1.17 and max(ys) <= 1.32 and not band
-            if (color == 13 and band) or (color != 13 and sleeve):
-                selected.append(triangle)
-        return selected
+        points = [(self.bones[j], *p) for j, p in zip(m['joints'], m['vertices'], strict=True)]
+        for side in ('l', 'r'):
+            for chain in (('upper_arm', 'forearm', 'hand'), ('thigh', 'shin', 'foot')):
+                limb = [name+'_'+side for name in chain]
+                edges, bridges = Counter(), Counter()
+                for triangle in self.triangles:
+                    corners = [points[i] for i in triangle]
+                    owners = {p[0] for p in corners}
+                    if not owners.intersection(limb):
+                        continue
+                    self.assertTrue(owners.issubset(limb))
+                    if len(owners) > 1:
+                        bridges[frozenset(owners)] += 1
+                    edges.update(zip(corners, corners[1:]+corners[:1]))
+                # Each four-sided bridge has eight triangles, including the
+                # wrist and ankle. A closed limb has one edge each way and
+                # Euler characteristic two. A second sleeve shell adds two.
+                self.assertEqual(bridges, {frozenset(pair): 8 for pair in zip(limb, limb[1:])})
+                for (a, b), count in edges.items():
+                    self.assertEqual((count, edges[b, a]), (1, 1))
+                vertices = {a for a, b in edges}
+                self.assertEqual(len(vertices) - len(edges)//2 + len(edges)//3, 2)
 
-    def test_band_replaces_sleeve_surface_without_underlying_faces_or_caps(self):
-        band, sleeve = self.triangles(13), self.triangles(0)
-        self.assertEqual(len(band), 12)  # Six side quads; no separate end caps.
-        points = {tuple(self.mesh['vertices'][v]) for t in band for v in t}
-        self.assertEqual(len(points), 12)
-        self.assertEqual({round(p[1], 5) for p in points}, {1.188, 1.244})
-        for triangle in band:
-            self.assertEqual({round(self.mesh['vertices'][v][1], 5) for v in triangle}, {1.188, 1.244})
-        for triangle in sleeve:
-            ys = [self.mesh['vertices'][v][1] for v in triangle]
-            self.assertFalse(min(ys) < 1.216 < max(ys), 'Olive sleeve geometry remains beneath the red strip')
-
-    def test_band_vertices_follow_original_sleeve_edges_and_smooth_normals(self):
+    def test_winding_agrees_with_split_normals(self):
         m = self.mesh
-        sleeve_vertices = {v for t in self.triangles(0) for v in t}
-        endpoints = [sorted({tuple(m['vertices'][v]) for v in sleeve_vertices
-                             if abs(m['vertices'][v][1]-y) < 2e-6}) for y in (1.17, 1.32)]
-        self.assertEqual([len(ring) for ring in endpoints], [6, 6])
-        for vertex in {v for t in self.triangles(13) for v in t}:
-            p = m['vertices'][vertex]
-            fraction = (p[1]-1.17)/.15
-            expected = [[a+(b-a)*fraction for a, b in zip(lower, upper)]
-                        for lower, upper in zip(*endpoints)]
-            self.assertLess(min(math.dist(p, q) for q in expected), 2e-6)
-            matching = [v for v in sleeve_vertices if math.dist(p, m['vertices'][v]) < 2e-6]
-            self.assertTrue(matching, 'Red/olive seam lacks shared sleeve positions')
-            normal = tuple(round(n*127) for n in m['normals'][vertex])
-            self.assertTrue(all(tuple(round(n*127) for n in m['normals'][v]) == normal for v in matching),
-                            'The color seam introduces a hard lighting crease')
-
-    def test_strip_winding_and_original_joint_bridges(self):
-        m = self.mesh
-        for t in self.triangles(13):
-            a, b, c = [m['vertices'][v] for v in t]
+        for triangle in self.triangles:
+            a, b, c = (m['vertices'][i] for i in triangle)
             x, y = [b[i]-a[i] for i in range(3)], [c[i]-a[i] for i in range(3)]
             cross = [x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2], x[0]*y[1]-x[1]*y[0]]
-            for vertex in t:
-                self.assertGreater(sum(cross[i]*m['normals'][vertex][i] for i in range(3)), 0)
-        cross_joint = sum(len({m['joints'][v] for v in m['indices'][i:i+3]}) > 1
-                          for i in range(0, len(m['indices']), 3))
-        self.assertEqual(cross_joint, 48)
+            for i in triangle:
+                self.assertGreater(sum(x*y for x, y in zip(cross, m['normals'][i])), 0, triangle)
 
 
 if __name__ == '__main__':

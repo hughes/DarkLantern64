@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zlib import crc32
 
-from tools import meridian_cameras, meridian_procession, meridian_tour, meridian_trials
+from tools import meridian_cameras, meridian_procession, meridian_scene, meridian_tour, meridian_trials
 
 
 ROW = struct.Struct(">6f12B5B3x3f")
@@ -65,6 +65,16 @@ class CameraTableTests(unittest.TestCase):
             self.assertEqual(fixed,row[:19]+(0,)+row[20:])
             self.assertEqual(row[22],bool(v["escort"]))
             self.assertEqual(row[23:],tuple(map(original_float,v["escort"] or (0,0,0))))
+
+    def test_archive_pass_advances_with_the_patrol_stride(self):
+        frames = [v for v in meridian_trials.trial_views() if v["escort"]]
+        self.assertEqual(len(frames),120)
+        for a,b in zip(frames,frames[1:]):
+            # The staged position only replaces the render copy. Its feet
+            # still sample the distance clock of the live patrol.
+            travel = (b["animation_time"]-a["animation_time"])*meridian_scene.WATCH_SPEED
+            self.assertEqual(a["escort"][:2],b["escort"][:2])
+            self.assertAlmostEqual(b["escort"][2]-a["escort"][2],travel)
 
     def test_plain_tour_defaults_and_odd_length_dma_padding(self):
         views = meridian_tour.tour_views(24)[:3]

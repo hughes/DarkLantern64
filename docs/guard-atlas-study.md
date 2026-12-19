@@ -1,5 +1,7 @@
 # Painted guard atlas and texture cost
 
+> This page records the 535-triangle study. For the current mesh, paintable 64 × 64 atlas and export workflow, see the [Meridian watchman](guard-animation-prototype.md#meridian-watchman). The high-resolution source and packed preview described here belong to the earlier study.
+
 This study replaces the shared guard's color-patch texture with a painted face, tunic front/back, steel, leather, crimson armband and brass details. The selected target is a **64 × 64 CI4 atlas with an authored 16-color palette**. It is used by the same shared guard resource in every level.
 
 ## What changed

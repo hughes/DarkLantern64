@@ -4,7 +4,7 @@ import json
 import math
 import unittest
 
-from tools import compile_level, meridian_procession as film, meridian_scene
+from tools import compile_level, meridian_nocturne, meridian_procession as film, meridian_scene
 
 
 def eye(view):
@@ -89,11 +89,34 @@ class ProcessionTests(unittest.TestCase):
             self.assert_framed(view,(0,6.1 if i<len(rose)//2 else 8.3,-9))
         self.assert_framed(self.shots["Threshold"][0],(0,2.36,-9))
         self.assert_framed(self.shots["Threshold"][-1],(0,2.34,-12.70))
-        # At ten seconds the regular patrol has turned onto the east leg.
-        self.assertEqual(self.shots["Watch"][0]["animation_time"],10)
-        speed = self.entities["meridian-watchman"]["speed"]
-        for view in self.shots["Watch"]:
-            self.assert_framed(view,(2.1,.94,-2.85+speed*(view["animation_time"]-10)))
+
+    def test_watch_cameras_frame_the_northwest_turn(self):
+        # Follow the level's unobstructed waypoints at the two 120 Hz
+        # substeps per gameplay tick, including the 12 cm turn threshold.
+        guard = self.entities["meridian-watchman"]
+        route = [self.entities[key]["transform"]["position"] for key in guard["patrol"]]
+        positions = []
+        x,_,z = guard["transform"]["position"]
+        target = 1
+        for _ in range(14*120):
+            positions.append((x,z))
+            if math.dist((x,0,z),route[target]) < .12:
+                target += 1
+            tx,_,tz = route[target]
+            step = guard["speed"]/120/math.hypot(tx-x,tz-z)
+            x += (tx-x)*step
+            z += (tz-z)*step
+        for frames,start in ((self.frames,10),(meridian_nocturne.nocturne_views(),10.5)):
+            watch = [v for v in frames if v["shot"]=="Watch"]
+            self.assertEqual(watch[0]["animation_time"],start)
+            for view in watch:
+                x,z = positions[round(view["animation_time"]*120)]
+                self.assert_framed(view,(x,.94,z))
+                for y in (0,1.9):
+                    depth,dx,dy = project(view,(x,y,z))
+                    self.assertGreater(depth,.6,view["id"])
+                    self.assertLess(abs(dx),130,view["id"])
+                    self.assertLess(abs(dy),79,view["id"])
 
     def test_candles_dip_and_recover_while_the_desk_is_visible(self):
         lamp = self.entities["candle-1"]["transform"]["position"]

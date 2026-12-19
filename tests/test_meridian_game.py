@@ -23,18 +23,24 @@ class MeridianGameTests(unittest.TestCase):
         folder = Path(tmp.name)
         (folder / "demo_level.h").write_text(header, encoding="utf-8")
         cls.executable = folder / "meridian-game.exe"
-        cook_lighting.run([compiler, *cook_lighting.FLAGS, "-DDL_MERIDIAN=1",
+        cls.compile = [compiler, *cook_lighting.FLAGS, "-DDL_MERIDIAN=1",
                            "-I" + tmp.name, "-I" + str(ROOT / "src"),
                            ROOT / "src/game.c", ROOT / "src/animation.c", ROOT / "src/meridian_lantern.c",
                            ROOT / "src/meridian_archive.c", ROOT / "src/render_transform.c",
-                           ROOT / "tests/meridian_game.c", "-lm", "-o", cls.executable], cls.env)
+                           ROOT / "tests/meridian_game.c", "-lm"]
+        cook_lighting.run([*cls.compile, "-o", cls.executable], cls.env)
 
-    def check_route(self, route):
-        result = subprocess.run([self.executable, route], env=self.env, timeout=30, capture_output=True, text=True)
+    def check_route(self, route, executable=None):
+        result = subprocess.run([executable or self.executable, route], env=self.env, timeout=30, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_watchman_patrol_and_moving_lantern(self):
         self.check_route("patrol")
+
+    def test_listening_take_stops_paces_and_raises_the_actual_lantern(self):
+        exe = self.executable.with_name("listening.exe")
+        cook_lighting.run([*self.compile, "-DDL_MERIDIAN_LISTEN=1", "-o", exe], self.env)
+        self.check_route("listen", exe)
 
     def test_watchman_line_of_sight_exposure_chase_and_capture(self):
         self.check_route("exposure")

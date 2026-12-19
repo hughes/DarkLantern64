@@ -20,7 +20,7 @@ SHOTS = [
     ("Procession", 5, (-.5,1.04,10.05), (.68,1.72,4.69), (0,2.6,-2.2), (-.32,3.27,-2.95)),
     ("West archive", 3, (-4.37,1.66,1.38), (-5.19,1.22,-.56), (-6.23,1.03,.21), (-6.22,1.06,-.13)),
     ("High walk", 2.5, (4.34,5.65,-6.38), (3.53,5.01,-5.61), (-.64,.42,-1.97), (.19,.66,-1.41)),
-    ("Watch", 3.5, (1.01,1.35,.53), (2.81,.71,4.62), (1.98,.88,-1.84), (2.01,.87,2.25)),
+    ("Watch", 3.5, (.08,1.44,-5.64), (1.62,.94,-5.75), (-2.05,.96,-3.44), (-.57,.94,-4.48)),
     ("The sun", 3.5, (-1.39,1.36,.61), (1.08,1.9,1.01), (.0,1.83,-1.2), (-.05,1.96,-1.42)),
     ("Lunar hours", 3.5, (-2.37,1.45,-4.98), (-.83,2.08,-4.95), (.86,2.24,2.11), (.26,2.11,2.67)),
     ("Garnet", 2.5, (7.17,5.05,-5.42), (7.32,4.72,-6.72), (6.41,4.55,-6.57), (6.39,4.56,-6.38)),
@@ -129,16 +129,66 @@ def verify_vigil(views,lines):
         view["window"]=row
 
 
+def verify_listen(views):
+    """Check the staged stop and lantern lift against the ROM's logged poses."""
+    frames = 432  # 14.4 seconds at 30 fps.
+    stride = next((s for s in (1,12,24) if len(views)*s==frames),None)
+    if not stride:
+        raise ValueError("Incomplete listening patrol")
+    # At stride 24, the last wide view is at 5.6 s and the first shoulder
+    # view is at 6.4 s. A full take must cut at exactly 6 s.
+    cut = math.ceil(6*FPS/stride)
+    lift = math.ceil(192/stride)  # First fully raised sample at 6.4 s.
+    if views[cut]["shot"]==views[cut-1]["shot"] or views[cut]["shot"]!=views[lift]["shot"]:
+        raise ValueError("Missing shoulder cut during lantern lift")
+    raised = []
+    for i,view in enumerate(views):
+        tick = 2*i*stride
+        prefix = f"DL64 tour frame={i} tick={tick} "
+        pose = view["pose"]
+        if not pose.startswith(prefix) or not math.isclose(view["animation_time"]*60,tick):
+            raise ValueError(f"Unexpected listening patrol tick at frame {i}")
+        try:
+            fields = dict(pair.split("=") for pair in pose[len(prefix):].split())
+            x,z = map(float,fields["guard"].split(","))
+            hx,hy,hz = map(float,fields["hand"].split(","))
+            lx,ly,lz = map(float,fields["lamp"].split(","))
+        except (KeyError,ValueError) as error:
+            raise ValueError(f"Malformed listening patrol pose at frame {i}") from error
+        if not all(map(math.isfinite,(x,z,hx,hy,hz,lx,ly,lz))):
+            raise ValueError(f"Nonfinite listening patrol pose at frame {i}")
+        if abs(hy-ly-.337)>.002 or math.hypot(hx-lx,hz-lz)>.2:
+            raise ValueError(f"Lantern detached from grip at frame {i}")
+        if 264<=tick<=648 and math.hypot(x+2.1,z-.05)>.002:
+            raise ValueError(f"Watchman moved during the listening stop at frame {i}")
+        if 384<=tick<=552:
+            if hy<=1.50:
+                raise ValueError(f"Lantern lift too low at frame {i}")
+            raised.append(hy)
+        if (tick<=240 or tick>=696) and not .75<hy<1.15:
+            raise ValueError(f"Unexpected walking grip height at frame {i}")
+        if i==0:
+            start_z = z
+    if start_z-.05<1 or .05-z<1:
+        raise ValueError("Watchman must approach the stop and resume walking")
+    return dict(shoulder_cut_tick=2*cut*stride,raised_samples=len(raised),
+                min_raised_grip_m=min(raised),max_raised_grip_m=max(raised),
+                resumed_distance_m=.05-z)
+
+
 def run(args):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
+    patrol = getattr(args,"patrol",None)
+    if patrol:
+        args.vigil=True
     views = meridian_nocturne.nocturne_views(args.stride) if args.nocturne else tour_views(args.stride)
     if args.vigil:
         if __package__:
-            from .meridian_vigil import vigil_views
+            from .meridian_vigil import patrol_views, vigil_views
         else:
-            from meridian_vigil import vigil_views
-        views=vigil_views(args.stride)
+            from meridian_vigil import patrol_views, vigil_views
+        views=patrol_views(args.stride,patrol) if patrol else vigil_views(args.stride)
         args.procession=args.trials=args.nocturne=True
         args.palette="midnight"
     elif args.afterglow:
@@ -175,13 +225,14 @@ def run(args):
                           meridian_nocturne=args.nocturne,meridian_trials=args.trials,
                           meridian_procession=args.procession,meridian_resident=args.resident,
                           meridian_afterglow=args.afterglow,meridian_brass=args.brass,
-                          meridian_palette=args.palette,meridian_vigil=args.vigil)
+                          meridian_palette=args.palette,meridian_vigil=args.vigil,meridian_patrol=patrol)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
             or manifest["meridian_afterglow"]!=args.afterglow
             or manifest["meridian_brass"]!=args.brass or manifest["meridian_vigil"]!=args.vigil
+            or manifest.get("meridian_patrol")!=patrol
             or manifest["meridian_cameras"]["count"]!=len(views)
             or (args.vigil and (not manifest["meridian_glass"] or not manifest["meridian_soft_limbs"]
                                 or manifest["meridian_shadow"] is not None))
@@ -213,7 +264,8 @@ def run(args):
     if args.trials:
         output = output.with_name("trials" if args.stride==1 else f"trials-boards-{args.stride}")
     if args.procession:
-        name="vigil" if args.vigil else "brass" if args.brass else "afterglow" if args.afterglow else "resident" if args.resident else "procession"
+        name=(f"patrol-{patrol}" if patrol else "vigil" if args.vigil else "brass" if args.brass
+              else "afterglow" if args.afterglow else "resident" if args.resident else "procession")
         output=output.with_name(name if args.stride==1 else f"{name}-boards-{args.stride}")
     if args.palette!="original":
         output=output.with_name(output.name+"-"+args.palette)
@@ -247,6 +299,8 @@ def run(args):
         if not pose.startswith(f"DL64 tour frame={i} tick={2*i*args.stride} "):
             raise ValueError("Unexpected tour simulation tick")
         view.update(pose=pose,sha256=object_cache.digest(path))
+    if patrol=="listen":
+        result["listen"] = verify_listen(views)
     if args.stride==1 and args.afterglow:
         meridian_comparison.encode(output,len(views),brass=args.brass)
         movie=output/("Armillary.mp4" if args.brass else "Afterglow.mp4")
@@ -254,7 +308,8 @@ def run(args):
         result.update(movie=str(movie),movie_sha256=object_cache.digest(movie),
                       comparison=str(comparison),comparison_sha256=object_cache.digest(comparison))
     elif args.stride==1:
-        movie = output/("Vigil.mp4" if args.vigil else "Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
+        movie = output/(f"Patrol-{patrol}.mp4" if patrol else "Vigil.mp4" if args.vigil else
+                        "Resident.mp4" if args.resident else "Procession.mp4" if args.procession else
                         "Passage.mp4" if args.trials else "Nocturne.mp4" if args.nocturne else "Meridian.mp4")
         # Only enlarge the actual 320x165 game viewport. No frame interpolation.
         filters = ("scale=1280:660:flags=neighbor,pad=1280:720:0:30:black,"
@@ -280,6 +335,8 @@ if __name__ == "__main__":
     cli.add_argument("--timeout",type=float,default=1200)
     modes = cli.add_mutually_exclusive_group()
     modes.add_argument("--vigil",action="store_true",help="Tour the chamber with Midnight, stained glass and soft shadows")
+    modes.add_argument("--patrol",nargs="?",choices=("tracking","fixed","listen"),const="tracking",
+                       help="Follow the watchman, watch from the west aisle, or film his lantern lift")
     modes.add_argument("--nocturne",action="store_true",help="Tour the chamber as all twelve lamps go out and return")
     modes.add_argument("--trials",action="store_true",help="Record lamp, texture streaming and gate trials")
     modes.add_argument("--procession",action="store_true",help="Tour all sides of the chamber with CI8 detail")
@@ -290,8 +347,9 @@ if __name__ == "__main__":
                      help="Shadow treatment for --nocturne, --trials or --afterglow cutscenes")
     cli.add_argument("--stride",type=int,choices=(1,12,24),default=1,help="12 or 24 for sparse storyboards")
     opts=cli.parse_args()
-    if opts.palette!="original" and not (opts.nocturne or opts.trials or opts.afterglow or (opts.vigil and opts.palette=="midnight")):
-        cli.error("--palette requires --nocturne, --trials or --afterglow")
+    if opts.palette!="original" and not (opts.nocturne or opts.trials or opts.afterglow
+                                         or ((opts.vigil or opts.patrol) and opts.palette=="midnight")):
+        cli.error("--palette requires --nocturne, --trials or --afterglow. Vigil and Patrol use Midnight.")
     if opts.brass:
         opts.afterglow=True
     run(opts)

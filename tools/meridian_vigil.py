@@ -1,5 +1,10 @@
-"""Vigil, a continuous 30-second patrol clock and eleven camera shots."""
+"""Midnight captures of the Meridian watchman, in eleven cuts or one take."""
 import math
+
+if __package__:
+    from .meridian_scene import WATCH_SPEED
+else:
+    from meridian_scene import WATCH_SPEED
 
 
 FPS = 30
@@ -64,7 +69,7 @@ def vigil_views(stride=1):
             eye = [a+(b-a)*u for a,b in zip(start,end)]
             target = [a+(b-a)*u for a,b in zip(look,finish)]
             if shot<3:
-                z = 2.45-1.16*frame/FPS
+                z = 2.45-WATCH_SPEED*frame/FPS
                 eye[2] += z
                 target[2] += z
             if name=="Orrery":
@@ -80,3 +85,84 @@ def vigil_views(stride=1):
                               levels=_levels(frame),door_open=frame>=OPEN_AT,
                               detail=True,probes=True,escort=None))
     return views[::stride]
+
+
+def _listen_views(stride):
+    """Come in on the face, then cut on the lift to the watchman's shoulder."""
+    views = []
+    for frame in range(0,432,stride):
+        t = frame/FPS
+        def ease(start,end):
+            u = min(1,max(0,(t-start)/(end-start)))
+            return u*u*(3-2*u)
+
+        if t<6:
+            shot = "The sound"
+            close = ease(.2,5.95)
+            x = -1.22-.69*close
+            y = 1.27+.14*close
+            z = -.28-1.14*ease(-1.5,5.7)
+            # Meet the guard on his last step and let him fill the frame.
+            fx,fy = -2.10-.126*close,.90+.383*ease(1.1,5.2)
+            distance = 2.40-WATCH_SPEED*t
+            fz = .05+.5*(distance+math.hypot(distance,.12))
+            yaw = math.degrees(math.atan2(fx-x,fz-z))
+            pitch = math.degrees(math.atan2(fy-y,math.hypot(fx-x,fz-z)))
+        else:
+            shot = "Into the dark"
+            lean = ease(6,9.2)
+            release = ease(9.45,13.7)
+            x = -2.08+.09*lean-.45*release
+            y = 1.62+.026*lean-.36*release
+            z = .84-.12*lean+.49*release
+            yaw = 195-.7*lean-19.3*release
+            pitch = -8-2.2*lean-.9*ease(9.4,11.1)+4*ease(11.1,14.4)
+        views.append(dict(id=f"listen-{frame:04d}",shot=shot,animation_time=t,
+                          position=[x,y-1.5,z],yaw=yaw,pitch=pitch,
+                          levels=[0]*12,door_open=False,detail=True,probes=True,escort=None))
+    return views
+
+
+def patrol_views(stride=1,camera="tracking"):
+    """One uninterrupted take, from the west aisle or on a dolly past the armillary."""
+    if type(stride) is not int or stride < 1:
+        raise ValueError("Expected a positive integer frame stride")
+    if camera=="listen":
+        return _listen_views(stride)
+    if camera=="fixed":
+        return [dict(id=f"fixed-{i:04d}",shot="West aisle",animation_time=i/FPS,
+                     position=[-5.13,.48,-.89],yaw=82,pitch=-19,
+                     levels=[0]*12,door_open=False,detail=True,probes=True,escort=None)
+                for i in range(0,12*FPS,stride)]
+    if camera!="tracking":
+        raise ValueError("Unknown patrol camera")
+    # Eye X/Y/Z and focus X/Z at two-second intervals, with one control
+    # beyond each end. Float through the corners instead of mirroring the
+    # exact changes in direction of the AI. The camera never drives the AI.
+    controls = (
+        (-1.14, 1.46,   .83, -2.10, 2.45+2*WATCH_SPEED),
+        (-1.22, 1.43,  -.27, -2.10, 2.45),
+        (-1.24, 1.34, -1.32, -2.10, 2.45-2*WATCH_SPEED),
+        (-1.10, 1.24, -2.23, -2.10, 2.45-4*WATCH_SPEED),
+        ( -.44, 1.16, -2.98, -2.10, 2.45-6*WATCH_SPEED),
+        (  .22, 1.12, -3.62, -2.10, 2.45-8*WATCH_SPEED),
+        (  .53, 1.18, -4.34, -2.10, 2.45-10*WATCH_SPEED),
+        (  .85, 1.26, -5.27, -1.55,-4.13),
+        ( 1.43, 1.34, -6.11,  -.57,-4.54),
+        ( 1.80, 1.36, -6.77,   .55,-4.53),
+        ( 1.75, 1.34, -7.10,  1.59,-3.95),
+        ( 1.67, 1.32, -7.20,  2.14,-3.04),
+    )
+    views = []
+    for frame in range(0,18*FPS,stride):
+        # Uniform cubic B-spline gives continuous velocity and acceleration.
+        index,sub = divmod(frame,2*FPS)
+        t = sub/(2*FPS)
+        weights = ((1-t)**3,4-6*t*t+3*t**3,1+3*t+3*t*t-3*t**3,t**3)
+        x,y,z,fx,fz = (sum(w*p for w,p in zip(weights,axis))/6
+                       for axis in zip(*controls[index:index+4]))
+        views.append(dict(id=f"patrol-{frame:04d}",shot="Patrol",animation_time=frame/FPS,
+                          position=[x,y-1.5,z],yaw=math.degrees(math.atan2(fx-x,fz-z)),
+                          pitch=math.degrees(math.atan2(.91-y,math.hypot(fx-x,fz-z))),
+                          levels=[0]*12,door_open=False,detail=True,probes=True,escort=None))
+    return views

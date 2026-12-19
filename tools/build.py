@@ -154,7 +154,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               archive_compare=False, meridian_nocturne=False, meridian_trials=False, meridian_lamp_sweep=False,
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
-              meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False):
+              meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
+              meridian_patrol=None):
+    if meridian_patrol is not None and (meridian_patrol not in ("tracking","fixed","listen") or not meridian_vigil):
+        raise ValueError("Patrol requires the Vigil lighting and capture controls")
     if meridian_vigil and (not meridian_procession or meridian_moonlab or meridian_afterglow or meridian_resident
                            or meridian_palette not in (None,"midnight")):
         raise ValueError("Vigil requires a streamed Midnight tour with the gameplay lighting")
@@ -318,7 +321,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if archive_compare:
         name += "-archive-"+archive_compare
     if meridian_tour:
-        name += ("-vigil-" if meridian_vigil else "-brass-" if meridian_brass else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
+        name += (f"-patrol-{meridian_patrol}-" if meridian_patrol else "-vigil-" if meridian_vigil else "-brass-" if meridian_brass
+                 else "-afterglow-" if meridian_afterglow else "-resident-" if meridian_resident else "-procession-" if meridian_procession
                  else "-trials-" if meridian_trials else "-nocturne-" if meridian_nocturne else "-tour-")+str(meridian_tour)
         if meridian_palette!="original":
             name += "-"+meridian_palette
@@ -578,11 +582,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                     common += ["-DDL_MERIDIAN_PROCESSION=1"]
                     if meridian_vigil:
                         if __package__:
-                            from .meridian_vigil import vigil_views
+                            from .meridian_vigil import patrol_views, vigil_views
                         else:
-                            from meridian_vigil import vigil_views
-                        views = vigil_views(meridian_tour)
+                            from meridian_vigil import patrol_views, vigil_views
+                        views = patrol_views(meridian_tour,meridian_patrol) if meridian_patrol else vigil_views(meridian_tour)
                         common += ["-DDL_MERIDIAN_VIGIL=1"]
+                        if meridian_patrol=="listen":
+                            common += ["-DDL_MERIDIAN_LISTEN=1"]
                     if meridian_moon_tour:
                         if __package__:
                             from .meridian_moon_tour import moon_views
@@ -878,6 +884,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_shadow": atlas_report if meridian_moonlab else None,
               "meridian_glass": glass_report if meridian_window else None,
               "meridian_soft_limbs": meridian_window, "meridian_vigil": meridian_vigil,
+              "meridian_patrol": meridian_patrol,
               "meridian_cameras": camera_report if meridian_tour else None,
               "archive_compare": archive_compare,
               "scale_bench": scale_bench, "model_culling": not disable_model_cull,

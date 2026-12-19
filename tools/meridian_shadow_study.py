@@ -4,6 +4,7 @@ import base64
 import json
 import math
 from pathlib import Path
+from statistics import median
 import struct
 import tempfile
 
@@ -17,6 +18,8 @@ else:
 
 ROOT = cook_lighting.ROOT
 W,H,SAMPLES = 64,32,16
+PHASES = 16
+POSES = 2*PHASES  # Alternate baked phases with independent midpoint references.
 MOON = (7.3,20.85,-29.)
 FEET = (-2.1,0.,0.)
 # The head projects about 3 m from the feet. Orient S along the shadow
@@ -45,9 +48,9 @@ int main(int argc,char **argv){
     dl_render_pose_cache_update(&pose,true,&feet,&rotation,&m->scale,false,0,0);
     FILE *out=fopen(argv[1],"wb");
     if(!out)return 4;
-    for(int frame=0;frame<16;++frame){
+    for(int frame=0;frame<DL_WALK_POSES;++frame){
         DlAnimMatrix skin[DL_ANIMATION_MAX_BONES];
-        float time=rig->clips[walk].duration*(frame/16.f);
+        float time=rig->clips[walk].duration*((float)frame/DL_WALK_POSES);
         if(!dl_animation_pose(rig,walk,time,-1,0,0,0,0,skin))return 5;
         for(int b=0;b<rig->bone_count;++b)
             dl_render_affine_compose(skin+b,&pose.world,skin+b);
@@ -77,12 +80,13 @@ def _poses(work):
     (work/"pose.c").write_text(HOST,encoding="ascii")
     cc,env,identity = cook_lighting.host_compiler()
     exe,output = work/"pose.exe",work/"posed.bin"
-    cook_lighting.run([cc,*cook_lighting.FLAGS,"-DDL_MERIDIAN=1","-I"+str(work),work/"pose.c",
+    cook_lighting.run([cc,*cook_lighting.FLAGS,"-DDL_MERIDIAN=1",f"-DDL_WALK_POSES={POSES}",
+                       "-I"+str(work),work/"pose.c",
                        work/"animation.c",work/"render_transform.c","-lm","-o",exe],env)
     cook_lighting.run([exe,output],env)
     n = len(mesh["vertices"])
     points = list(struct.iter_unpack("=fff",output.read_bytes()))
-    if len(points)!=16*n:
+    if len(points)!=POSES*n:
         raise ValueError("Unexpected guard pose size")
     digest = cook_lighting.digest
     evidence = dict(header_sha256=digest(header),compiler_sha256=identity["sha256"],
@@ -133,15 +137,17 @@ def raster(points,indices):
 
 
 def fit(frames):
-    """One index per texel and eight alpha samples per palette entry."""
-    if len(frames)!=8 or any(len(frame)!=W*H for frame in frames):
-        raise ValueError("Expected eight 64 by 32 masks")
+    """One index per texel and one alpha sample per baked phase in each row."""
+    if len(frames)!=PHASES or any(len(frame)!=W*H for frame in frames):
+        raise ValueError(f"Expected {PHASES} masks of {W} by {H} texels")
     vectors = list(zip(*frames))
     indices = lantern_palette._cluster(vectors,256)
     buckets = [[] for _ in range(256)]
     for index,point in zip(indices,vectors,strict=True):
         buckets[index].append(point)
-    rows = [bytes((sum(c)+len(b)//2)//len(b) for c in zip(*b)) if b else bytes(8) for b in buckets]
+    # Boot edges can cross a whole texel between samples. A median minimizes
+    # absolute coverage error and keeps outliers from tinting an empty floor.
+    rows = [bytes(round(median(c)) for c in zip(*b)) if b else bytes(PHASES) for b in buckets]
     return indices,b"".join(rows)
 
 
@@ -160,14 +166,14 @@ def _sheet(reference,predicted,path):
     # Upright for inspection. A 4 by 3 pixel enlargement per texel restores
     # the 4 m by 1.5 m floor aspect ratio without interpolating the samples.
     width,height = 3*H,4*W
-    sheet = Image.new("RGB",(8*(width+6)+156,3*(height+6)+46),"#10141c")
+    sheet = Image.new("RGB",(len(reference)*(width+6)+156,3*(height+6)+46),"#10141c")
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=16)
     for n,label in enumerate(("Reference","CI8 midpoint","Absolute error")):
         draw.text((16,46+n*(height+6)+height//2),label,fill="#ebc384",anchor="lm",font=font)
     for i,(a,b) in enumerate(zip(reference,predicted,strict=True)):
         x = 156+i*(width+6)
-        draw.text((x+width//2,23),f"{2*i+1}/16",fill="white",anchor="mm",font=font)
+        draw.text((x+width//2,23),f"{2*i+1}/{POSES}",fill="white",anchor="mm",font=font)
         for j,mask in enumerate((a,b,bytes(abs(u-v) for u,v in zip(a,b)))):
             image = Image.frombytes("L",(W,H),mask).transpose(Image.Transpose.ROTATE_90)
             sheet.paste(image.resize((width,height),Image.Resampling.NEAREST),(x,46+(height+6)*j))
@@ -184,29 +190,34 @@ def run(output: Path) -> dict:
     frames = [raster(points,indices) for points in projected]
     train,held = frames[::2],frames[1::2]
     ids,rows = fit(train)
-    decoded = [bytes(rows[8*i+n] for i in ids) for n in range(8)]
+    decoded = [bytes(rows[PHASES*i+n] for i in ids) for n in range(PHASES)]
     changing = [i for i,values in enumerate(zip(*frames)) if min(values)!=max(values)]
     def evaluate(target,images):
         scores = [measure(a,b,changing) for a,b in zip(target,images,strict=True)]
-        return dict(mean_iou=sum(s["iou"] for s in scores)/8,mean_mae=sum(s["mae"] for s in scores)/8,
+        return dict(mean_iou=sum(s["iou"] for s in scores)/len(scores),
+                    mean_mae=sum(s["mae"] for s in scores)/len(scores),
                     worst_iou=min(s["iou"] for s in scores),worst_mae=max(s["mae"] for s in scores),
                     phases=scores)
     def between(images):
-        return [midpoint(images[i],images[(i+1)%8]) for i in range(8)]
+        return [midpoint(image,images[(i+1)%len(images)]) for i,image in enumerate(images)]
     predicted = between(decoded)
-    (output/"walk.bin").write_bytes(ids+rows)
+    packed = ids+rows
+    (output/"walk.bin").write_bytes(packed)
     _sheet(held,predicted,output/"coverage.png")
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
-    masks = base64.b64encode(b"".join(frames)+ids+rows).decode("ascii")
-    (output/"review.html").write_text(template.replace("{{masks}}",masks),encoding="utf-8")
+    masks = base64.b64encode(b"".join(frames)+packed).decode("ascii")
+    review = (template.replace("{{masks}}",masks).replace("{{phases}}",str(PHASES))
+              .replace("{{triangles}}",str(len(indices)//3)).replace("{{kib}}",f"{len(packed)/1024:g}"))
+    (output/"review.html").write_text(review,encoding="utf-8")
     report = dict(scope="One heading, geometric occlusion only. No receiver lighting, ROM or hardware timing.",
                   inputs=evidence,feet=FEET,heading_degrees=180,moon=MOON,vertices=len(poses[0]),
                   triangles=len(indices)//3,size=[W,H],along_m=ALONG,across_m=ACROSS,occupied_bounds_m=bounds,
                   samples_per_texel=SAMPLES**2,changing_texels=len(changing),used_entries=len(set(ids)),
-                  raw_phase_bytes=8*W*H,index_bytes=len(ids),coefficient_bytes=len(rows),
-                  compression_ratio=8*W*H/(len(ids)+len(rows)),sha256=cook_lighting.digest(ids+rows),
-                  metrics="Soft IoU over all texels. MAE in [0,1] across texels varying over the 16 references.",
-                  train_sixteenths=list(range(0,16,2)),held_out_sixteenths=list(range(1,16,2)),
+                  raw_phase_bytes=PHASES*W*H,index_bytes=len(ids),coefficient_bytes=len(rows),
+                  compression_ratio=PHASES*W*H/len(packed),sha256=cook_lighting.digest(packed),
+                  metrics=f"Soft IoU over all texels. MAE in [0,1] across texels varying over the {POSES} references.",
+                  phases=PHASES,pose_count=POSES,
+                  train_indices=list(range(0,POSES,2)),held_out_indices=list(range(1,POSES,2)),
                   training=evaluate(train,decoded),held_out=evaluate(held,predicted),
                   uncompressed_midpoints=evaluate(held,between(train)))
     (output/"summary.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")

@@ -2,6 +2,9 @@
 #ifdef DL_MERIDIAN
 #include "meridian_lantern.h"
 #endif
+#ifdef DL_MERIDIAN_LISTEN
+#include "meridian_listen.h"
+#endif
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -770,7 +773,16 @@ static void move_guard(DlGame *g, DlEnemy *enemy, DlVec3 target, float speed, fl
     float dx = target.x - enemy->position.x, dz = target.z - enemy->position.z;
     float distance = sqrtf(dx * dx + dz * dz);
     if (distance < 0.001f) return;
-    enemy->yaw = atan2f(dx, dz);
+    float heading = atan2f(dx, dz);
+#ifdef DL_MERIDIAN
+    /* Ease into a new aisle without whipping the lantern across the body
+     * on a single tick. Keep travel distance tied to the authored path. */
+    if (enemy->state == DL_PATROL) {
+        float angle = remainderf(heading - enemy->yaw, 2 * DL_PI);
+        heading = wrap_yaw(enemy->yaw + angle * fminf(1, 6 * dt));
+    }
+#endif
+    enemy->yaw = heading;
     float step = fminf(speed * dt, distance);
     move_horizontal(g, &enemy->position, dx / distance * step, dz / distance * step,
                     GUARD_RADIUS, STAND_HEIGHT, supported(g, enemy->position, GUARD_RADIUS));
@@ -866,12 +878,19 @@ static void update_guard(DlGame *g, int index, float dt) {
                 enemy->patrol_index = (enemy->patrol_index + 1) % definition->patrol_count;
                 next = definition->patrol[enemy->patrol_index];
             }
+#ifdef DL_MERIDIAN_LISTEN
+            speed *= dl_listen_pace(g->elapsed - .5f*dt);
+#endif
             move_guard(g, enemy, next, speed, dt);
         }
         break;
     case DL_INVESTIGATE:
     case DL_CHASE:
         if (!enemy->sees_player) enemy->search_timer -= dt;
+#ifdef DL_MERIDIAN
+        /* The watchman abandons his careful pace as soon as he is alerted. */
+        speed = fmaxf(speed, 1.16f);
+#endif
         move_guard(g, enemy, enemy->investigate_target, speed * (enemy->state == DL_CHASE ? 1.45f : 1.1f), dt);
         if (enemy->state == DL_CHASE && distance_between(enemy->position, g->player) < 0.42f &&
             dl_line_of_sight(g, guard_eye(enemy), dl_player_eye(g))) g->caught = true;

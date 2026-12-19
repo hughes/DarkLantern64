@@ -7,6 +7,25 @@ The separate **Moonlight Lab** ROM also includes the earlier reference
 and three alternative shadow methods. Neither version changes gameplay
 visibility, hearing or pathfinding.
 
+The [remodeled watchman](guard-animation-prototype.md#meridian-watchman) uses
+the same 20 bone indices. The twelve projected shapes now follow narrower
+shoulders, limbs and boots. The lantern pivots at the right glove, at
+`(-0.325, 0.842, 0.028)` metres in bind space. Follow the
+[shadow checklist](../art/README.md#guard-model-and-animation) after editing.
+
+| Lantern and coat | Foot contact and penumbra |
+| --- | --- |
+| ![Watchman passing through the rose light](images/meridian-watchman.png) | ![Projected shadow on the west aisle floor](images/meridian-watchman-floor.png) |
+
+The two [320 × 165 Ares captures](evidence/meridian-watchman.json) show
+the [careful patrol](guard-animation-prototype.md#patrol-stride) at
+**56.25 steps per minute**. See the [patrol camera commands](meridian-chamber.md#moonlit-patrol)
+to follow the watchman for 18 seconds or hold the camera still for 12.
+Each take uses the live soft shadows. Across 128 held-out poses, the
+rebuilt Moonlight Lab I4 masks averaged 86.28% silhouette overlap and
+the interpolated CI8 masks averaged 90.76%.
+The older six-mode comparisons and timings below cover the 535-triangle guard.
+
 ## Play the comparison
 
 Run these commands separately from the repository root.
@@ -53,8 +72,8 @@ his lighting fixed and adds the moving shadow. These are the game's
 
 The [window cooker](../tools/meridian_glass.py) samples the four authored
 rose panels and the screen gaps. The [renderer](../src/meridian_glass.inc)
-looks up color and transmission at 316 posed points. The map and vertex
-lookup tables occupy 18,492 bytes. Dark cloth absorbed the first version's
+looks up color and transmission at 187 posed points. The map and vertex
+lookup tables occupy 17,494 bytes. Dark cloth absorbed the first version's
 blue bands. The close view now uses spare shade alpha for a directional
 highlight after texture modulation in the RDP's second cycle. The distant
 fog path keeps that alpha for fog and applies just the vertex tint.
@@ -82,9 +101,15 @@ keeps the original mask and the two baked atlases for comparison, so
 the additional mask takes 1 KiB of RAM.
 
 The [atlas](../tools/meridian_shadow_atlas.py) holds eight relative
-headings and eight phases per heading. I4 selects the nearest 1 KiB frame.
-CI8 keeps a 2 KiB index texture and 2 KiB of coefficients per heading and
-interpolates 256 IA16 palette entries. The combined 96 KiB loads once.
+headings and sixteen phases per heading. I4 selects the nearest 1 KiB frame.
+CI8 keeps a 2 KiB index texture and 4 KiB of coefficients per heading and
+interpolates 256 IA16 palette entries. The cooker groups texels by how
+their coverage changes across the I4 poses. It keeps the most useful
+256 rows, taking extra care with phases where coverage was lost, then
+uses the median coverage of each group at each phase. The intermediate
+poses are reserved for testing. Doubling the sample count raised the combined
+atlas from 96 to 176 KiB in Moonlight Lab only. Ordinary Meridian still
+uses the twelve live limb shapes.
 Framebuffer ownership protects the three 512-byte live palettes. Only
 one mask needs to be in TMEM. The I4 route transfers 1 KiB per draw,
 the CI8 route 2 KiB plus 512 bytes of palette data.
@@ -167,8 +192,9 @@ the east leg, outside the projection.
 
 ## Options for lighting the uniform
 
-The [guard](../content/assets/guard/guard.character.json) has 20 bones,
-738 attribute vertices and 535 triangles, including 48 that span joints.
+The original lighting comparison used 20 bones, 738 attribute vertices and
+535 triangles, including 48 that span joints. The [current guard](../content/assets/guard/guard.character.json)
+has 368 attribute vertices and 330 triangles, including 112 that span joints.
 The [renderer](../src/render_t3d.inc) shares colors by bone and normal.
 Two points with the same normal can see different panes. Keep the grouped
 base lighting and sample the projection separately. Use the current
@@ -198,7 +224,7 @@ to the moonlit floor.
 | --- | --- | --- |
 | Feathered limb quads | Stretch a soft capsule between each pair of projected joints. The live test uses 12 quads and 24 triangles. | Overlaps get too dark. Fade each shape by local moonlight. |
 | Dynamic capsule mask | Draw projected capsules into a 32×64 I8 mask, taking the maximum coverage at each pixel. Multiply by direct moonlight in the cool pool. Three buffers use 6 KiB, one upload takes 2 KiB of TMEM. | CPU rasterization every pose. Restrict work to each capsule’s bounding box. |
-| Pose-driven CI8 mask | In a camera-independent floor frame, cluster texels by their coverage over eight walk phases. Eight heading sectors each store 2,048 indices and 256 × 8 one-byte coefficients, 32 KiB total. Three IA16 palettes add 1,536 bytes. | Interpolate the 256 alphas within one sector. One mask and one TLUT fit in TMEM. Check heading changes and poses outside the baked walk cycle. |
+| Pose-driven CI8 mask | In a camera-independent floor frame, cluster texels by their coverage over sixteen walk phases. Eight heading sectors each store 2,048 indices and 256 × 16 one-byte coefficients, 48 KiB total. Three IA16 palettes add 1,536 bytes. | Interpolate the 256 alphas within one sector. One mask and one TLUT fit in TMEM. Check heading changes and poses outside the baked walk cycle. |
 
 The [chamber palettes](../tools/archive_transport.py) reuse indices for
 distant texels and combine direct moonlight with indirect light and glass.
@@ -230,15 +256,18 @@ Run `python tools/meridian_shadow_study.py` and open
 `build/meridian-shadow/review.html` to play or step through the comparison.
 The [study](../tools/meridian_shadow_study.py) uses the game's C animation
 code to pose the guard at X = −2.1, Z = 0, facing down the west aisle. It
-projects all 535 triangles onto the floor at 16 equally spaced phases.
-The shadow spans 3.40 m over the cycle. Each 64 × 32 mask covers 4 × 1.5 m,
+projects the full mesh onto the floor at 32 equally spaced phases.
+The original guard's shadow spanned 3.40 m over the cycle. Each 64 × 32 mask covers 4 × 1.5 m,
 with 16 × 16 subpixel samples per texel.
 
-Treat each texel's coverage at the eight even phases as a vector. Cluster
+Treat each texel's coverage at the sixteen even phases as a vector. Cluster
 these vectors into 256 groups. The 2 KiB CI8 texture stores group numbers,
-and a second 2 KiB stores eight opacity samples for each group. At runtime
-the renderer would blend two adjacent samples per group into one IA16
-palette. The texture can stay unchanged throughout the step.
+and a further 4 KiB stores sixteen opacity samples for each group. Each
+sample uses the group's median coverage to limit outliers at the boot
+edges. At runtime the renderer blends adjacent samples per group into one
+IA16 palette. The texture stays unchanged throughout the step.
+
+The following image and table record the earlier eight-phase experiment.
 
 ![Projection, palette interpolation and absolute error for the eight unseen poses](images/meridian-shadow.png)
 
@@ -247,7 +276,7 @@ palette. The texture can stay unchanged throughout the step.
 | Interpolate eight I8 masks | 16,384 | 95.07% |
 | Interpolate the CI8 palette | 4,096 | 94.73% |
 
-The [measurements](evidence/meridian-shadow.json) divide summed minimum
+The [earlier measurements](evidence/meridian-shadow.json) divide summed minimum
 coverage by summed maximum coverage. Blank space adds no credit. The worst
 CI8 pose scored 94.04%. Most visible error occurs at the swinging feet.
 Only 0.34 percentage points of mean overlap are lost to palette compression.

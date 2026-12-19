@@ -57,10 +57,19 @@ int main(void){
 
 
 class GlassTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mesh = json.loads((glass.ROOT/"content/assets/guard/guard.character.json").read_bytes())["mesh"]
+        cls.vertex_count = len(cls.mesh["vertices"])
+        cls.point_count = len({(joint,*position) for joint,position in
+                               zip(cls.mesh["joints"],cls.mesh["vertices"],strict=True)})
+
     def test_position_indices_share_only_equal_vertex_and_bone(self):
-        mesh = json.loads((glass.ROOT/"content/assets/guard/guard.character.json").read_bytes())["mesh"]
+        mesh = self.mesh
         indices,vertices = glass._groups(mesh)
-        self.assertEqual((len(indices),len(vertices)),(738,316))
+        self.assertEqual(len(indices),self.vertex_count)
+        self.assertEqual(len(vertices),self.point_count)
+        self.assertEqual(set(indices),set(range(self.point_count)))
         for i,k in enumerate(indices):
             self.assertEqual(mesh["vertices"][i],mesh["vertices"][vertices[k]])
             self.assertEqual(mesh["joints"][i],mesh["joints"][vertices[k]])
@@ -69,7 +78,9 @@ class GlassTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             report = glass.write_glass(folder/"meridian_glass_data.h")
-            self.assertEqual(report["bytes"],64*64*4+(738+316)*2)
+            self.assertEqual(report["vertices"],self.vertex_count)
+            self.assertEqual(report["positions"],self.point_count)
+            self.assertEqual(report["bytes"],64*64*4+(self.vertex_count+self.point_count)*2)
             source,exe = folder/"check.c",folder/"check.exe"
             source.write_text(WORKER,encoding="ascii")
             cc,env,_ = cook_lighting.host_compiler()

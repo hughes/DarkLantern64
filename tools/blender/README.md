@@ -122,15 +122,16 @@ before editing. Meridian's shadow depends on the exported bone order.
 Repainting alone needs no shadow changes.
 
 Open `art/guard.blend` and paint the packed image named
-`Guard | PAINT THIS painted atlas source`. The guard material uses this image;
-its `dl64_texture_export_name` property exports it as `guard-atlas-painted.png`.
-Save the Blender file, then run `python tools/guard_assets.py` and cook the level
-normally. The shared guard pack specifies the 64×64 CI4 runtime texture. The
-original `guard-atlas.png` remains a historical asset.
+`Watchman | PAINT | midnight livery · CI4`. The material's
+`dl64_texture_export_name` exports it as `guard-atlas-painted.png`.
+Use **Image → Save All Images**, save the Blender file, then run
+`python tools/guard_assets.py` and cook the level normally. The source and
+target are both 64×64. The shared pack specifies the 16 CI4 palette colors.
+Paint steel reflections into the atlas so they show up in game. The
+`Steel` attribute controls the Blender studio material only.
 
-The separately packed image named `TARGET PREVIEW` is a generated snapshot, not
-the painting source. Re-cooking in the editor creates a current target preview;
-the source image in Blender deliberately retains its authoring detail.
+Re-cooking in the editor creates a current target preview. The retired
+study image belongs to the old armband mesh. Leave it packed separately.
 `tools/blender/paint_guard_uv.py` is the one-time layout migration helper: it
 replaces the guard's UVs and should not be rerun over an artist's custom unwrap.
 `tools/blender/render_guard_atlas.py` renders source and cooked images in a

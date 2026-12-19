@@ -17,16 +17,18 @@ static inline unsigned moon_walk_phase(float distance,float stride){
 }
 
 static inline const uint8_t *moon_sprite(const uint8_t *data,unsigned sector,unsigned phase){
-    unsigned nearest=((phase+128)>>8)&7;
-    return data+(8*sector+nearest)*1024;
+    unsigned nearest=((phase*DL_ATLAS_PHASES+1024)>>11)%DL_ATLAS_PHASES;
+    return data+(DL_ATLAS_PHASES*sector+nearest)*1024;
 }
 
 static inline const uint8_t *moon_palette(const uint8_t *data,unsigned sector,unsigned phase,uint16_t *out){
-    const uint8_t *ids=data+DL_ATLAS_CI8_OFFSET+sector*4096;
-    unsigned a=phase>>8,b=(a+1)&7,w=phase&255;
+    const uint8_t *ids=data+DL_ATLAS_CI8_OFFSET+sector*(2048+256*DL_ATLAS_PHASES);
+    /* 2048 ticks per cycle, independent of the number of baked samples. */
+    unsigned scaled=phase*DL_ATLAS_PHASES;
+    unsigned a=scaled>>11,b=(a+1)%DL_ATLAS_PHASES,w=scaled&2047;
     const uint8_t *rows=ids+2048;
-    for(int i=0;i<256;++i,rows+=8){
-        unsigned alpha=(rows[a]*(256-w)+rows[b]*w+128)>>8;
+    for(int i=0;i<256;++i,rows+=DL_ATLAS_PHASES){
+        unsigned alpha=(rows[a]*(2048-w)+rows[b]*w+1024)>>11;
         out[i]=(uint16_t)(0xff00|alpha); /* IA16, intensity unused */
     }
     return ids;

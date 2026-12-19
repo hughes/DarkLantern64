@@ -1,14 +1,20 @@
 """Afterglow. A single 24-second camera and lighting timeline for paired captures."""
 import math
 
+if __package__:
+    from .meridian_scene import WATCH_SPEED
+else:
+    from meridian_scene import WATCH_SPEED
+
 
 FPS = 30
 # Each cut starts a new shot. Positions are Y-up world-space eyes and targets.
 SHOTS = (
     ("Lustre", 84,
      (1.49,1.19,.24), (-.46,2.04,.79), (.05,1.80,-1.2), (-.07,1.96,-1.2)),
+    # Bearer eye and focus Z are offsets from the northbound watchman.
     ("Bearer", 72,
-     (-1.28,.86,-2.81), (-2.98,1.25,-5.71), (-1.93,.87,-.80), (-1.97,.91,-3.58)),
+     (-1.28,.86,-2.01), (-2.98,1.25,-2.13), (-1.93,.87,0), (-1.97,.91,0)),
     ("Wicks", 84,
      (-4.93,1.24,-.32), (-4.24,1.62,1.11), (-6.42,1.14,-.30), (-6.58,1.26,-.22)),
     ("Eclipse", 102,
@@ -52,10 +58,15 @@ def afterglow_views(stride=1):
             # Track the real northbound patrol leg at walking speed.
             u = t if name=="Bearer" else .30*t+.70*t*t*(3-2*t)
             eye = [a+(b-a)*u for a,b in zip(start,end)]
+            target = [a+(b-a)*u for a,b in zip(look,finish)]
+            if name=="Bearer":
+                z = 2.45-WATCH_SPEED*frame/FPS
+                eye[2] += z
+                target[2] += z
             if name in ("Lustre","Kindle"):
                 # Arc around the wheel instead of cutting across its rim.
                 eye[2] += (.36 if name=="Lustre" else -.42)*math.sin(math.pi*u)
-            x,y,z = (a+(b-a)*u-p for a,b,p in zip(look,finish,eye))
+            x,y,z = (a-p for a,p in zip(target,eye))
             yaw = math.degrees(math.atan2(x,z))
             if previous is not None:
                 yaw = previous+math.remainder(yaw-previous,360)

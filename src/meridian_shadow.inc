@@ -29,22 +29,23 @@ static void moon_shadow_prepare(void){
     data_cache_hit_writeback(moon_soft_mask,sizeof moon_soft_mask);
 }
 
-/* Bind-space endpoints of the watchman in tools/blender/guard_character.py.
- * Use the same world skin transforms as the textured actor. */
+/* Bind-space axes of the watchman in art/guard.blend, in game metres.
+ * Radii cover the opaque body under the height-dependent penumbra.
+ * Bone numbers follow the parent-first guard export (see art/README.md). */
 typedef struct { uint8_t bone,band; DlVec3 a,b; float radius; } MoonLimb;
 static const MoonLimb moon_limbs[]={
-    {3, MOON_COAT,{0,.78f,0},{0,1.45f,0},.244f},
-    {13,MOON_HEAD,{0,1.51f,0},{0,1.79f,0},.16f},
-    {5, MOON_COAT,{.25f,1.4f,0},{.36f,1.12f,0},.11f},
-    {9, MOON_COAT,{-.25f,1.4f,0},{-.36f,1.12f,0},.11f},
-    {6, MOON_COAT,{.36f,1.12f,0},{.39f,.85f,.02f},.087f},
-    {10,MOON_COAT,{-.36f,1.12f,0},{-.39f,.85f,.02f},.087f},
-    {14,MOON_LEG,{.105f,.88f,0},{.115f,.50f,.018f},.114f},
-    {17,MOON_LEG,{-.105f,.88f,0},{-.115f,.50f,.018f},.114f},
-    {15,MOON_LEG,{.115f,.50f,.018f},{.115f,.11f,0},.085f},
-    {18,MOON_LEG,{-.115f,.50f,.018f},{-.115f,.11f,0},.085f},
-    {16,MOON_BOOT,{.115f,.075f,-.04f},{.115f,.065f,.19f},.086f},
-    {19,MOON_BOOT,{-.115f,.075f,-.04f},{-.115f,.065f,.19f},.086f}
+    {3, MOON_COAT,{0,.84f,0},{0,1.42f,0},.18f},
+    {13,MOON_HEAD,{0,1.51f,.02f},{0,1.77f,.01f},.128f},
+    {5, MOON_COAT,{.185f,1.41f,0},{.295f,1.12f,0},.075f},
+    {9, MOON_COAT,{-.185f,1.41f,0},{-.295f,1.12f,0},.075f},
+    {6, MOON_COAT,{.295f,1.12f,0},{.325f,.83f,.028f},.049f},
+    {10,MOON_COAT,{-.295f,1.12f,0},{-.325f,.83f,.028f},.049f},
+    {14,MOON_LEG,{.081f,.88f,0},{.115f,.50f,.018f},.072f},
+    {17,MOON_LEG,{-.081f,.88f,0},{-.115f,.50f,.018f},.072f},
+    {15,MOON_LEG,{.115f,.50f,.018f},{.115f,.12f,0},.056f},
+    {18,MOON_LEG,{-.115f,.50f,.018f},{-.115f,.12f,0},.056f},
+    {16,MOON_BOOT,{.11f,.05f,-.038f},{.132f,.032f,.16f},.060f},
+    {19,MOON_BOOT,{-.11f,.05f,-.038f},{-.132f,.032f,.16f},.060f}
 };
 enum { MOON_LIMBS_COUNT=sizeof moon_limbs/sizeof *moon_limbs };
 #ifdef DL_MERIDIAN_MOONLAB

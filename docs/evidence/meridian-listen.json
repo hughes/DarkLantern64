@@ -1,0 +1,129 @@
+{
+  "scope": "Offline Ares capture and interactive boot checks using 8 MiB. No hardware timing measurements.",
+  "sources_sha256": {
+    "art/guard.blend": "9ecdd455d716ae1e6ae2c19ea85def08221ddd808c5e12abc3e201aa5ad9817f",
+    "content/assets/guard/guard.character.json": "874e56e760c3706a5fc2907e50727943b41d3f47d5bec0014e33e39605d325c5",
+    "content/assets/guard/guard-atlas-painted.png": "4fbfa9d387a19de98e00766890d91bedce7095ce46048b180a918f6b6d7abaaa",
+    "content/assets/guard/pack.json": "2fecd6248b2edd44196c724f56a6cec3d5c8c34fb04e45c7e72800889c498a84",
+    "content/meridian.json": "2d633aa6fa1910fe90f951e9bcf9246eae9ae4643a321d2834e0121e86fc42f2",
+    "tools/blender/guard_character.py": "4edf947daba832fb13a1662e7a9886675efaa905dfc1ee4f3393d942bd2a8c06",
+    "tools/blender/verify_guard.py": "16af3d4be7babc7e6118a0fb2ff4c21577c0b385eb77db310e15936e105ff54b",
+    "src/animation.c": "4a0513d89f5d16b2bfe166ff28ed8d4581741e2276f070d60337b5cf4a1f4f3e",
+    "src/game.c": "907d495c78bf9e2e5e89f9ed8c2f5f3959b38939dc2ffaf611dfcf00512e4098",
+    "src/meridian_listen.h": "42cdeed6829b9799d52dc967b0ec88c151c07ad21dd1238f69e554e9e1865e5d",
+    "src/meridian_lantern.c": "8e9922efac62f3f975c6456afd69c23124ae68f2141f75aad15e8eee486d7f02",
+    "src/meridian_shadow.inc": "65673332a715facb13c5baa544f27f9a031dc2be1c4baa8969c871ec24ad6c7b",
+    "tools/meridian_vigil.py": "fd3e220c90aa879edac6cdb6f4a83fb19a2652fcc05ce4debb82962a81e5a900",
+    "tools/meridian_tour.py": "ad41755ea64f29154166d7ad9084750e2020a06b23938c10e6704a67699e8cf3",
+    "tools/build.py": "6ffeae324b3a5f97280aed5a262e0f78806382c3ec306104b061da3a87ee7618"
+  },
+  "prior_character_sha256": "019b3d476b0d700a94b0ff47d464aed99c05a6586556c95628ee86a8d0c4cb7d",
+  "mesh_bones_sockets_and_five_existing_actions_unchanged": true,
+  "blender": {
+    "version": "5.3.1",
+    "saved_export_and_packed_paint_passed": true,
+    "poses": 674,
+    "action": {
+      "id": "watch-listen",
+      "tested_poses": 193,
+      "source_key_max_error_m": 8.476652296380932e-07,
+      "half_frame_bake_max_error_m": 8.845819282326597e-07,
+      "worst_half_frame_time": 2.1666666666666665
+    }
+  },
+  "shared_animation_key_bytes": 29690,
+  "watch_listen": {
+    "fps": 15.0,
+    "duration": 6.4,
+    "sample_count": 97,
+    "constant_stripped_key_bytes": 14550,
+    "quantization_error": {
+      "tested_pose_samples": 193,
+      "max_vertex_error_m": 0.00023217721440084245,
+      "rms_vertex_error_m": 0.00011900823140081624,
+      "max_socket_error_m": 0.00021967637041898184,
+      "bounds_min": [
+        -0.4834028182451209,
+        0.0016824499849093094,
+        -0.3951443445906729
+      ],
+      "bounds_max": [
+        0.48195404644763085,
+        1.7421149494858428,
+        0.6891337825277786
+      ],
+      "error_scope": "All source keys and their midpoints; sampled evidence, not a continuous-time error bound."
+    }
+  },
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "take": {
+    "seconds": 14.4,
+    "fps": 30,
+    "frames": 432,
+    "stop_s": 4.4,
+    "resume_s": 10.8,
+    "shoulder_cut_tick": 360,
+    "raised_samples": 85,
+    "min_raised_grip_m": 1.558,
+    "max_raised_grip_m": 1.587,
+    "resumed_distance_m": 1.931,
+    "minimum_live_shadow_triangles": 22,
+    "frame_sha256": {
+      "174": "9312d4a8e840dfe44aa8398904c4e3d13d808c83be995e9754165fbca46b18b8",
+      "180": "6125f85c69a958bffef61c8a358178c2fe9b36b1b07d5b340fb18f4c5bca2cde",
+      "181": "91ec0b13f8fe2111df6752ebb22b70091315aaddc7aef841f0fa2b3b4e00ab29",
+      "267": "a8cd55d4a871d9664abd63991d0a6dc8ba982d90255c931237fca1438f481a90"
+    },
+    "movie_sha256": "7ddda6df16fcb4d28fce04b3a192786f63706fc67d27909a37336346cd4c6b27",
+    "effects_mix_sha256": "6223c411a51f405826de8062c49c0b083499fa5aff90e3c3c27f199adb70dc2f",
+    "same_video_stream": true,
+    "audio": "The optional mix adds rendered sound effects in post. The ROM capture is silent."
+  },
+  "listening_capture": {
+    "build_id": "887ca3557030a27faf83f2f047b4e7e74b7ee0502093dfd1f745b6d2901e963d",
+    "rom_sha256": "f35e2518e30bdf6a3a1d58afa49bd465e430761b1c11c2b1a61de65e2876a75f",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "poses": 432,
+    "stride": 1,
+    "log_sha256": "bf8417c2234732ee89b2cf98396b73bd94727a5e98a01f634ea6ac696b0a00de",
+    "camera_sha256": "9f1a53548b81593e933d09a412ac84eaea2d45391c02e657ddecf81eb60d6a50"
+  },
+  "vigil_boards": {
+    "build_id": "d36d281336bf3b6c5b852007f295577879896a39733055b02db6c4719197cf23",
+    "rom_sha256": "1a1aaea5c131b954e485dcfc9ccf7b8d548de9bc7eddf050830ccd6e3aaa65cc",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "poses": 75,
+    "stride": 12,
+    "log_sha256": "90d73b7f5c68649d1549ed845079fce6b99cea81c3aa532046ea8e71b24659c4",
+    "camera_sha256": "e7db1882548383b8b82ddc60b96608d148cf7ecb53d8cdf518fe06155d8d7328"
+  },
+  "meridian": {
+    "build_id": "9a6448496b41b047de0d03563d4d944e4c64d9f7f788df9c300a65af18e26a6a",
+    "rom_sha256": "e51a3c119cace2ca0647d7a469f1630410099ade473718b7947e54cfe88312e0",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "spawn": "DL64 enemy_spawn id=meridian-watchman index=0 type=0 behavior=patrol patrol_points=8 position=-2.10,0.00,2.45"
+  },
+  "moonlab": {
+    "build_id": "a1480aa9640a2d0e29e6f652151bdfde957f0123814102b075cdc558591d8ab6",
+    "rom_sha256": "53f864b8e5a6b2d1575ff1da9fd716e48390b5018a0b77d4b1bfb289d30cc9d9",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "spawn": "DL64 enemy_spawn id=meridian-watchman index=0 type=0 behavior=patrol patrol_points=8 position=-2.10,0.00,2.45"
+  },
+  "python_suite": {
+    "status": "known_failure",
+    "source_sha256": "72b36588953d6426ea19a44edfedc3ac95832c118f43dca29190627c22c533ac",
+    "tests_run": 863,
+    "passed": 860,
+    "known_failure": "ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "skips": [
+      {
+        "id": "test_project_levels.ProjectLevelTests.test_symlink_sources_and_output_escapes_are_rejected",
+        "message": "Symlink creation unavailable: [WinError 1314] A required privilege is not held by the client"
+      },
+      {
+        "id": "test_thief_objects.InstalledThiefObjectsTests.test_bafford_placements_and_loot_total",
+        "message": "Set DL_THIEF_GOLD to verify locally installed source assets"
+      }
+    ]
+  }
+}

@@ -10,6 +10,7 @@ else:
     import compile_level, meridian_architecture, meridian_gate, meridian_props, meridian_surfaces
 
 CONTENT = Path(__file__).resolve().parents[1]/"content"
+WATCH_SPEED = .5625  # Two 60 cm steps in 64 frames at 30 Hz.
 
 
 def game(point):
@@ -148,7 +149,7 @@ class Scene:
         self.entities.append(dict(id="meridian-watchman",kind="guard",model="mesh-guard",
                                   material="mat-guard",transform=transform(points[0],180),
                                   enemy_type="watchman",behavior="patrol",patrol=route,
-                                  speed=1.16,sight_range=4.25,hearing_range=4.25))
+                                  speed=WATCH_SPEED,sight_range=4.25,hearing_range=4.25))
 
     def lighting(self):
         lamps = [(0,1.2,1.88), (-6.27,.74,1.35), (5.47,-6.68,.38), (7.32,7.97,5.12)]

@@ -98,5 +98,5 @@ class AfterglowTests(unittest.TestCase):
             self.assertEqual(view["shot"],"Bearer")
             along = z-guard["speed"]*view["animation_time"]
             # The right glove leads the eye toward the lit side of the coat.
-            self.assert_framed(view,(x+.39,.46,along))
+            self.assert_framed(view,(x+.325,.46,along))
             self.assert_framed(view,(x,1.45,along))

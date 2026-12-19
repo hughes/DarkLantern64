@@ -1,0 +1,200 @@
+{
+  "scope": "Guard Blender export, cooked geometry, 8 MiB interactive boot and fixed-tick Ares captures. Hardware timing unmeasured.",
+  "sources_sha256": {
+    "art/guard.blend": "84fcc2c9cfa01091a516987e706332babbc330b56dde39da882ca13440680383",
+    "content/assets/guard/guard.character.json": "019b3d476b0d700a94b0ff47d464aed99c05a6586556c95628ee86a8d0c4cb7d",
+    "content/assets/guard/guard-atlas-painted.png": "4fbfa9d387a19de98e00766890d91bedce7095ce46048b180a918f6b6d7abaaa",
+    "content/assets/guard/pack.json": "2fecd6248b2edd44196c724f56a6cec3d5c8c34fb04e45c7e72800889c498a84",
+    "content/meridian.json": "2d633aa6fa1910fe90f951e9bcf9246eae9ae4643a321d2834e0121e86fc42f2",
+    "src/meridian_lantern.c": "1a4d98327068af49ec77229703cea03a90cd1fb51c4e3e453ce0ae700dc1b201",
+    "src/meridian_shadow.inc": "65673332a715facb13c5baa544f27f9a031dc2be1c4baa8969c871ec24ad6c7b",
+    "src/meridian_shadow.h": "b09bbc4b212f3c7e91199ea04a814b532dc09a99bc79a98336a306a0a81b6481",
+    "tools/meridian_shadow_atlas.py": "7c6c877686121700045b33ba78d95bf5d2c7eff94513f9c4586e817273eea8bd",
+    "tools/meridian_vigil.py": "d8d332c998a1b0ee30ac00031c3d0c462438cff092873d37b523cd76655c7013",
+    "tools/meridian_tour.py": "237d27d675d9c76002677401ea4ce09a8a266cd44426c6280e7be447a68a37ce",
+    "tools/meridian_scene.py": "555586a2a51cbe3acfdc6bde8e6f138ad8680e453b546d14fd20b3a734b76c69",
+    "src/animation.c": "8a10a418d8b947b842c77ac36de85e10addfc56ff458a4b78ba053bf5c5b8912",
+    "src/game.c": "049cb508642d2b18f55e0846209136198f11857d5ade6f2d0ebe1bbbfdb570e6",
+    "tools/meridian_shadow_study.py": "25b2c7c3a55553e613776c667e2e8a8c0db9afb9e32e1fc30742f4c860d08205"
+  },
+  "previous_character_sha256": "b9d5a6b99f558485a86c74e51d7770f27ca1c78db9e160743a44d186bcf3c78c",
+  "character": {
+    "bones": 20,
+    "triangles": 330,
+    "vertices": 368,
+    "unique_bind_positions": 187,
+    "cross_joint_triangles": 112,
+    "geometry_bytes": 10444,
+    "joint_index_bytes": 368,
+    "encoded_key_bytes": 15140
+  },
+  "max_sampled_compression_error_m": 0.0002021454760156612,
+  "blender": {
+    "blender_version": "5.3.1",
+    "saved_source_roundtrip_identical": true,
+    "clips": [
+      {
+        "id": "idle",
+        "tested_poses": 121,
+        "source_key_max_error_m": 4.302186141868125e-07,
+        "half_frame_bake_max_error_m": 5.103647708892822e-07,
+        "worst_half_frame_time": 0.31666666666666665
+      },
+      {
+        "id": "notice",
+        "tested_poses": 85,
+        "source_key_max_error_m": 5.763494850937639e-07,
+        "half_frame_bake_max_error_m": 6.143906154658885e-07,
+        "worst_half_frame_time": 0.5833333333333334
+      },
+      {
+        "id": "run",
+        "tested_poses": 49,
+        "source_key_max_error_m": 7.780864303635591e-07,
+        "half_frame_bake_max_error_m": 7.20754626075975e-07,
+        "worst_half_frame_time": 0.2833333333333333
+      },
+      {
+        "id": "turn",
+        "tested_poses": 97,
+        "source_key_max_error_m": 6.056091091003792e-07,
+        "half_frame_bake_max_error_m": 6.124422433139321e-07,
+        "worst_half_frame_time": 0.5833333333333334
+      },
+      {
+        "id": "walk",
+        "tested_poses": 129,
+        "source_key_max_error_m": 9.791775140730537e-07,
+        "half_frame_bake_max_error_m": 1.0041436903972296e-06,
+        "worst_half_frame_time": 1.45
+      }
+    ]
+  },
+  "packed_paint_roundtrip": true,
+  "walk": {
+    "prior_remodel_sha256": "472e56ae15a15973857447b0bc8ed7b20c43da023f0b9bfc5e101286ca72e55d",
+    "other_clips_and_mesh_unchanged": true,
+    "speed_m_s": 0.5625,
+    "previous_stride_m": 1.392,
+    "stride_m": 1.2,
+    "previous_speed_m_s": 1.16,
+    "previous_steps_per_minute": 100.0,
+    "steps_per_minute": 56.25,
+    "heel_contacts": [
+      {
+        "id": "foot-left",
+        "time": 0.0
+      },
+      {
+        "id": "foot-right",
+        "time": 1.0666666666666667
+      }
+    ],
+    "walk_key_bytes": 9230,
+    "walk_max_sampled_compression_error_m": 0.0002021454760156612,
+    "sampled_travel_over_cycle": {
+      "quarter_frame_samples": 256,
+      "pelvis_vertical_cm": 6.67,
+      "pelvis_lateral_cm": 10.01,
+      "free_hand_forward_arc_cm": 54.92,
+      "lantern_hand_forward_arc_cm": 25.37,
+      "grip_vertical_cm": 17.09,
+      "grip_forward_arc_cm": 26.21,
+      "grip_minimum_cm": 86.31,
+      "grip_maximum_cm": 103.41
+    }
+  },
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "moonlab": {
+    "build_id": "8b482281472efc33459f75cfc812bfd518164f0f491148e2a4716357a8f25551",
+    "rom_sha256": "582c33bc112c55c92628e234c64345a97918c226d0eb79ce700c955bbd1e4b2e",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "spawn": "DL64 enemy_spawn id=meridian-watchman index=0 type=0 behavior=patrol patrol_points=8 position=-2.10,0.00,2.45"
+  },
+  "meridian": {
+    "build_id": "7be908b582ca8a4ac031748a629657c109c6e2920c83b100e5ed0ef16f4477fb",
+    "rom_sha256": "4a1188ce9f1610e39d130bba109731648961623d3c2c13007a89b774a8390248",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "spawn": "DL64 enemy_spawn id=meridian-watchman index=0 type=0 behavior=patrol patrol_points=8 position=-2.10,0.00,2.45"
+  },
+  "vigil_boards": {
+    "build_id": "9a077bd2e7894a8cfd83ae1f8b043e9ee41075f5f56e89fb48977b0186bf8359",
+    "rom_sha256": "cce7254b8d158b6a554ab6d581cbe38c89a5141d74b30a4d63671c329266da2e",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "poses": 75,
+    "stride": 12,
+    "log_sha256": "0c9002830ef20037f3f37f9fa8ff71ef4f74bcd779101beda570335a5c54da53",
+    "exposures": 75
+  },
+  "tracking": {
+    "build_id": "c6b655e9efcbe8eb8d6ecc8f298b6f2b80faa425c4ae11c27dcc24cf6795c01c",
+    "rom_sha256": "a2eeebf1ce18bde265f497df137416286946453d7672e4e0b50a6cb6237c0971",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "poses": 540,
+    "stride": 1,
+    "log_sha256": "264deea6d38be0a4b677807567eb5c622728b87098169759ed8ce2eb2dddf435",
+    "exposures": 540,
+    "fps": 30,
+    "seconds": 18.0,
+    "movie_sha256": "919806b8e9890b36a0dc5d715826ed84916056595e534fafa1df156c5ad6baa3",
+    "soft_shadow_frames": 404,
+    "camera_sha256": "7a72b5107821f3cd6401f5322036d390245a2daf353076ba68eba9855b12e550"
+  },
+  "fixed": {
+    "build_id": "bfafc84aea4cb8a82ba2404ec3c529c8bd4b7df1f18f1d3c248c4b37e598e6da",
+    "rom_sha256": "191b66e3656edc9a5d986c2e5745b4a30a2f53f917a219b5a6c2e9a92782cdc1",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "poses": 360,
+    "stride": 1,
+    "log_sha256": "d72fa41f0b5659398155e7e67522bce3c25796290e3bf23ab5d5581ea8a283e6",
+    "exposures": 360,
+    "fps": 30,
+    "seconds": 12.0,
+    "movie_sha256": "f1b823ae30959ccaa583933cbcc968ebc5de84976d268f8bef88f5d56f669d1d",
+    "soft_shadow_frames": 360,
+    "camera_sha256": "9c1b246c264237814dfc2d53f16fb57c426c7277370e720bdc23fbf5b3f4ad4a",
+    "distinct_camera_poses": 1,
+    "same_guard_and_lamp_as_tracking_frames": 360
+  },
+  "glass": {
+    "bytes": 17494,
+    "sha256": "5564d4d9d592198bba3c607829d4beda5d3676565ccddb758c9c30cb5f6c3c83",
+    "positions": 187,
+    "vertices": 368
+  },
+  "lab_walk_masks": {
+    "bytes": 180224,
+    "sha256": "95857df2dca91846c83474c8a2b860706fd53418a8f25cbee3c849d0dfdc0414",
+    "phases": 16,
+    "held_out_midpoints": 128,
+    "i4_nearest": {
+      "mean_iou": 0.8627713608055078,
+      "worst_iou": 0.7716483298204571
+    },
+    "ci8_interpolation": {
+      "mean_iou": 0.9076317879909899,
+      "worst_iou": 0.8244183689556541
+    }
+  },
+  "soft_frame_sha256": {
+    "tracking-161": "1fea508fc9085724e95f4532fb15d3ca88bad9c7b580bc6c8ebc166444705b11",
+    "fixed-129": "92fbc0b07df6bc5e50b111293fc1b500681196d6265c949b26e0a5440172edfc"
+  },
+  "python_suite": {
+    "status": "known_failure",
+    "source_sha256": "acf6c6713dcb81b86ea6fc7d1480306acfb5b3425c7cae06c35088f1e86a7096",
+    "tests_run": 859,
+    "passed": 856,
+    "known_failure": "ValueError: Level collision differs from geometry: sponza-collision-parapet-north",
+    "skips": [
+      {
+        "id": "test_project_levels.ProjectLevelTests.test_symlink_sources_and_output_escapes_are_rejected",
+        "message": "Symlink creation unavailable: [WinError 1314] A required privilege is not held by the client"
+      },
+      {
+        "id": "test_thief_objects.InstalledThiefObjectsTests.test_bafford_placements_and_loot_total",
+        "message": "Set DL_THIEF_GOLD to verify locally installed source assets"
+      }
+    ]
+  }
+}

@@ -3,6 +3,10 @@
 ## Guard model and animation
 
 Open [guard.blend](guard.blend) and follow the [Blender export guide](../docs/guard-animation-prototype.md#edit-and-export-in-blender).
+The [Meridian watchman](../docs/guard-animation-prototype.md#meridian-watchman)
+uses the packed `Watchman | PAINT | midnight livery · CI4` image. The rig
+starts hidden. Reveal it in the Outliner and enable overlays to pose it.
+
 **Before changing the rig, preserve the order of all 20 exported bones.**
 Meridian projects 12 rounded shapes (capsules) from the guard's current
 pose onto the floor. Each capsule follows a bone by number. Changing the

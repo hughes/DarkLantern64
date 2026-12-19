@@ -3,8 +3,10 @@ import math
 
 if __package__:
     from .meridian_nocturne import nocturne_views
+    from .meridian_scene import WATCH_SPEED
 else:
     from meridian_nocturne import nocturne_views
+    from meridian_scene import WATCH_SPEED
 
 
 def trial_views(stride=1):
@@ -30,11 +32,12 @@ def trial_views(stride=1):
         levels[1] = max(0,min(4,(83-i)//5))
         add("Shelves",(-3.55-t,1.71,.3-.46*t),(-6.65,1.35,-.18),levels,detail=not 40<=i<51)
     # This shot poses the watchman on the archive aisle, off his normal patrol.
-    # The guard's actual animated hand socket is the light source throughout.
+    # Keep the staged pass centered on the desk and moving at the same
+    # speed as the gameplay stride driving the boots and lantern socket.
     for i in range(120):
         t = i/119
         add("Lantern",(-3.12,1.31,.80-.83*t),(-5.8,1.02,-1.1+1.5*t),dark,
-            escort=[-5.40,0,-2.63+4.75*t])
+            escort=[-5.40,0,-.255+WATCH_SPEED*(i-59.5)/30])
     for i in range(36):
         add("Return",(0,3.3,8.3),(0,5.55,11.5),lit)
     for i in range(132):

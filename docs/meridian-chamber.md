@@ -7,7 +7,7 @@ You can hide behind the plinth or draw him away with a noise.
 
 | The watchman | The rose window |
 | --- | --- |
-| ![The watchman and his lantern](images/meridian-watch.png) | ![Mica above the armillary](images/meridian-rays.png) |
+| ![The watchman and his lantern](images/meridian-watchman.png) | ![Mica above the armillary](images/meridian-rays.png) |
 
 ## Play and capture
 
@@ -53,9 +53,42 @@ predate this change.
 Build the [moonlight experiment](meridian-moonlight.md) with
 `python tools/build.py --meridian --moonlab`. In this ROM, hold Z and
 tap R to cycle six treatments starting from Soft. The normal chamber
-omits the comparison controls and the 96 KiB baked walk atlas.
+omits the comparison controls and the 176 KiB baked walk atlas.
 The offline shadow study command above generates
 `build/meridian-shadow/review.html` with the original one-heading experiment.
+
+## Moonlit patrol
+
+Run `python tools/meridian_tour.py --patrol` for an 18-second continuous
+tracking shot. The camera glides past the armillary as the watchman leaves
+the beam and rounds the corner. Use `--patrol fixed` for a 12-second
+locked view across the aisle. Both take the same route at 56.25 steps
+per minute, with the room lamps out and the hand lantern burning.
+
+Run `python tools/meridian_tour.py --patrol listen` to capture the
+[listening take](evidence/meridian-listen.json). The watchman brakes into
+a left heel strike at 4.4 seconds. At six seconds the camera cuts from
+his face to his shoulder as he raises the lantern. He leans into the dark,
+checks the aisle again and resumes walking at 10.8 seconds. This cue belongs
+to the capture ROM. Ordinary gameplay keeps its usual patrol and hearing
+logic. The silent 14.4-second movie is
+`build/lantern-study/meridian/patrol-listen-midnight/Patrol-listen.mp4`.
+
+For the version with footsteps, the distant clatter and the lantern bail,
+run `python tools/meridian_foley.py` after capturing the listening take.
+This optional step uses NumPy, SciPy and FFmpeg. It writes a stereo WAV
+and `build/listen/Meridian-Listening.mp4` while preserving the captured
+video stream. The [capture record](evidence/meridian-listen.json) identifies
+the source files used on the development branch before integration into main.
+
+| Hearing the sound | Looking into the aisle |
+| --- | --- |
+| ![Watchman turning to listen](images/meridian-listen-front.png) | ![Raised lantern seen over his shoulder](images/meridian-listen-shoulder.png) |
+
+The two continuous takes are `patrol-tracking-midnight/Patrol-tracking.mp4` and
+`patrol-fixed-midnight/Patrol-fixed.mp4` under `build/lantern-study/meridian/`.
+Each uses the same 30 fps offline readback as Vigil. Add `--stride 12`
+to either command to check framing before a full capture.
 
 ## Vigil
 

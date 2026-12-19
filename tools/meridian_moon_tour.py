@@ -8,8 +8,10 @@ import tempfile
 
 if __package__:
     from . import build, meridian_movie, meridian_tour, object_cache, prepare_ares, smoke_ares
+    from .meridian_scene import WATCH_SPEED
 else:
     import build, meridian_movie, meridian_tour, object_cache, prepare_ares, smoke_ares
+    from meridian_scene import WATCH_SPEED
 
 
 ROOT = build.ROOT
@@ -35,10 +37,9 @@ def moon_views(stride=1):
         shot,i = divmod(frame,SHOT_FRAMES)
         t = i/(SHOT_FRAMES-1)
         time = (frame+1)/FPS
-        z = 2.45-1.16*time
+        z = 2.45-WATCH_SPEED*time
         if shot == 0:
-            # Stay west of the shadow so it clears the guard's boots. See
-            # the first broad stripe reach the chest, then face and helmet.
+            # Stay west of the shadow as the watchman enters the beam.
             eye = [-3.44-.20*t,1.5-.45*t,z-2.16]
             target = [-2.33,.96,z+.42]
         elif shot == 1:
@@ -47,8 +48,7 @@ def moon_views(stride=1):
             eye = [-5.22+.29*t,2.78+.38*t,z-.52+1.52*t]
             target = [-2.48,.58,z+1.18]
         else:
-            # Reverse to the lantern side of the walk, facing the second
-            # bright shaft. Frame the upper body and the light on the cloth.
+            # Reverse to the lantern side for the visor and light on the cloth.
             eye = [-1.10-.49*t,1.18+.18*t,z-1.36]
             target = [-2.00,1.25,z]
         x,y,dz = (a-b for a,b in zip(target,eye))
@@ -70,7 +70,7 @@ def verify_poses(views,poses,cues,shadows,moon):
             raise ValueError(f"Unexpected watchman tick at pose {i}")
         guard = [float(x) for x in pose.split()[4][6:].split(",")]
         if len(guard)!=2 or not (abs(guard[0]+2.1)<.001 and
-                                 abs(guard[1]-(2.45-1.16*tick/60))<.001):
+                                 abs(guard[1]-(2.45-WATCH_SPEED*tick/60))<.001):
             raise ValueError(f"Watchman left the west aisle at pose {i}")
         view.update(pose=pose,exposures={})
 

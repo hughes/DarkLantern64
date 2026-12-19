@@ -26,9 +26,10 @@ SHOTS = (
     ("Threshold", 57,
      (.84, 2.93, -3), (-.24, 1.71, -4.14), (.26, 2.14, -8.48), (0, 2.42, -8.84),
      ((EAST_GATE, 9, 6), (WEST_GATE, 23, 6))),
-    # Track the watchman's southbound leg at a steady speed as the sun goes out.
+    # Look back from the gate as the watchman rounds the northwest
+    # corner. Keep the armillary in frame through the last four fades.
     ("Watch", 102,
-     (1.22, 1.44, .35), (2.75, .77, 4.05), (1.05, 1.23, -2.1), (1.97, .926, 1.758),
+     (-.36, 1.38, -5.93), (1.25, 1.74, -6.58), (-1.52, 1.21, -3.09), (-.48, 1.04, -4.18),
      ((SUN, 15, 8),)),
     ("Winter light", 96,
      (3.37, 1.57, .76), (2.25, 2.52, -1.19), (-2.21, 2.72, -3.18), (-.08, 6.49, -8.92),

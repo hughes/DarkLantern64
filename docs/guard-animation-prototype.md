@@ -2,7 +2,36 @@
 
 The first animated guard proved the Blender → cooked asset → LightEngine → N64 ROM path with **20 bones, five editable Actions, a 32 × 32 texture atlas, and connected elbow and knee geometry**. Simple compression reduced its animation keys from **120,400 to 8,820 bytes** with a maximum sampled vertex error of **0.144 mm**.
 
-The current saved guard uses a **64 × 64 painted CI4 atlas and 738 attribute vertices**. Its 535 triangles, skeleton and animation clips are unchanged from the sleeve-corrected model. See the [painted guard study](guard-atlas-study.md) for the current artwork, palette, export workflow and comparison measurements. The earlier captures and measurements below retain their tested revisions.
+## Meridian watchman
+
+The [saved guard](../art/guard.blend) wears a fluted steel helmet, mail, a belted olive coat and leather gloves and boots. The pointed hem, jaw, brim and insteps shape the silhouette. The 64 × 64 CI4 atlas carries the steel reflections, sleeve stripes, belt, clasp and seams. The `Steel` face attribute adds specular response in Blender only. The game uses the painted highlights and its own lighting.
+
+![Previous guard on the left and Meridian watchman on the right, rendered in Blender with their cooked CI4 textures](images/guard-watchman-comparison.png)
+
+| Shared character | [Painted study](guard-atlas-study.md) | Meridian watchman |
+| --- | ---: | ---: |
+| Triangles | 535 | 330 |
+| Distinct bind positions | 316 | 187 |
+| Exported vertices including UV and normal splits | 738 | 368 |
+| Geometry including one joint byte per vertex | 20,922 B | 10,812 B |
+| Compressed animation keys | 8,820 B | 29,690 B |
+| CI4 pixels and palette | 2,080 B | 2,080 B |
+
+Run `python tools/character_assets.py content/assets/guard/guard.character.json` to recalculate these character costs. The shared pack supplies every level that uses this guard. The first five Actions use 15,140 bytes. The optional listening performance adds 14,550 bytes of shared keys and keeps the same 20 bone indices and glove socket. Earlier captures and performance measurements below refer to their original revisions.
+
+### Patrol stride
+
+The [Meridian watchman](meridian-moonlight.md) advances **60 cm every 64 simulation ticks**. At 0.5625 m/s that gives **56.25 steps per minute**, down from 100. The engine drives the walk, contact events and Moonlight Lab mask phase from distance along the path. Other levels retain their own speeds. In Meridian the watchman still accelerates to 1.276 m/s to investigate and 1.682 m/s in pursuit.
+
+Scrub **Guard | walk** in Blender. The heels land at frames 1 and 33. The knees take the weight over the next four frames. The trailing toes push off at frames 9 and 41. The pelvis travels 10 cm side to side and 6.7 cm vertically. The shoulders turn against the hips. The free hand swings through 55 cm while the bent right arm carries the lantern ahead of the belt. Frame 65 closes the 1.2 m loop. The [walk tests](../tests/test_guard_walk.py) check the cooked soles between keys, including across the loop.
+
+In the Meridian ROM a separate 13.7-second sequence lets him look up, hold a sightline, glance down and lead a turn with his head. This layer leaves the AI's eye position alone. Seeing the player or investigating a sound takes priority. The [gameplay checks](../tests/meridian_game.c) verify attention, footfall spacing, cornering and the lantern attachment through the patrol.
+
+### Listening pose
+
+In **Guard | watch-listen**, frames 1 and 193 match the left heel strike in the walk. The front sole rolls flat and the back heel settles. His head turns before his shoulders follow. The right elbow lifts the lantern, the wrist bends to keep the cage clear of his sleeve and his weight shifts forward as he looks into the aisle. Only the [listening take](meridian-chamber.md#moonlit-patrol) cues this stop. The steady patrol and alert behavior remain available.
+
+The 30 Hz Blender timeline has linear keys on every other frame. The Action's `dl64_sample_step` of 2 exports 97 poses at 15 Hz over 6.4 seconds. Blender verification evaluates all 193 frames including the midpoints. The ROM interpolates the same keys for the rendered mesh, the attached light and the twelve projected shadow shapes.
 
 This began as a correctness and budgeting experiment. The initial CPU reference renderer took about **99.64 ms per frame, roughly 10 fps**, in the measured two-guard workshop. That historical measurement establishes the asset workflow, not a production guard budget. The subsequent Tiny3D backend and its performance acceptance criteria are described in [Guard renderer architecture and performance evidence](guard-renderer-performance.md). Original N64 and M64 testing remains pending.
 
@@ -34,9 +63,9 @@ The artist source is [art/guard.blend](../art/guard.blend). Open it directly, or
 python tools/guard_assets.py --open
 ```
 
-The Actions are named **Guard | idle**, **Guard | walk**, **Guard | run**, **Guard | notice**, and **Guard | turn**. Use Blender's Action Editor to choose one, select the armature in Pose Mode, and edit its keys. The supplied source uses explicitly linear sampled channels. A hidden, excluded copy retains the earlier disconnected study mesh; the tagged connected mesh is the exported character.
+The Actions are named **Guard | idle**, **Guard | walk**, **Guard | run**, **Guard | notice**, **Guard | turn** and **Guard | watch-listen**. Reveal the rig in the Outliner and enable viewport overlays to edit the bones. Use Blender's Action Editor to choose an Action, select the armature in Pose Mode, and edit its keys. The supplied source uses explicitly linear sampled channels. The tagged **GUARD | Meridian watchman** mesh is the exported character.
 
-Keep stable bone names and the Action custom properties `dl64_clip_id`, `dl64_frame_start`, `dl64_frame_end`, `dl64_loop`, and `dl64_stride_length`. Loop ranges include a final pose matching the first. `foot-left` and `foot-right` pose markers identify contacts; do not duplicate a marker at the loop endpoint. The exporter evaluates the selected frame range at the scene frame rate, currently 30 Hz.
+Keep stable bone names and the Action custom properties `dl64_clip_id`, `dl64_frame_start`, `dl64_frame_end`, `dl64_loop`, and `dl64_stride_length`. Loop ranges include a final pose matching the first. The `foot-left` and `foot-right` pose markers identify contacts. Omit a duplicate marker at the loop endpoint. Sampling defaults to every frame at the scene rate. An optional positive integer `dl64_sample_step` must divide the frame interval exactly. Markers retain their original times.
 
 After texture painting, use **Image → Save All Images** to repack edited images, then **save the `.blend` before exporting**. The command reads the saved file in a background Blender process; it cannot read unsaved paint or pose edits in the open application. [Blender image-saving reference](https://docs.blender.org/manual/en/dev/editors/image/editing.html)
 
@@ -66,7 +95,7 @@ The cooker emits bind meshes, per-bone preview meshes, a complete connected prev
 
 ## Connected joints and the N64 vertex cache
 
-Each vertex follows one bone, while a triangle can join vertices following different bones. Our four elbow/knee connections use **48 mixed-bone triangles**, twelve per joint. This creates a continuous connection without adding blended vertex weights. The rest of the current mesh contributes 487 triangles.
+Each vertex follows one bone, while a triangle can join vertices following different bones. The watchman uses **112 mixed-bone triangles**. Each elbow, wrist, knee and ankle has eight. Three more rings connect the pelvis, spine, chest and neck with 16 triangles apiece. This creates a continuous surface without blended vertex weights. The remaining 218 triangles each follow a single bone.
 
 Kaze describes the applicable N64 technique at approximately 13:38–14:05: transform one vertex group with one matrix, another group with another matrix, then connect the retained results. Nintendo's `gSPVertex` reference explicitly states that cached vertices retain their transformed positions when the matrix changes, and identifies joints as a use case. [Kaze's explanation](https://www.youtube.com/watch?v=xwls5SpNn1s&t=818s), [Nintendo `gSPVertex` reference](https://ultra64.ca/files/documentation/online-manuals/man/n64man/gsp/gSPVertex.html)
 
@@ -82,7 +111,7 @@ The subsequent [sleeve correction](evidence/guard-armband-fix.json) replaces an 
 
 ![Integrated sleeve stripe in the N64 renderer](images/guard-armband-n64.png)
 
-## Compression measurements
+## Original prototype compression measurements
 
 The [compression report](evidence/guard-compression.json) measures all five 30 Hz clips, totaling 215 endpoint-inclusive samples. The comparison starts with dense local translation and quaternion keys for all 20 bones; it excludes mesh and metadata bytes.
 
@@ -109,7 +138,7 @@ There are two separate correctness comparisons. [Blender parity](evidence/guard-
 
 ## Shared assets and working memory
 
-This table records the historical 1,009-vertex guard with its 32 × 32 RGBA16 atlas and CPU deformation cache. It is retained for comparison; the [painted-atlas study](guard-atlas-study.md) records the current resource and buffer costs.
+This table records the historical 1,009-vertex guard with its 32 × 32 RGBA16 atlas and CPU deformation cache. The [painted-atlas study](guard-atlas-study.md) records the later 738-vertex revision.
 
 | Cost | Bytes | Scope |
 | --- | ---: | --- |

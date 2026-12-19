@@ -23,15 +23,15 @@ int main(int argc,char **argv){
         if(moon_heading(angle,-9.4f,29.f)!=n)return 3;
         if(moon_heading(angle-6.283185307f,-9.4f,29.f)!=n)return 4;
         for(unsigned t=0;t<2048;++t){
-            unsigned frame=(t/256+(t%256>=128))%8;
-            if(moon_sprite(data,n,t)!=data+(8*n+frame)*1024)return 5;
+            unsigned frame=(t/128+(t%128>=64))%16;
+            if(moon_sprite(data,n,t)!=data+(16*n+frame)*1024)return 5;
             uint16_t colors[256];
             const uint8_t *ids=moon_palette(data,n,t,colors);
-            if(ids!=data+65536+n*4096)return 6;
+            if(ids!=data+131072+n*6144)return 6;
             for(int i=0;i<256;++i){
-                const uint8_t *row=ids+2048+i*8;
-                float x=(t%256)/256.f;
-                unsigned a=(unsigned)roundf(row[t/256]*(1-x)+row[(t/256+1)%8]*x);
+                const uint8_t *row=ids+2048+i*16;
+                float x=(t%128)/128.f;
+                unsigned a=(unsigned)roundf(row[t/128]*(1-x)+row[(t/128+1)%16]*x);
                 if(colors[i]!=0xff00u+a)return 7;
             }
         }
@@ -57,29 +57,31 @@ class ShadowAtlasTests(unittest.TestCase):
             self.assertEqual(report["bytes"],len(blob))
             self.assertEqual(report["sha256"],hashlib.sha256(blob).hexdigest())
             self.assertEqual(report["crc32"],crc32(blob))
-            self.assertEqual(len(blob),98304)
-            self.assertEqual(report["held_out_midpoints"],64)
+            self.assertEqual(len(blob),180224)
+            self.assertEqual(report["phases"],16)
+            self.assertEqual(report["held_out_midpoints"],128)
             self.assertGreater(report["i4_nearest"]["mean_iou"],.85)
             self.assertGreater(report["ci8_interpolation"]["mean_iou"],.89)
             self.assertGreater(report["ci8_interpolation"]["worst_iou"],.8)
             self.assertGreater(report["ci8_interpolation"]["mean_iou"],report["i4_nearest"]["mean_iou"])
             text = header.read_text(encoding="ascii")
             self.assertIn(f"#define DL_ATLAS_CRC32 UINT32_C(0x{crc32(blob):08x})",text)
-            self.assertIn("#define DL_ATLAS_CI8_OFFSET 65536u",text)
-            self.assertIn("#define DL_ATLAS_BYTES 98304",text)
+            self.assertIn("#define DL_ATLAS_PHASES 16u",text)
+            self.assertIn("#define DL_ATLAS_CI8_OFFSET 131072u",text)
+            self.assertIn("#define DL_ATLAS_BYTES 180224",text)
             self.assertIn(f"DL_ATLAS_LIGHT_YAW ({math.atan2(-9.4,29):.10f}f)",text)
             masks = set()
             for angle in range(8):
-                offset = 65536+angle*4096
-                ids,rows = blob[offset:offset+2048],blob[offset+2048:offset+4096]
-                for phase in range(8):
-                    first = (angle*8+phase)*1024
+                offset = 131072+angle*6144
+                ids,rows = blob[offset:offset+2048],blob[offset+2048:offset+6144]
+                for phase in range(16):
+                    first = (angle*16+phase)*1024
                     sprite = blob[first:first+1024]
                     masks.add(sprite)
                     direct = bytes(n*17 for b in sprite for n in (b>>4,b&15))
-                    palette = bytes(rows[8*i+phase] for i in ids)
+                    palette = bytes(rows[16*i+phase] for i in ids)
                     self.assertGreater(atlas._iou(direct,palette),.95)
-            self.assertEqual(len(masks),64)
+            self.assertEqual(len(masks),128)
             source,exe = root/"sample.c",root/"sample.exe"
             source.write_text(CHECK,encoding="ascii")
             cc,env,_ = cook_lighting.host_compiler()
@@ -88,7 +90,7 @@ class ShadowAtlasTests(unittest.TestCase):
             cook_lighting.run([exe,binary],env)
 
     def test_cache_reuse_corruption_and_level_change(self):
-        blob = bytes(98304)
+        blob = bytes(atlas.I4_BYTES+atlas.CI8_BYTES)
         report = dict(bytes=len(blob),sha256=hashlib.sha256(blob).hexdigest(),crc32=crc32(blob))
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
                 atlas,"_cook",return_value=(blob,report)) as cook:

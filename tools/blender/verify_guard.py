@@ -44,6 +44,8 @@ def main():
             action=next(a for a in bpy.data.actions if a.get('dl64_clip_id')==clip['id'])
             rig.animation_data.action=action
             frames=clip['frames'];max_key=max_middle=0;worst=None
+            samples,fps=helpers['_action_samples'](action,scene.render.fps/scene.render.fps_base)
+            assert len(samples)==len(frames) and fps==clip['fps'],(clip['id'],'sample timing mismatch')
             for step in range((len(frames)-1)*2+1):
                 sample=step/2;lo=int(sample);hi=min(lo+1,len(frames)-1);weight=sample-lo
                 globals=[]
@@ -57,7 +59,7 @@ def main():
                     local=matrix(translation,rotation)
                     globals.append(local if b['parent']<0 else globals[b['parent']]@local)
                 skins=[g@ib for g,ib in zip(globals,inverse)]
-                frame=action['dl64_frame_start']+sample
+                frame=samples.start+sample*samples.step
                 scene.frame_set(math.floor(frame),subframe=frame%1);bpy.context.view_layer.update()
                 evaluated=mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
                 maximum=0

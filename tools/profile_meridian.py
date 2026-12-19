@@ -8,9 +8,9 @@ from pathlib import Path
 import tempfile
 
 if __package__:
-    from . import build, object_cache, prepare_ares, profile_report, smoke_ares
+    from . import build, meridian_shadow_atlas, object_cache, prepare_ares, profile_report, smoke_ares
 else:
-    import build, object_cache, prepare_ares, profile_report, smoke_ares
+    import build, meridian_shadow_atlas, object_cache, prepare_ares, profile_report, smoke_ares
 
 
 ROOT = build.ROOT
@@ -82,7 +82,8 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
         start = stop
 
     if moonlab:
-        if "DL64 moon_atlas bytes=98304" not in lines:
+        atlas_bytes = meridian_shadow_atlas.I4_BYTES + meridian_shadow_atlas.CI8_BYTES
+        if f"DL64 moon_atlas bytes={atlas_bytes}" not in lines:
             raise ValueError("The shadow atlas did not load")
         return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
                     camera=dict(route="West aisle, elevated tracking",dust=True,brass=True,bloom=True),

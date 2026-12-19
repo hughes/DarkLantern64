@@ -56,7 +56,10 @@ class MoonTourTests(unittest.TestCase):
 
     def test_check_six_exposures_per_pose(self):
         views = tour.moon_views()[:1]
-        poses = ["DL64 tour frame=0 tick=4 guard=-2.100,2.373"]
+        scene = json.loads((tour.ROOT/"content/meridian.json").read_bytes())
+        guard = next(e for e in scene["entities"] if e["id"]=="meridian-watchman")
+        x,_,z = guard["transform"]["position"]
+        poses = [f"DL64 tour frame=0 tick=4 guard={x:.3f},{z-guard['speed']*4/60:.3f}"]
         cues = [f"DL64 cue frame={i} key=1 binds=3 evals=0 ticks=0 gate=0 panels=0 pages=16 "
                 "reads=16 bytes=49152 errors=0 evictions=0 reloads=0 fallback=0 lo=1 hi=0 resident=16"
                 for i in range(1,7)]
@@ -74,5 +77,7 @@ class MoonTourTests(unittest.TestCase):
             tour.verify_poses(views,poses,cues[:-1]+[cues[-1].replace("lo=1","lo=2")],shadows,moon)
         with self.assertRaisesRegex(ValueError,"tick"):
             tour.verify_poses(views,[poses[0].replace("tick=4","tick=5")],cues,shadows,moon)
+        with self.assertRaisesRegex(ValueError,"west aisle"):
+            tour.verify_poses(views,["DL64 tour frame=0 tick=4 guard=-2.100,2.373"],cues,shadows,moon)
         with self.assertRaises(ValueError):
             tour.verify_poses(views,poses,cues,shadows,moon[:-1])

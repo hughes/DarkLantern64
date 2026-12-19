@@ -10,7 +10,7 @@ from level_fixtures import gameplay_baseline, copy_level_dependencies
 from tools.asset_pack import resolve_asset_packs, merge_pack
 from tools import compile_level as compiler
 from tools import compile_bundle as bundle
-from tools import build
+from tools import build, character_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -171,7 +171,9 @@ class SharedResourceTests(unittest.TestCase):
             report, _ = bundle.prepare_bundle(entries, "Shared guard", self.root / "bundle", self.root / "sdk")
         self.assertEqual(report["characters"]["unique_assets"], 1)
         self.assertGreater(report["characters"]["geometry_duplication_avoided_bytes"], 0)
-        self.assertEqual(report["characters"]["shared_key_bytes"], 8820)
+        guard = character_assets.load_character(self.content / "assets/guard/guard.character.json", compare_15hz=False)
+        self.assertGreater(guard["encoded_bytes"], 0)
+        self.assertEqual(report["characters"]["shared_key_bytes"], guard["encoded_bytes"])
 
 
 if __name__ == "__main__":

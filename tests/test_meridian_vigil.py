@@ -86,7 +86,94 @@ class VigilTests(unittest.TestCase):
                 self.assert_framed(v,(x,0,z))
                 self.assert_framed(v,(x-.9,.02,z+2.8))
 
+    def test_patrol_tracks_the_playable_route_without_cuts(self):
+        views = film.patrol_views()
+        self.assertEqual(len(views),18*film.FPS)
+        for stride in (12,24):
+            self.assertEqual(film.patrol_views(stride),views[::stride])
+        guard = self.entities["meridian-watchman"]
+        path = [self.entities[p]["transform"]["position"][::2] for p in guard["patrol"]]
+        pos, target = path[0], 1
+        boxes = [compile_level.collider(e) for e in self.entities.values() if "collider" in e]
+        for i,v in enumerate(views):
+            self.assertEqual(v["shot"],"Patrol")
+            self.assertAlmostEqual(v["animation_time"]*60,2*i)
+            self.assertIsNone(v["escort"])
+            self.assertEqual(v["levels"],[0]*12)
+            self.assertFalse(v["door_open"])
+            if i:
+                self.assertLess(math.dist(eye(v),eye(views[i-1])),.025,v["id"])
+                self.assertLess(abs(v["yaw"]-views[i-1]["yaw"]),.5,v["id"])
+                self.assertLess(abs(v["pitch"]-views[i-1]["pitch"]),.15,v["id"])
+            self.assertGreater(math.dist(eye(v),(0,1.88,-1.2)),1.05,v["id"])
+            for b in boxes:
+                gap = [max(0,abs(x-c)-r) for x,c,r in zip(eye(v),b["center"],b["half_size"])]
+                self.assertGreater(math.hypot(*gap),.18,(v["id"],b["id"]))
+            for y in (0,1.9):
+                self.assert_framed(v,(pos[0],y,pos[1]))
+            # Two 60 Hz ticks per exposure with two movement substeps each.
+            for _ in range(4):
+                if math.dist(path[target],pos)<.12:
+                    target += 1
+                fraction = guard["speed"]/120/math.dist(path[target],pos)
+                pos = [x+(y-x)*fraction for x,y in zip(pos,path[target])]
+
+    def test_west_aisle_stays_locked_as_the_watchman_passes(self):
+        views = film.patrol_views(camera="fixed")
+        self.assertEqual(len(views),12*film.FPS)
+        self.assertEqual(film.patrol_views(12,"fixed"),views[::12])
+        self.assertEqual(len({(eye(v),v["yaw"],v["pitch"]) for v in views}),1)
+        guard = self.entities["meridian-watchman"]
+        x,_,z = guard["transform"]["position"]
+        for i,v in enumerate(views):
+            self.assertAlmostEqual(v["animation_time"]*60,2*i)
+            self.assertIsNone(v["escort"])
+            self.assertEqual(v["levels"],[0]*12)
+            if 2 <= v["animation_time"] <= 7:
+                for y in (0,1.9):
+                    self.assert_framed(v,(x,y,z-guard["speed"]*v["animation_time"]))
+
+    def test_listening_take_cuts_from_face_to_shoulder(self):
+        views = film.patrol_views(camera="listen")
+        self.assertEqual(len(views),432)
+        for stride in (12,24):
+            self.assertEqual(film.patrol_views(stride,"listen"),views[::stride])
+        shots = [list(rows) for _,rows in groupby(views,key=lambda v:v["shot"])]
+        self.assertEqual([len(s) for s in shots],[180,252])
+        for i,v in enumerate(views):
+            self.assertAlmostEqual(v["animation_time"]*60,2*i)
+            self.assertIsNone(v["escort"])
+            self.assertEqual(v["levels"],[0]*12)
+            if i and i!=180:
+                self.assertLess(math.dist(eye(v),eye(views[i-1])),.025,v["id"])
+                self.assertLess(abs(v["yaw"]-views[i-1]["yaw"]),.65,v["id"])
+            if 132<=i<=276:
+                x,y,z = eye(v)
+                self.assertEqual(z<.05,i<180)
+                self.assertEqual(math.cos(math.radians(v["yaw"]))>0,i<180)
+                self.assert_framed(v,(-2.15,1.54,-.04))
+
+    def test_listening_capture_rejects_drift_missing_lift_or_cut(self):
+        views = film.patrol_views(12,"listen")
+        for i,v in enumerate(views):
+            tick = 24*i
+            z = 2.45 if tick<264 else .05 if tick<=648 else -1.8
+            h = 1.57 if 384<=tick<=552 else .93
+            v["pose"] = (f"DL64 tour frame={i} tick={tick} guard=-2.1,{z} "
+                         f"hand=-1.7,{h},0 lamp=-1.7,{h-.337},0")
+        self.assertEqual(meridian_tour.verify_listen(views)["shoulder_cut_tick"],360)
+        for i,field,value in ((15,"shot",views[0]["shot"]),
+                              (16,"pose",views[16]["pose"].replace("-2.1","-2.4")),
+                              (17,"pose",views[17]["pose"].split("hand=")[0]+
+                               "hand=-1.7,1.0,0 lamp=-1.7,.663,0")):
+            invalid = views.copy()
+            invalid[i] = dict(views[i],**{field:value})
+            with self.assertRaises(ValueError):
+                meridian_tour.verify_listen(invalid)
+
     def test_effects_and_capture_isolation(self):
+        with self.assertRaisesRegex(ValueError,"Patrol"):
+            build.build_rom(Path("."),meridian=True,capture=True,meridian_tour=1,meridian_patrol="tracking")
         for conflict in (dict(meridian_moonlab=True),dict(meridian_afterglow=True),
                          dict(meridian_palette="eclipse"),dict(meridian_resident=True)):
             with self.assertRaisesRegex(ValueError,"Vigil"):

@@ -49,6 +49,18 @@ static void attachment_poses(void) {
     CHECK(rig && rig->socket_count);
     DlGame sample = game;
     DlEnemy *guard = sample.enemies;
+    /* The head can scan in either direction at the same planted pose.
+     * A visible target overrides the glance even before awareness rises. */
+    guard->animation_speed = .5625f;
+    DlVec3 forward = {guard->position.x, guard->position.y+1.6f, guard->position.z-2};
+    DlAnimationDecision up = dl_animation_decide(rig,guard,forward,2);
+    DlAnimationDecision down = dl_animation_decide(rig,guard,forward,6);
+    CHECK(up.head_yaw > .5f && up.head_pitch < -.1f);
+    CHECK(down.head_yaw < -.5f && down.head_pitch > .1f);
+    CHECK(up.second_time == down.second_time);
+    guard->sees_player = true;
+    DlAnimationDecision alert = dl_animation_decide(rig,guard,forward,2);
+    CHECK(fabsf(alert.head_yaw) < .001f && fabsf(alert.head_pitch) < .001f);
     for (int state=DL_PATROL; state<=DL_CHASE; ++state) for (int i=0; i<33; ++i) {
         guard->state = (DlGuardState)state;
         guard->sees_player = state == DL_CHASE;
@@ -68,7 +80,7 @@ static void attachment_poses(void) {
         dl_meridian_lantern_update(&sample);
         CHECK(sample.lantern.intensity > 0);
         for (int j=0; j<rig->socket_count; ++j) if (!strcmp(rig->sockets[j].id,"hand_r")) {
-            DlVec3 hand = dl_animation_point(&full[rig->sockets[j].bone],(DlVec3){-.39f,.847f,.028f});
+            DlVec3 hand = dl_animation_point(&full[rig->sockets[j].bone],(DlVec3){-.325f,.842f,.028f});
             float s = sinf(guard->yaw), c = cosf(guard->yaw);
             CHECK(sample.lantern_grip.x == guard->position.x + c*hand.x + s*hand.z);
             CHECK(sample.lantern_grip.y == guard->position.y + hand.y);
@@ -86,10 +98,20 @@ static void patrol(void) {
     int visited = 0;
     bool checked_shadow = false, footfall = false;
     float low = INFINITY, high = -INFINITY, back = INFINITY, front = -INFINITY;
-    for (int i = 0; i < 30 * DL_TICK_RATE && visited < watch->patrol_count; ++i) {
+    float length = 0;
+    for (int i = 0; i < watch->patrol_count; ++i) {
+        DlVec3 a = watch->patrol[i], b = watch->patrol[(i+1)%watch->patrol_count];
+        length += hypotf(a.x-b.x, a.z-b.z);
+    }
+    CHECK(watch->speed > 0);
+    int deadline = (int)ceilf(length / watch->speed + 1) * DL_TICK_RATE;
+    int last_contact = 0;
+    for (int i = 0; i < deadline && visited < watch->patrol_count; ++i) {
         int target = guard->patrol_index;
         CHECK(target >= 0 && target < watch->patrol_count);
+        float yaw = guard->yaw;
         update((DlInput){0});
+        CHECK(fabsf(remainderf(guard->yaw-yaw, 6.283185307f)) < .1f);
         CHECK(guard->state == DL_PATROL && !guard->sees_player && guard->awareness == 0);
         if (guard->patrol_index != target) {
             DlVec3 p = watch->patrol[target];
@@ -97,8 +119,12 @@ static void patrol(void) {
             CHECK(hypotf(p.x-guard->position.x, p.z-guard->position.z) < .16f);
             ++visited;
         }
-        for (int j = 0; j < game.event_count; ++j)
-            if (game.events[j].kind == DL_EVENT_GUARD_CONTACT) footfall = true;
+        for (int j = 0; j < game.event_count; ++j) {
+            if (game.events[j].kind != DL_EVENT_GUARD_CONTACT) continue;
+            CHECK(abs(i+1-last_contact-64) <= 1);
+            last_contact = i+1;
+            footfall = true;
+        }
         DlVec3 grip = game.lantern_grip;
         float reach = (grip.x-guard->position.x)*sinf(guard->yaw) +
                       (grip.z-guard->position.z)*cosf(guard->yaw);
@@ -118,6 +144,33 @@ static void patrol(void) {
     CHECK(visited == watch->patrol_count && footfall && checked_shadow);
     CHECK(high > low && front-back > .05f);
 }
+
+#ifdef DL_MERIDIAN_LISTEN
+static void listening_take(void) {
+    CHECK(dl_game_start(&game,&dl_demo_level,-1) && game.enemy_count==1);
+    const DlEnemy *guard = game.enemies;
+    float distance = 0;
+    for (int tick = 1; tick <= 864; ++tick) {
+        DlVec3 before = game.lantern_grip;
+        update((DlInput){0});
+        CHECK(guard->state==DL_PATROL && !guard->heard_sound && !guard->sees_player);
+        DlVec3 grip = game.lantern_grip;
+        if (tick > 30) {
+            CHECK(hypotf(hypotf(grip.x-before.x,grip.z-before.z),grip.y-before.y)<.035f);
+        }
+        if (tick==264) distance=guard->animation_distance;
+        if (tick>=264 && tick<=648) {
+            CHECK(fabsf(guard->position.z-.05f)<.001f && guard->animation_distance==distance);
+            CHECK(hypotf(grip.x-game.lantern.position.x,grip.z-game.lantern.position.z)<.001f);
+            if (tick>264) for (int i=0; i<game.event_count; ++i)
+                CHECK(game.events[i].kind!=DL_EVENT_GUARD_CONTACT);
+        }
+        if (tick>=384 && tick<=552) CHECK(grip.y>1.50f && game.lantern.position.y>1.16f);
+        if (tick>=696) CHECK(grip.y<1.15f);
+    }
+    CHECK(guard->position.z < -1.8f);
+}
+#endif
 
 static int start_index(const char *name) {
     for (int i = 0; i < dl_demo_level.test_start_count; ++i)
@@ -508,6 +561,9 @@ static void loot(void) {
 int main(int argc, char **argv) {
     CHECK(argc == 2);
     if (!strcmp(argv[1],"patrol")) patrol();
+#ifdef DL_MERIDIAN_LISTEN
+    else if (!strcmp(argv[1],"listen")) listening_take();
+#endif
     else if (!strcmp(argv[1],"exposure")) exposure();
     else if (!strcmp(argv[1],"archive")) archive_lights();
     else if (!strcmp(argv[1],"archive-perception")) archive_perception();

@@ -417,6 +417,20 @@ def _tr(matrix):
     return [float(v) for v in pos],[float(rot.x),float(rot.y),float(rot.z),float(rot.w)]
 
 
+def _action_samples(action, scene_fps):
+    """Return endpoint-inclusive Blender frames and the exported clip rate."""
+    start,end=action['dl64_frame_start'],action['dl64_frame_end']
+    step=action.get('dl64_sample_step',1)
+    if type(step) is not int or step<1:
+        raise ValueError(f'{action.name} requires a positive integer dl64_sample_step')
+    if start!=int(start) or end!=int(end) or end<=start or (end-start)%step:
+        raise ValueError(f'{action.name} needs an increasing whole-frame range divisible by dl64_sample_step')
+    fps=scene_fps/step
+    if not 1<=fps<=120:
+        raise ValueError(f'{action.name} requires a sampled rate between 1 and 120 fps')
+    return range(int(start),int(end)+1,step),fps
+
+
 def export(scene=None, output=None):
     scene=scene or bpy.context.scene;output=Path(output or ROOT/'content/assets/guard').resolve()
     objects=[o for o in scene.objects if o.type=='MESH' and o.get('dl64_character_id')=='basic-guard']
@@ -456,12 +470,14 @@ def export(scene=None, output=None):
                 lookup[key]=len(verts);verts.append(list(pos));normals.append(list(normal));uvs.append(tex);joints.append(bone)
             indices.append(lookup[key])
     previous_action=rig.animation_data.action;previous_frame=scene.frame_current;previous_subframe=scene.frame_subframe
+    scene_fps=scene.render.fps/scene.render.fps_base
     clips=[]
     try:
         for action in sorted((a for a in bpy.data.actions if a.get('dl64_clip_id')),key=lambda a:a['dl64_clip_id']):
             rig.animation_data.action=action
-            start,end=int(action['dl64_frame_start']),int(action['dl64_frame_end']);frames=[]
-            for frame in range(start,end+1):
+            samples,fps=_action_samples(action,scene_fps)
+            frames=[]
+            for frame in samples:
                 scene.frame_set(frame);bpy.context.view_layer.update()
                 translations,rotations=[],[]
                 for bone in bones:
@@ -469,9 +485,9 @@ def export(scene=None, output=None):
                     local=pose.parent.matrix.inverted()@pose.matrix if pose.parent else pose.matrix
                     pos,rot=_tr(TO_GAME@local@TO_BLENDER);translations.append(pos);rotations.append(rot)
                 frames.append({'translations':translations,'rotations':rotations})
-            fps=scene.render.fps/scene.render.fps_base
+            # Markers live on the original timeline, including between sampled poses.
             clips.append({'id':action['dl64_clip_id'],'loop':bool(action['dl64_loop']),'fps':fps,
-                'frames':frames,'events':[{'id':m.name,'time':(m.frame-start)/fps} for m in action.pose_markers],
+                'frames':frames,'events':[{'id':m.name,'time':(m.frame-samples.start)/scene_fps} for m in action.pose_markers],
                 'stride_length':float(action.get('dl64_stride_length',0))})
     finally:
         rig.animation_data.action=previous_action;scene.frame_set(previous_frame,subframe=previous_subframe)

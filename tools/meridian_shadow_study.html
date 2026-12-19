@@ -33,14 +33,14 @@ input { min-width:86px; flex:1; accent-color:#e7c694; cursor:pointer }
 <p>One walk cycle projected from the moon onto a 4 × 1.5 m patch of floor.
 Only the palette changes in the middle panel. Gold marks errors in coverage.</p>
 <section>
-<figure><figcaption>Projection</figcaption><canvas width="32" height="64"></canvas>535 triangles</figure>
-<figure><figcaption>CI8 shadow</figcaption><canvas width="32" height="64"></canvas>4 KiB · 8 poses</figure>
+<figure><figcaption>Projection</figcaption><canvas width="32" height="64"></canvas>{{triangles}} triangles</figure>
+<figure><figcaption>CI8 shadow</figcaption><canvas width="32" height="64"></canvas>{{kib}} KiB · {{phases}} poses</figure>
 <figure><figcaption>Difference</figcaption><canvas width="32" height="64"></canvas>Absolute error</figure>
 </section>
 <nav aria-label="Walk cycle controls">
 <button id="play">Play</button>
 <button id="back" aria-label="Previous pose">←</button>
-<input type="range" min="0" max="15" value="1" step="1" aria-label="Walk phase">
+<input type="range" min="0" value="1" step="1" aria-label="Walk phase">
 <button id="next" aria-label="Next pose">→</button>
 </nav>
 <footer>
@@ -48,22 +48,26 @@ Only the palette changes in the middle panel. Gold marks errors in coverage.</p>
 <span id="mode"></span>
 <strong id="overlap"></strong>
 </footer>
-<p>Even phases supplied the eight palette samples. Odd phases test interpolation against a fresh projection.
+<p>Even phases supplied the {{phases}} palette samples. Odd phases test interpolation against a fresh projection.
 Overlap measures the shared coverage divided by the combined coverage, including partially shaded pixels.</p>
 <p>One position and heading. The study isolates the silhouette before applying the stained glass or floor lighting.</p>
 </main>
 <script>
 const bytes = Uint8Array.from(atob("{{masks}}"), c => c.charCodeAt(0));
-const indices = bytes.subarray(16*2048,17*2048), rows = bytes.subarray(17*2048);
 const slider = document.querySelector("input"), play = document.querySelector("#play");
 const panels = [...document.querySelectorAll("canvas")].map(c => c.getContext("2d"));
+const {width,height} = panels[0].canvas;
+const phases = {{phases}}, poses = 2*phases, texels = width*height;
+const indices = bytes.subarray(poses*texels,(poses+1)*texels), rows = bytes.subarray((poses+1)*texels);
+slider.max = poses-1;
 function draw(j) {
     slider.value = j;
     let shared = 0, total = 0;
-    const images = panels.map(c => c.createImageData(32,64));
-    for (let p=0; p<2048; ++p) {
-        const i = (p%32)*64+63-(p>>5), row = 8*indices[i], phase = j>>1;
-        const actual = bytes[j*2048+i], a = rows[row+phase], b = rows[row+(phase+1)%8];
+    const images = panels.map(c => c.createImageData(width,height));
+    for (let p=0; p<texels; ++p) {
+        const i = (p%width)*height+height-1-Math.floor(p/width);
+        const row = phases*indices[i], phase = j>>1;
+        const actual = bytes[j*texels+i], a = rows[row+phase], b = rows[row+(phase+1)%phases];
         const decoded = j%2 ? (a+b+1)>>1 : a;
         shared += Math.min(actual,decoded);
         total += Math.max(actual,decoded);
@@ -77,7 +81,7 @@ function draw(j) {
         }
     }
     panels.forEach((c,n) => c.putImageData(images[n],0,0));
-    document.querySelector("#phase").textContent = "Walk phase " + j + "/16";
+    document.querySelector("#phase").textContent = "Walk phase " + j + "/" + poses;
     document.querySelector("#mode").textContent = j%2 ? "Held out · interpolated" : "Baked sample";
     document.querySelector("#overlap").textContent = (100*shared/total).toFixed(2) + "% overlap";
 }
@@ -87,10 +91,10 @@ function pause() {
     timer = null;
     play.textContent = "Play";
 }
-function step(delta) { draw((Number(slider.value)+16+delta)%16); }
+function step(delta) { draw((Number(slider.value)+poses+delta)%poses); }
 play.onclick = () => {
     if (timer) return pause();
-    timer = setInterval(() => step(1),125);
+    timer = setInterval(() => step(1),2000/poses);
     play.textContent = "Pause";
 };
 slider.oninput = () => { pause(); draw(Number(slider.value)); };

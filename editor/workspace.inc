@@ -17,14 +17,23 @@
         if(!panels_.contains(name))throw std::runtime_error("Unknown panel: "+name);
         panels_.at(name)=visible;if(visible)focusPanel_=name;
         engine_.SetEditorResourcePanelsVisible(panels_.at("Renderer resources"));
+#ifdef LE_BUI
+        RebuildNativeUi();
+#endif
     }
+#ifndef LE_BUI
     bool BeginPanel(const char* name) {
         ImGui::SetNextWindowSize(ImVec2(360,540),ImGuiCond_FirstUseEver);
         return ImGui::Begin(name,&panels_.at(name));
     }
+#endif
+
     void ResetWorkspace() {
         for(auto& [name,visible]:panels_)visible=name=="Objects"||name=="Inspector";
         engine_.SetEditorResourcePanelsVisible(false);engine_.ResetEditorLayout();
+#ifdef LE_BUI
+        nativeTab_="Inspector";RebuildNativeUi();
+#endif
     }
     void Defer(std::function<void()> action){uiActions_.push_back(std::move(action));}
     const Json* StreamingInfo() const {
@@ -55,6 +64,7 @@
     char newTransitionId_[65]="new-gate";
     std::string newTransitionFrom_,newTransitionTo_;
     float newGateMinimum_[3]={-.03f,-1,-.5f},newGateMaximum_[3]={.03f,3,.5f};
+#ifndef LE_BUI
     void DrawPolicyBounds(const std::string& id,const std::string& key,const Json& bounds,const char* label,const std::string& op) {
         ImGui::PushID((op+":"+id+":"+key).c_str());
         auto [iterator,inserted]=streamBoundsInputs_.try_emplace(op+":"+id+":"+key);auto& input=iterator->second;
@@ -70,6 +80,9 @@
         }
         ImGui::EndDisabled();if(input.pending)ImGui::TextWrapped("Bounds have unapplied edits.");ImGui::PopID();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawStreaming() {
         if(BeginPanel("Streaming")) {
             if(const auto* info=StreamingInfo()) {
@@ -225,6 +238,9 @@
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawWorkspaceMenu() {
         const bool playing=engine_.IsPlaying(),locked=playing||Busy()||!pendingAction_.empty();
         if(ImGui::BeginMenu("File")) {
@@ -319,6 +335,9 @@
             ImGui::TextDisabled("(?)");if(ImGui::IsItemHovered())ImGui::SetTooltip("%s",status_.c_str());
         }
     }
+#endif
+
+#ifndef LE_BUI
     void FinishWorkspace() {
         UpdateStreamObjectSelection();
         if(panels_.at("Streaming"))DrawStreaming();
@@ -342,3 +361,4 @@
         const auto state=Json(panels_).dump();
         if(state!=savedPanels_)try{AtomicWrite(queue_/"workspace-v2.json",state);savedPanels_=state;}catch(const std::exception& e){status_=e.what();}
     }
+#endif

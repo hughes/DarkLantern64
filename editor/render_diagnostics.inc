@@ -87,11 +87,15 @@
         return {{"kind",kind},{"id",id},{"selected_ids",ids},{"selected_region",streamPreviewSelectedRegion_},
             {"selected_transition",streamPreviewSelectedGate_},{"diagnostics",diagnostics}};
     }
+#ifndef LE_BUI
     void DrawResourceLink(const char* kind,const std::string& id,bool enabled=true) {
         ImGui::BeginDisabled(!enabled||Busy()||engine_.IsPlaying());
         if(ImGui::SmallButton((std::string(kind)+": "+id).c_str()))Defer([this,kind=std::string(kind),id]{SelectResourceWitness({{"kind",kind},{"id",id}});});
         ImGui::EndDisabled();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawPolicyCases(const Json& policy) {
         if(!policy.is_object()){ImGui::TextDisabled("Lighting policy unavailable; refresh diagnostics.");return;}
         for(const char* phase:{"cases","change_cases"}) {
@@ -101,6 +105,9 @@
         }
         ImGui::TextWrapped("%s",policy.value("scope",std::string("Shared target policy on published models; desktop rendering and frame time are separate measurements.")).c_str());
     }
+#endif
+
+#ifndef LE_BUI
     void DrawWitness(const Json& witness,bool current) {
         const std::string anchor=witness.value("anchor",std::string());if(!anchor.empty())DrawResourceLink("region",anchor);
         for(const auto& gate:witness.value("gates",Json::array()))DrawResourceLink("transition",gate.get<std::string>());
@@ -113,6 +120,9 @@
             ImGui::TreePop();
         }
     }
+#endif
+
+#ifndef LE_BUI
     void DrawRenderDiagnostics() {
         const auto state=RenderDiagnostics();const bool current=!state.at("cooked_stale").get<bool>();
         ImGui::SeparatorText("Rendering paths and resource witnesses");
@@ -155,3 +165,4 @@
             ImGui::TextWrapped("Runtime measured heap and timing are recorded by runtime inspection and performance evidence. They overlap some estimates and must not be added to the known-array subtotal.");
         }
     }
+#endif

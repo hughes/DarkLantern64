@@ -1,4 +1,5 @@
 """Measure level switching and verify responsive, camera-preserving draft refresh."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -13,6 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--editor", type=Path, default=ROOT/"editor/bazel-bin/darklantern64_scene_editor.exe")
+    args = parser.parse_args()
+    executable = args.editor.resolve()
     private = ROOT / ".dev/iteration-verification" / uuid.uuid4().hex
     private.mkdir(parents=True)
     for folder in ("content", "tools", "src"):
@@ -33,7 +38,7 @@ def main():
     startup.dwFlags = subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = subprocess.SW_HIDE
     with (private/"editor.log").open("w") as log:
-        process = subprocess.Popen([str(ROOT/"editor/bazel-bin/darklantern64_scene_editor.exe"), str(private)],
+        process = subprocess.Popen([str(executable), str(private)],
             cwd=private, stdout=log, stderr=log, startupinfo=startup)
         client = EditorClient(private/".dev/editor/project", process)
         def wait_preview():
@@ -83,6 +88,8 @@ def main():
             current = camera()
             assert current["position"]==focused["position"] and current["rotation_quaternion"]==focused["rotation_quaternion"]
             client.request("undo")
+            restored = wait_preview()
+            assert all(e["id"] != "camera-check" for e in restored["document"]["entities"]), "Undo retained the added blockout"
             assert camera()["position"]==focused["position"]
             assert tree_hashes(private/"content")==before
             result.update(passed=True, camera_preserved=True, source_unchanged=True)

@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cctype>
+#include <cstdint>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <future>
+#include <iostream>
 #include <map>
 #include <functional>
 #include <set>
@@ -16,12 +18,19 @@
 #include <vector>
 #include <unordered_map>
 #include <lightengine.h>
+#ifdef LE_BUI
+#include <editor/NativeEditorExtension.h>
+#include "native_ui.h"
+#include <stb_image.h>
+#else
 #include <imgui.h>
 #include <imgui_internal.h>
+#endif
 #include <nlohmann/json.hpp>
 #include <util/MatrixUtils.h>
 #include "character_preview.h"
 #include "character_preview_mesh.h"
+#include "catalog_summary.h"
 #include "play_session.h"
 #include "region_authoring.h"
 #include <core/FrameContext.h>
@@ -205,6 +214,7 @@ Json ProjectTool(const fs::path& root, const fs::path& queue, const std::vector<
 
 bool focusProjectTabs = false;
 
+#ifndef LE_BUI
 void ProjectLayout(ImGuiID root)
 {
     focusProjectTabs = true;
@@ -217,6 +227,8 @@ void ProjectLayout(ImGuiID root)
         "Play Inspector","Build & Diagnostics","Project Status","Audio Memory","Controls","Image Viewer","Texture Browser"})
         ImGui::DockBuilderDockWindow(name,inspector);
 }
+#endif
+
 
 struct JobResult { bool ok = false; std::string message; Json report; Json project; };
 
@@ -247,11 +259,23 @@ class DemoEditor
         LoadAudio();
     }
 
+    ~DemoEditor()
+    {
+#ifdef LE_BUI
+        engine_.SetNativeEditorExtension(nullptr);
+#endif
+    }
+
     void Initialize()
     {
         const Json cooked = ProjectCommand({L"cook",L"--level",source_.wstring()});
         AdoptLevel(cooked);
+#ifdef LE_BUI
+        engine_.SetEditorLayout(queue_ / "layout-project-v3.ini");
+        ConfigureNativeWorkspace();
+#else
         engine_.SetEditorLayout(queue_ / "layout-project-v2.ini", ProjectLayout);
+#endif
         engine_.SetSceneOpenHandler([this](const std::string& path) {
             try
             {
@@ -287,7 +311,9 @@ class DemoEditor
         engine_.SetWindowSize(1440, 960);
         engine_.SetAuthoringCommandHandler([this](const std::string& op,std::optional<EntityId> id){editorCommands_.emplace_back(op,id);});
         LoadWorkspace();
+#ifndef LE_BUI
         engine_.SetEditorMenuHandler([this]{DrawWorkspaceMenu();});
+#endif
         engine_.SetEditorResourcePanelsVisible(panels_.at("Renderer resources"));
         initialized_=true;
         RegisterLevels();
@@ -302,12 +328,12 @@ class DemoEditor
             SyncStreamBoundsHandle();
             SyncPreviewTransforms();
             PollPreparation();
-            if(!ImGui::GetCurrentContext()||!ImGui::IsAnyItemActive())ObserveDocument();
             PollJob();
             PollProjectStatus();
             PollCommands();
             auto actions=std::move(uiActions_);uiActions_.clear();
             for(auto& action:actions)try{action();}catch(const std::exception& e){status_=e.what();ShowPanel("Build & Diagnostics");}
+            if(!engine_.IsEditorInteractionActive())ObserveDocument();
             auto commands=std::move(editorCommands_);editorCommands_.clear();
             for(const auto& [op,id]:commands)try {
                 if(engine_.IsPlaying()||Busy())continue;
@@ -330,10 +356,13 @@ class DemoEditor
                 try{StartNative(nativeStart_);}catch(const std::exception& e){nativeError_=e.what();status_=e.what();ShowPanel("Play Inspector");}
             }
             if (reloadPreview_) { reloadPreview_ = false; ReloadPreviewKeepingCamera(); }
-            if(structureDirty_&&!Busy()&&!engine_.IsPlaying()&&pendingAction_.empty()&&lastPreviewDraft_!=AuthorSnapshot().dump()) {
+            if(structureDirty_&&!Busy()&&!engine_.IsPlaying()&&!engine_.IsEditorInteractionActive()&&pendingAction_.empty()&&lastPreviewDraft_!=AuthorSnapshot().dump()) {
                 lastPreviewDraft_=AuthorSnapshot().dump();
                 try{BeginPreparation("preview");}catch(const std::exception& e){status_=e.what();ShowPanel("Build & Diagnostics");}
             }
+#ifdef LE_BUI
+            RefreshNativeWorkspace();
+#endif
             engine_.Update();
             engine_.Render();
             ++frame_;
@@ -345,8 +374,8 @@ class DemoEditor
                 captureId_.clear();
                 const fs::path output = queue_ / "captures" / (id + ".png");
                 fs::create_directories(output.parent_path());
-                const bool ok = engine_.CaptureFramePng(output);
-                Respond(id, ok, ok ? Json{{"path",output.string()},{"type","LightEngine viewport"}} : Json{{"error","CaptureFramePng failed"}});
+                const bool ok = captureEditor_ ? engine_.CaptureEditorFramePng(output) : engine_.CaptureFramePng(output);
+                Respond(id, ok, ok ? Json{{"path",output.string()},{"type",captureEditor_?"Project editor":"LightEngine viewport"}} : Json{{"error","Frame capture failed"}});
             }
         }
         engine_.ExitPlayMode();
@@ -400,7 +429,7 @@ class DemoEditor
     std::string audioStatus_, audioScenario_;
     std::string jobId_, jobSnapshot_, captureId_;
     std::future<JobResult> job_;
-    bool dirty_ = false, reloadPreview_ = false, structureDirty_ = false;
+    bool dirty_ = false, reloadPreview_ = false, structureDirty_ = false, captureEditor_ = false;
     int frame_ = 0, captureFrame_ = 0;
 
 #include "native_play.inc"
@@ -411,6 +440,13 @@ class DemoEditor
 #include "stream_workspace.inc"
 #include "render_diagnostics.inc"
 #include "project_status.inc"
+#ifdef LE_BUI
+#include "native_workspace.inc"
+#include "native_authoring.inc"
+#include "native_streaming.inc"
+#include "native_diagnostics.inc"
+#include "native_resources.inc"
+#endif
 
     bool Busy() const { return job_.valid()||preparation_.valid(); }
     static std::string LevelLabel(std::string title)
@@ -437,7 +473,9 @@ class DemoEditor
             levels.emplace_back(path,LevelLabel(level.at("title"))+" ("+level.at("file").get<std::string>()+")");
             engine_.OnLevelLoaded(path,[this](Scene& scene) { BindScene(scene); });
             engine_.OnUpdate(path,[this](Scene& scene,bool playing,FrameContext& frame) { if(!playing){UpdateCharacters(scene,frame.dt);UpdateStreamPreview(scene,frame);} });
+#ifndef LE_BUI
             engine_.OnImGui(path,[this] { Draw(); });
+#endif
         }
         engine_.SetRegisteredLevels(std::move(levels));
     }
@@ -607,6 +645,9 @@ class DemoEditor
     }
     Json Layout() const
     {
+#ifdef LE_BUI
+        return NativeLayout();
+#else
         Json windows = Json::array();
         for (const char* name : {"Objects","Inspector","Levels","Blockout & Groups","Assets","Environment","Animation",
                                 "Play Inspector","Build & Diagnostics","Project Status","Audio Memory","Controls","Viewport","Entity List","Selected Entity","Image Viewer","Texture Browser"})
@@ -617,6 +658,7 @@ class DemoEditor
         return {{"settings",(queue_/"layout-project-v2.ini").string()},{"windows",windows},{"panels",panels_},
             {"viewport_selection",viewportSelection?Json(*viewportSelection):Json(nullptr)},
             {"menus",{"File","Edit","Create","Window","View","Build","Help"}}};
+#endif
     }
     void Respond(const std::string& id, bool ok, Json result)
     {
@@ -1659,8 +1701,8 @@ class DemoEditor
                 fs::remove(path);
                 const Json args = request.value("args",Json::object());
                 SyncStreamBoundsHandle();
-                ObserveDocument();
-                if (op == "inspect") { Respond(id,true,{{"document",document_},{"source",source_.string()},{"output",output_.string()},{"scene_path",scenePath_},{"catalog",catalog_},{"pending_action",pendingAction_},{"dirty",dirty_},{"busy",Busy()},{"status",status_},{"report",report_},{"stream_cook_report",streamCookReport_},{"stream_cook_report_path",streamCookReportPath_.string()},{"enemy_types",EnemyTypes()},{"prefabs",PrefabCatalog()},{"frame",frame_},{"preparing",preparationKind_},{"last_preparation",lastPreparation_},{"preview_refresh_pending",structureDirty_},{"audio",AudioState()},{"animation",AnimationState()},{"play",NativeState()},{"stream_preview",StreamPreviewState()},{"stream_bounds_handle",StreamBoundsState()},{"project_status",ProjectStatusState()},{"selection",selection_},{"history",{{"can_undo",history_.CanUndo()},{"can_redo",history_.CanRedo()}}}}); continue; }
+                if(!engine_.IsEditorInteractionActive())ObserveDocument();
+                if (op == "inspect") { Respond(id,true,{{"document",document_},{"source",source_.string()},{"output",output_.string()},{"scene_path",scenePath_},{"catalog",dl64::CatalogSummary(catalog_)},{"pending_action",pendingAction_},{"dirty",dirty_},{"busy",Busy()},{"status",status_},{"report",report_},{"stream_cook_report",streamCookReport_},{"stream_cook_report_path",streamCookReportPath_.string()},{"enemy_types",EnemyTypes()},{"prefabs",PrefabCatalog()},{"frame",frame_},{"preparing",preparationKind_},{"last_preparation",lastPreparation_},{"preview_refresh_pending",structureDirty_},{"audio",AudioState()},{"animation",AnimationState()},{"play",NativeState()},{"stream_preview",StreamPreviewState()},{"stream_bounds_handle",StreamBoundsState()},{"project_status",ProjectStatusState()},{"selection",selection_},{"history",{{"can_undo",history_.CanUndo()},{"can_redo",history_.CanRedo()}}}}); continue; }
                 if (op == "get_audio_memory") { Respond(id,true,AudioState()); continue; }
                 if (op == "get_animation") { Respond(id,true,AnimationState()); continue; }
                 if (op == "get_layout") { Respond(id,true,Layout()); continue; }
@@ -1757,6 +1799,7 @@ class DemoEditor
                 else if (op == "capture")
                 {
                     if (!captureId_.empty()) throw std::runtime_error("Capture already pending");
+                    captureEditor_ = args.value("editor",false);
                     captureId_ = id; captureFrame_ = frame_ + 3;
                 }
                 else if (op == "reload")
@@ -1772,6 +1815,7 @@ class DemoEditor
             }
         }
     }
+#ifndef LE_BUI
     static ImU32 MarkerColor(const std::string& kind)
     {
         if (kind=="guard") return IM_COL32(239,90,75,255);
@@ -1781,6 +1825,9 @@ class DemoEditor
         if (kind=="light") return IM_COL32(246,174,65,255);
         return IM_COL32(197,190,232,255);
     }
+#endif
+
+#ifndef LE_BUI
     void DrawLevels()
     {
         if (panels_.at("Levels")) {
@@ -1881,6 +1928,9 @@ class DemoEditor
             ImGui::EndPopup();
         }
     }
+#endif
+
+#ifndef LE_BUI
     void DrawAssets() {
             if (BeginPanel("Assets"))
             {
@@ -1923,6 +1973,9 @@ class DemoEditor
             }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawObjects() {
         if(BeginPanel("Objects")) {
             ImGui::SetNextItemWidth(-1);
@@ -1949,6 +2002,9 @@ class DemoEditor
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawEnemy(std::string id)
     {
         // A local snapshot stays valid when Add waypoint grows the object array.
@@ -2070,6 +2126,9 @@ class DemoEditor
         ImGui::TextWrapped("Select a route point above to edit XYZ. Save + Cook adds its viewport marker; use Entity List to select its gizmo. Points are visited in order, then the route loops. Keep each segment clear of walls: navigation currently follows straight segments.");
         ImGui::TextWrapped("Existing waypoints may be shared by several routes. Editing one moves it for all users. Removing a route entry keeps the waypoint object; Delete waypoint refuses points still in use.");
     }
+#endif
+
+#ifndef LE_BUI
     void DrawCharacter(const std::string& id)
     {
         if (characterDiagnostics_.contains(id))
@@ -2122,6 +2181,9 @@ class DemoEditor
         ImGui::TextWrapped("Preview controls do not change saved gameplay behavior. %s. Lighting remains the desktop preview; Play level checks the N64 result.",
             instance.dynamicMesh?"Connected triangles use exact one-weight deformation":"Rigid joint parts need uniform entity scale");
     }
+#endif
+
+#ifndef LE_BUI
     void DrawProperties()
     {
         if (BeginPanel("Inspector"))
@@ -2195,6 +2257,9 @@ class DemoEditor
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawEnvironment()
     {
 
@@ -2239,6 +2304,9 @@ class DemoEditor
         }
         ImGui::EndDisabled();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawMaterial(const std::string& id)
     {
         if (!ImGui::CollapsingHeader("Material")) return;
@@ -2301,6 +2369,8 @@ class DemoEditor
         }
         ImGui::EndDisabled();
     }
+#endif
+
     void RefreshStreamCookReport()
     {
         streamCookReport_=Json::object();streamCookReportPath_.clear();savedRomDiagnostics_=Json::object();savedRomBindings_=Json::object();diagnosticsChecked_={};
@@ -2339,6 +2409,7 @@ class DemoEditor
             }
         }catch(const std::exception&){}
     }
+#ifndef LE_BUI
     void DrawBuild()
     {
         if (BeginPanel("Build & Diagnostics"))
@@ -2377,17 +2448,26 @@ class DemoEditor
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     static void AudioInteger(Json& object, const char* key, const char* label)
     {
         int value = object.value(key,0);
         if (ImGui::InputInt(label,&value)) object[key] = value;
     }
+#endif
+
+#ifndef LE_BUI
     static void AudioKiB(Json& object, const char* key, const char* label)
     {
         float value = object.contains(key) && object[key].is_number() ? object[key].get<float>()/1024.f : 0;
         if (ImGui::DragFloat(label,&value,.25f,0,8192,"%.2f KiB",ImGuiSliderFlags_AlwaysClamp))
             object[key] = static_cast<int64_t>(std::llround(value*1024.0));
     }
+#endif
+
+#ifndef LE_BUI
     void DrawAudio()
     {
         if (BeginPanel("Audio Memory"))
@@ -2487,6 +2567,9 @@ class DemoEditor
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void Draw()
     {
         if(panels_.at("Play Inspector"))DrawNative();
@@ -2529,6 +2612,8 @@ class DemoEditor
             ImGui::MarkIniSettingsDirty();
         }
     }
+#endif
+
 };
 } // namespace
 
@@ -2551,6 +2636,7 @@ int main(int argc, char** argv)
     }
     catch (const std::exception& error)
     {
+        std::cerr << "Editor failed: " << error.what() << std::endl;
         MessageBoxA(nullptr,error.what(),"DarkLantern64 editor",MB_OK|MB_ICONERROR);
         return 1;
     }

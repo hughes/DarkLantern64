@@ -23,7 +23,14 @@
     }
     void UpdateAuthorDirty(){dirty_=document_!=Json::parse(sourceSnapshot_)||
         (!streamDraft_.is_null()&&(streamSnapshot_.empty()||streamDraft_!=Json::parse(streamSnapshot_)));}
-    void ObserveDocument(){if(!engine_.IsPlaying())history_.Commit(AuthorSnapshot());}
+    bool DeferHistory() const {
+#ifdef LE_BUI
+        return nativeContinuousAction_;
+#else
+        return false;
+#endif
+    }
+    void ObserveDocument(){if(!engine_.IsPlaying()&&!DeferHistory())history_.Commit(AuthorSnapshot());}
     void StagePartition(std::vector<std::wstring>& args,const fs::path& stage) const {
         if(streamDraft_.is_null())return;
         AtomicWrite(stage,streamDraft_.dump(2)+"\n");
@@ -252,7 +259,7 @@
             } else throw std::runtime_error("Unknown authoring command");
         }
         CheckAuthorCapacity(candidate);
-        document_=std::move(candidate);streamDraft_=std::move(partition);history_.Commit(AuthorSnapshot(),op);dirty_=true;structureDirty_=true;
+        document_=std::move(candidate);streamDraft_=std::move(partition);if(!DeferHistory())history_.Commit(AuthorSnapshot(),op);dirty_=true;structureDirty_=true;
         if(!created.empty()){selection_.clear();for(const auto& id:created)selection_.insert(id);selected_=created[0];}
         return {{"created",created},{"dirty",true},{"selection",selection_}};
     }
@@ -357,10 +364,11 @@
                 L"--expected-sha256",fs::path(sourceSavedSha_).wstring(),L"--expected-mission-sha256",fs::path(streamSavedSha_).wstring()});
             candidate=result.at("mission_document");
         }else throw std::runtime_error("Unknown region command");
-        streamDraft_=std::move(candidate);history_.Commit(AuthorSnapshot(),op);UpdateAuthorDirty();
+        streamDraft_=std::move(candidate);if(!DeferHistory())history_.Commit(AuthorSnapshot(),op);UpdateAuthorDirty();
         structureDirty_=true;lastPreviewDraft_.clear();
         return {{"draft",streamDraft_},{"dirty",dirty_},{"validation","pending preview"}};
     }
+#ifndef LE_BUI
     void DrawAuthoring() {
         if(BeginPanel("Blockout & Groups")) {
             ImGui::BeginDisabled(engine_.IsPlaying()||Busy());
@@ -395,6 +403,9 @@
         }
         ImGui::End();
     }
+#endif
+
+#ifndef LE_BUI
     void DrawInteractions() {
         const auto* current=Entity(selected_);
         if(!current||current->at("kind")=="spawn"||current->at("kind")=="waypoint"||current->at("kind")=="light")return;
@@ -441,6 +452,9 @@
             ImGui::EndDisabled();
         }
     }
+#endif
+
+#ifndef LE_BUI
     void DrawFloorVertices() {
         const auto* entity=Entity(selected_);
         if(!entity||!entity->contains("floor"))return;
@@ -459,3 +473,4 @@
         ImGui::EndDisabled();
         if(input.pending)ImGui::TextWrapped("Apply the vertices before saving or validating.");
     }
+#endif

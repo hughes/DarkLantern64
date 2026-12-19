@@ -211,6 +211,7 @@
         } else throw std::runtime_error("Unknown Play command");
         return NativeState();
     }
+#ifndef LE_BUI
     void DrawNative() {
         if(BeginPanel("Play Inspector")) {
             if(native_) {
@@ -236,3 +237,4 @@
         }
         ImGui::End();
     }
+#endif

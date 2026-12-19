@@ -1,5 +1,38 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
+config_setting(
+    name = "native_bui",
+    values = {"define": "gui=bui"},
+)
+
+EDITOR_SOURCES = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"] + select({
+    ":native_bui": ["native_ui.h", "native_workspace.inc", "native_authoring.inc", "native_streaming.inc", "native_diagnostics.inc", "native_resources.inc"],
+    "//conditions:default": [],
+})
+
+EDITOR_DEPS = [":catalog_summary", ":character_preview", ":character_preview_mesh", ":region_authoring", "@lightengine//:lightengine"] + select({
+    ":native_bui": ["@bui//:bui"],
+    "//conditions:default": [],
+})
+
+cc_test(
+    name = "native_ui_test",
+    srcs = ["test_native_ui.cpp", "native_ui.h"],
+    deps = ["@bui//:bui"],
+)
+
+cc_library(
+    name = "catalog_summary",
+    hdrs = ["catalog_summary.h"],
+    deps = ["@nlohmann_json//:json"],
+)
+
+cc_test(
+    name = "catalog_summary_test",
+    srcs = ["test_catalog_summary.cpp"],
+    deps = [":catalog_summary"],
+)
+
 cc_library(
     name = "play_session",
     hdrs = ["play_session.h", "stream_play.h"],
@@ -58,23 +91,23 @@ cc_test(
 
 cc_binary(
     name = "darklantern64_project_editor",
-    srcs = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"],
+    srcs = EDITOR_SOURCES,
     copts = select({"@platforms//os:windows": ["/wd4005"], "//conditions:default": []}),
-    deps = [":character_preview", ":character_preview_mesh", ":region_authoring", "@lightengine//:lightengine"],
+    deps = EDITOR_DEPS,
 )
 
 cc_binary(
     name = "darklantern64_editor",
-    srcs = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"],
+    srcs = EDITOR_SOURCES,
     copts = select({"@platforms//os:windows": ["/wd4005"], "//conditions:default": []}),
-    deps = [":character_preview", ":character_preview_mesh", ":region_authoring", "@lightengine//:lightengine"],
+    deps = EDITOR_DEPS,
 )
 
 # Separate executable lets a scene workshop build while the original workshop
 # remains open on Windows, where a running executable cannot be replaced.
 cc_binary(
     name = "darklantern64_scene_editor",
-    srcs = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"],
+    srcs = EDITOR_SOURCES,
     copts = select({"@platforms//os:windows": ["/wd4005"], "//conditions:default": []}),
-    deps = [":character_preview", ":character_preview_mesh", ":region_authoring", "@lightengine//:lightengine"],
+    deps = EDITOR_DEPS,
 )

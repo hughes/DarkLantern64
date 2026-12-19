@@ -14,7 +14,7 @@ Our development approach is to extend **LightEngine** into a productive content 
 
 **Full 3D:** reusable model assets, arbitrary XYZ transforms, varying heights, and freely placed geometry. See the [accepted world decision](docs/decisions/0002-full-3d-world.md).
 
-**Creating levels?** Start with the [creator quickstart](docs/creator-guide.md): launch the project editor, manage levels in its **Levels** panel, and use **Play level** or **Play game menu** to test your changes.
+**Creating levels?** Start with the [creator quickstart](docs/creator-guide.md). Manage levels under **File → Levels**, use **Play** to test your draft, and choose **Build → Run level in Ares** to try the ROM.
 
 **Creating models?** The [Blender asset guide](docs/blender-assets.md) covers the editable loot set, exporter, material budget, prefab placement, and a direct launch at the courtyard's loot counter.
 
@@ -40,7 +40,7 @@ The current development host is Windows. Install Python 3.11+ with Pillow (`pyth
 
 Prepare the pinned Tiny3D dependency once with `python tools/build_tiny3d.py --fetch`. This explicitly fetches its source and builds the library locally; ordinary ROM builds require that checkout and never fetch it or install files into the SDK. See the [Tiny3D setup notes](tools/tiny3d/README.md) for its MSYS2 build requirements. `python tools/setup_editor.py --tiny3d` prepares both editor and renderer dependencies instead.
 
-VS Code has two project tasks: **DarkLantern64: Launch editor** and **DarkLantern64: Launch game**. The game task (also **Ctrl+Shift+B**) builds saved levels included in `content/level_bundle.json` and opens the level selector. Save editor edits first when using that task. Within the editor, **Play level** saves and cooks the current level before a direct launch; **Play game menu** saves it before building the bundle. These game launches use the RSP renderer by default; no additional task or editor setting is needed.
+VS Code offers **DarkLantern64: Launch editor** and **DarkLantern64: Launch game**. The game task (also **Ctrl+Shift+B**) builds saved levels included in `content/level_bundle.json` and opens the level selector. Save editor edits first when using that task. In the editor's **Build** menu, **Run level in Ares** saves and cooks the current level before a direct launch. **Run game menu in Ares** saves it before building the bundle. These game launches use the RSP renderer by default.
 
 ```powershell
 python tools/build.py --bundle content/level_bundle.json --run
@@ -54,14 +54,14 @@ N64 controller: the **stick looks left/right/up/down** (push up to look up); **C
 
 Keyboard controls in the project-local Ares settings: W/S move, A/D strafe, arrow keys turn and look, Z crouch, Space jump, E interact, N make noise, R restart, Tab debug. Ares settings are copied to `.dev/ares`; the installed settings file is left untouched. Set `ARES_EXE` if Ares is installed somewhere other than `%LOCALAPPDATA%\ares`.
 
-For the LightEngine editor, also install Bazelisk, the Visual Studio C++ build tools, and Vulkan SDK (`VULKAN_SDK`). The first build downloads desktop dependencies and compiles the engine.
+For the LightEngine editor, also install Git, Bazelisk, the Visual Studio C++ build tools, MSYS2 Bash and the Vulkan SDK (`VULKAN_SDK`) with `glslc` and shaderc headers. The first build downloads desktop dependencies and compiles the engine.
 
 ```powershell
-python tools/setup_editor.py # fetch the pinned LightEngine revision if missing
+python tools/setup_editor.py # fetch missing LightEngine and BUI checkouts
 .\build.ps1 -Editor -Run
 ```
 
-The engine revision is recorded in [dependencies.json](dependencies.json). Project layouts and the saved-tab startup fix merged through [PR #14](https://github.com/hughes/LightEngine/pull/14) and [PR #15](https://github.com/hughes/LightEngine/pull/15). Project level registration and guarded Open/Save/Close merged through [PR #16](https://github.com/hughes/LightEngine/pull/16). Fixed-topology character preview updates and orbit-focus synchronization are published in [PR #17](https://github.com/hughes/LightEngine/pull/17), pending review; this project pins its tested commit. Setup checks an existing checkout without resetting it. See the [editor guide](editor/README.md) and [workflow](docs/workflow.md) for editing and automation.
+The Windows editor uses native BUI by default. [dependencies.json](dependencies.json) pins LightEngine in `external/LightEngine` and BUI in the sibling folder `../BUI`. Set `BUI_SOURCE_DIR` to use another local checkout at the pinned revision. Setup reports revision mismatches and leaves existing work intact. See [bootstrap](docs/bootstrap.md) for tool paths and the [editor guide](editor/README.md) for editing and automation.
 
 ## Start here
 

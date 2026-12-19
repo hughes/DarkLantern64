@@ -580,6 +580,200 @@ int ToggleCaptionsParticipateInLayoutAndAccessibility()
     }
     return 0;
 }
+
+int AreaViewsPreserveScrollAndSectionOverrides()
+{
+    BindingFixture fixture("scroll");
+    dl64::NativeUi::AreaView view;
+    const auto build = [&](bool changed)
+    {
+        auto* body = fixture.ui.Column(fixture.root);
+        if (changed)
+            fixture.ui.Label(body, "New status message");
+        auto* first = fixture.ui.Section(body, "Region A", false);
+        auto* second = fixture.ui.Section(body, "Region B", changed);
+        auto* firstBounds = fixture.ui.Section(first, "Bounds", false);
+        auto* secondBounds = fixture.ui.Section(second, "Bounds", false);
+        auto* before = fixture.ui.Section(body, "Details");
+        auto* after = fixture.ui.Section(body, "Details");
+        for (int i = 0; i < 40; ++i)
+            fixture.ui.Label(body, "More settings");
+        return std::array{BK_node_parent(first),       BK_node_parent(second), BK_node_parent(firstBounds),
+                          BK_node_parent(secondBounds), BK_node_parent(before), BK_node_parent(after)};
+    };
+    auto panels = build(false);
+    BK_set_num(panels[0], "collapsed", 0);
+    BK_set_num(panels[2], "collapsed", 0);
+    BK_set_num(panels[5], "collapsed", 1);
+    BK_configure(fixture.context, 360, 200);
+    BK_scroll_px(fixture.context, 20, 20, 0, -130, 0);
+    const auto offset = BK_get_num(fixture.root, "scroll");
+    CHECK(offset > 0);
+    view.Capture(fixture.root);
+    auto clone = view;
+    fixture.Rebuild();
+    panels = build(true);
+    view.Restore(fixture.root);
+    BK_configure(fixture.context, 360, 200);
+    CHECK(BK_get_num(fixture.root, "scroll") == offset);
+    CHECK(!BK_get_num(panels[0], "collapsed"));
+    CHECK(!BK_get_num(panels[1], "collapsed")); // Newly selected region opens.
+    CHECK(!BK_get_num(panels[2], "collapsed") && BK_get_num(panels[3], "collapsed"));
+    CHECK(!BK_get_num(panels[4], "collapsed") && BK_get_num(panels[5], "collapsed"));
+    BK_set_num(panels[5], "collapsed", 0);
+    view.Capture(fixture.root);
+    fixture.Rebuild();
+    panels = build(true);
+    view.Restore(fixture.root);
+    CHECK(!BK_get_num(panels[5], "collapsed"));
+    clone.Restore(fixture.root);
+    CHECK(BK_get_num(panels[5], "collapsed"));
+    fixture.Rebuild();
+    fixture.ui.Label(fixture.root, "Short content");
+    view.Restore(fixture.root);
+    BK_configure(fixture.context, 360, 200);
+    CHECK(BK_get_num(fixture.root, "scroll") == 0 && fixture.pending.empty());
+    return 0;
+}
+
+int HeaderControlsUseTheirMeasuredWidths()
+{
+    BindingFixture fixture("row");
+    auto* file = fixture.ui.Menu(fixture.root, "File", {{"Save", "", [] {}}});
+    auto* build = fixture.ui.Menu(fixture.root, "Build and run", {{"Build", "", [] {}}});
+    auto* play = dl64::NativeUi::ContentSized(fixture.ui.Button(fixture.root, "Play", [] {}));
+    auto* title = dl64::NativeUi::ContentSized(fixture.ui.Text(fixture.root, [] { return "Guard workshop"; }));
+    fixture.ui.Sync();
+    BK_configure(fixture.context, 1440, 40);
+    int previousRight = 0;
+    for (auto* node : {file, build, play, title})
+    {
+        int natural[2]{}, rect[4]{};
+        BK_node_natural(node, natural);
+        BK_node_rect(node, rect);
+        CHECK(BK_get_num(node, "weight") == 0);
+        CHECK(rect[2] == natural[0] && rect[2] > 0 && rect[2] < 360);
+        CHECK(rect[0] >= previousRight);
+        previousRight = rect[0] + rect[2];
+    }
+    int fileRect[4]{}, buildRect[4]{};
+    BK_node_rect(file, fileRect);
+    BK_node_rect(build, buildRect);
+    CHECK(buildRect[2] > fileRect[2]);
+    CHECK(previousRight < 1440);
+    CHECK(fixture.pending.empty());
+    return 0;
+}
+
+int AreaDropdownIsDirectAndPreservesCanonicalChoices()
+{
+    BindingFixture fixture("row");
+    std::string family = "inspector";
+    int changes = 0;
+    auto* selector = fixture.ui.Dropdown(
+        fixture.root, {{"objects", "Scene"}, {"inspector", "Scene"}, {"viewport", "Viewport"}}, [&] { return family; },
+        [&](const std::string& value)
+        {
+            family = value;
+            ++changes;
+        });
+    fixture.ui.Sync();
+    CHECK(BK_node_child_count(fixture.root) == 1 && BK_node_child(fixture.root, 0) == selector);
+    CHECK(std::string(BK_node_type(selector)) == "dropdown" && BK_get_num(selector, "value") == 1);
+    BK_set_num(selector, "value", -1);
+    CHECK(fixture.ui.Event(selector, BK_EV_CHANGE));
+    CHECK(fixture.pending.empty());
+    BK_set_num(selector, "value", 3);
+    CHECK(fixture.ui.Event(selector, BK_EV_CHANGE));
+    CHECK(fixture.pending.empty());
+    BK_set_num(selector, "value", 0);
+    CHECK(fixture.ui.Event(selector, BK_EV_CHANGE));
+    CHECK(family == "inspector" && fixture.pending.size() == 1);
+    fixture.ui.ForgetSubtree(selector);
+    BK_node_free(selector);
+    fixture.ui.Sync();
+    fixture.Drain();
+    CHECK(family == "objects" && changes == 1 && fixture.pending.empty());
+    return 0;
+}
+
+int ClosingAnAreaReleasesOnlyItsBindingsAndPopups()
+{
+    BindingFixture fixture;
+    auto* area = fixture.ui.Column(fixture.root);
+    auto* sibling = fixture.ui.Column(fixture.root);
+    int removedReads = 0, retainedReads = 0, changed = 0, siblingClicks = 0;
+    std::string name = "Guard";
+    auto* entry = fixture.ui.Entry(
+        area, "Name",
+        [&]
+        {
+            ++removedReads;
+            return name;
+        },
+        [&](const std::string& value)
+        {
+            name = value;
+            ++changed;
+        });
+    fixture.ui.Visible(area,
+                       [&]
+                       {
+                           ++removedReads;
+                           return true;
+                       });
+    fixture.ui.Enabled(area,
+                       [&]
+                       {
+                           ++removedReads;
+                           return true;
+                       });
+    auto* menu = fixture.ui.Menu(area, "Actions", {{"Apply", "", [&] { ++changed; }}});
+    fixture.ui.Text(sibling,
+                    [&]
+                    {
+                        ++retainedReads;
+                        return "Other area";
+                    });
+    auto* retained = fixture.ui.Button(sibling, "Keep working", [&] { ++siblingClicks; });
+    fixture.ui.Sync();
+    BK_configure(fixture.context, 800, 500);
+    BK_set_str(entry, "value", "Captured name");
+    CHECK(fixture.ui.Event(entry, BK_EV_CHANGE) && fixture.pending.size() == 1);
+    int menuRect[4]{};
+    BK_node_rect(menu, menuRect);
+    CHECK(menuRect[2] > 0 && menuRect[3] > 0);
+    BK_press(fixture.context, menuRect[0] + menuRect[2] / 2, menuRect[1] + menuRect[3] / 2, 0);
+    BK_release(fixture.context, menuRect[0] + menuRect[2] / 2, menuRect[1] + menuRect[3] / 2, 0);
+    CHECK(BK_popup_count(fixture.context) > 0);
+    CHECK(BK_popup_owner(fixture.context, 0) == menu);
+    fixture.ui.ForgetSubtree(area);
+    CHECK(BK_popup_count(fixture.context) == 0);
+    const int stoppedReads = removedReads, oldRetainedReads = retainedReads;
+    CHECK(!fixture.ui.Event(entry, BK_EV_CHANGE));
+    BK_node_free(area);
+    fixture.ui.Sync();
+    CHECK(removedReads == stoppedReads && retainedReads > oldRetainedReads);
+    fixture.Drain();
+    CHECK(name == "Captured name" && changed == 1);
+    CHECK(fixture.ui.Event(retained, BK_EV_CLICK));
+    fixture.Drain();
+    CHECK(siblingClicks == 1 && fixture.pending.empty());
+
+    // Focused edits must not leave the context pointing into a closed area,
+    // nor emit an additional document write during teardown.
+    auto* focusedArea = fixture.ui.Column(fixture.root);
+    auto* focused = fixture.ui.Entry(focusedArea, "Name", [&] { return name; }, [&](const std::string&) { ++changed; });
+    fixture.ui.Sync();
+    BK_focus_node(fixture.context, focused);
+    CHECK(BK_focus(fixture.context) == focused);
+    fixture.ui.ForgetSubtree(focusedArea);
+    CHECK(BK_focus(fixture.context) == nullptr && fixture.pending.empty());
+    BK_node_free(focusedArea);
+    fixture.ui.Sync();
+    CHECK(changed == 1);
+    return 0;
+}
 } // namespace
 
 int main()
@@ -594,6 +788,10 @@ int main()
     CHECK(HiddenBindingsRefreshOnTheirFirstVisibleSync() == 0);
     CHECK(InspectorScrollFillsItsTabPage() == 0);
     CHECK(ToggleCaptionsParticipateInLayoutAndAccessibility() == 0);
+    CHECK(AreaViewsPreserveScrollAndSectionOverrides() == 0);
+    CHECK(HeaderControlsUseTheirMeasuredWidths() == 0);
+    CHECK(AreaDropdownIsDirectAndPreservesCanonicalChoices() == 0);
+    CHECK(ClosingAnAreaReleasesOnlyItsBindingsAndPopups() == 0);
     std::cout << "Native UI: deferred values survive rebuilds; focused edits, stable IDs, IME notifications and "
                  "disabled groups preserved\n";
     return 0;

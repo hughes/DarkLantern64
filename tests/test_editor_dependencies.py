@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import build, editor_dependencies as dependencies, setup_editor, validate_project as pipeline
-from tools.source_snapshot import external_inventory, SourceChanged
+from tools.source_snapshot import digest_inventory, external_inventory, SourceChanged
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -140,6 +140,46 @@ class EditorDependencyTests(unittest.TestCase):
         self.assertIn(git_dir / "HEAD", paths)
         self.assertIn(reference, paths)
         self.assertNotIn(common / "objects", paths)
+
+    def test_native_bazel_rule_and_source_changes_invalidate_the_bui_identity(self):
+        files = [self.bui_file("BUILD.bazel", 'load("//bazel:kit.bzl", "bui_kit")\n'),
+                 self.bui_file("MODULE.bazel", 'module(name = "bui")\n'),
+                 self.bui_file("WORKSPACE.bazel", 'workspace(name = "bui")\n'),
+                 self.bui_file(".bazelversion", "7.4.1\n"),
+                 self.bui_file("bazel/kit.bzl", "def bui_kit():\n    pass\n"),
+                 self.bui_file("gpu/intern/gpu_vulkan.c", "/* native backend */\n")]
+        paths = dependencies.editor_input_dependencies(self.root, {})
+        before = external_inventory(paths)
+        identity = digest_inventory(before)
+        for path in files:
+            with self.subTest(path=path.relative_to(self.bui).as_posix()):
+                self.assertIn(str(path), before)
+                original = path.read_text(encoding="utf-8")
+                path.write_text(original + "/* edited input */\n", encoding="utf-8")
+                self.assertNotEqual(identity, digest_inventory(external_inventory(paths)))
+                path.write_text(original, encoding="utf-8")
+                self.assertEqual(identity, digest_inventory(external_inventory(paths)))
+        added = self.bui_file("bazel/shaders.bzl", "# a newly consumed rule\n")
+        with_added = external_inventory(paths)
+        self.assertIn(str(added), with_added)
+        self.assertNotEqual(identity, digest_inventory(with_added))
+        added.unlink()
+        self.assertEqual(identity, digest_inventory(external_inventory(paths)))
+        files[3].unlink()
+        self.assertNotEqual(identity, digest_inventory(external_inventory(paths)))
+
+    def test_unused_cmake_and_binding_version_metadata_do_not_enter_the_native_audit(self):
+        self.bui_file("BUILD.bazel", "# native build\n")
+        unused = [self.bui_file("CMakeLists.txt"), self.bui_file("features.cmake"),
+                  self.bui_file("features.json"), self.bui_file("bindings/python/bui/_version.py")]
+        paths = dependencies.editor_input_dependencies(self.root, {})
+        before = external_inventory(paths)
+        for path in unused:
+            with self.subTest(path=path.relative_to(self.bui).as_posix()):
+                self.assertNotIn(path, paths)
+                self.assertNotIn(str(path), before)
+                path.write_text("unused metadata changed\n", encoding="utf-8")
+                self.assertEqual(before, external_inventory(paths))
 
     def test_sdk_shell_and_validation_settings_join_the_external_inventory(self):
         sdk, shell, settings = self.base / "sdk", self.base / "msys/bash.exe", self.base / "validation"

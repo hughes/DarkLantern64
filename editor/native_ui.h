@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -32,6 +33,63 @@ class NativeUi
         std::vector<MenuItem> children;
     };
 
+    // Only view preferences survive a rebuild. The new tree supplies all
+    // document values and can change section defaults (e.g. a selected region).
+    class AreaView
+    {
+        using Path = std::vector<std::pair<std::string, size_t>>;
+        std::map<Path, bool> collapsed_;
+        double scroll_ = 0;
+
+        // Ignore intervening rows and columns. Disambiguate repeated captions
+        // within each parent section without depending on unrelated siblings.
+        template <class Visit> static void Sections(BKNode* root, const Visit& visit)
+        {
+            Path path;
+            std::map<Path, size_t> occurrences;
+            const auto walk = [&](const auto& self, BKNode* node) -> void
+            {
+                const bool panel = std::string_view(BK_node_type(node)) == "panel";
+                if (panel)
+                {
+                    path.emplace_back(BK_get_str(node, "text"), 0);
+                    path.back().second = occurrences[path]++;
+                    visit(path, node);
+                }
+                for (int i = 0; i < BK_node_child_count(node); ++i)
+                    self(self, BK_node_child(node, i));
+                if (panel)
+                    path.pop_back();
+            };
+            walk(walk, root);
+        }
+
+      public:
+        void Capture(BKNode* scroll)
+        {
+            scroll_ = BK_get_num(scroll, "scroll");
+            collapsed_.clear();
+            Sections(scroll, [this](const Path& path, BKNode* panel)
+                     {
+                         const bool collapsed = BK_get_num(panel, "collapsed") != 0;
+                         const bool initiallyOpen = BK_get_num(panel, "default") != 0;
+                         if (collapsed == initiallyOpen)
+                             collapsed_.emplace(path, collapsed);
+                     });
+        }
+        void Restore(BKNode* scroll) const
+        {
+            if (!collapsed_.empty())
+                Sections(scroll, [this](const Path& path, BKNode* panel)
+                         {
+                             if (const auto found = collapsed_.find(path); found != collapsed_.end())
+                                 BK_set_num(panel, "collapsed", found->second);
+                         });
+            // BUI clamps the offset to the new content height during layout.
+            BK_set_num(scroll, "scroll", scroll_);
+        }
+    };
+
     void Attach(BKContext* context, std::function<void(Action)> defer, std::function<bool()> interacting = {},
                 std::function<void(Action)> continuousRunner = {})
     {
@@ -51,6 +109,47 @@ class NativeUi
         interacting_ = {};
         continuousRunner_ = {};
         context_ = nullptr;
+    }
+    // Call while the old nodes still exist, before replacing or closing an
+    // area. Captured document actions already in the host queue remain valid.
+    void ForgetSubtree(BKNode* root)
+    {
+        if (!root)
+            return;
+        const auto owned = [root](BKNode* node)
+        {
+            for (auto* ancestor = node; ancestor; ancestor = BK_node_parent(ancestor))
+                if (ancestor == root)
+                    return true;
+            return false;
+        };
+        if (context_)
+        {
+            for (int index = 0; index < BK_popup_count(context_); ++index)
+                if (owned(BK_popup_owner(context_, index)))
+                {
+                    BK_close_popups(context_);
+                    break;
+                }
+            if (owned(BK_focus(context_)))
+            {
+                const bool wasSyncing = syncing_;
+                syncing_ = true;
+                BK_focus_node(context_, nullptr);
+                syncing_ = wasSyncing;
+            }
+        }
+        // Menu specs retain callback pointers until replaced or freed. Clear
+        // them before releasing their backing actions, including on nodes the
+        // host keeps around as an empty area shell.
+        for (const auto& action : menuActions_)
+            if (owned(action->node))
+                BK_menubutton_set_items(action->node, nullptr, 0);
+        std::erase_if(menuActions_, [&](const auto& action) { return owned(action->node); });
+        std::erase_if(handlers_, [&](const auto& entry) { return owned(entry.first); });
+        std::erase_if(enabled_, [&](const auto& entry) { return owned(entry.first); });
+        std::erase_if(visibilitySync_, [&](const auto& entry) { return owned(entry.first); });
+        std::erase_if(sync_, [&](const auto& binding) { return owned(binding.node); });
     }
     bool Event(BKNode* node, int kind)
     {
@@ -96,6 +195,14 @@ class NativeUi
     {
         return context_;
     }
+    // Rows normally share their width between children. Menu/header controls
+    // instead occupy their measured text width and the kit's native padding.
+    static BKNode* ContentSized(BKNode* node)
+    {
+        if (node)
+            BK_set_num(node, "weight", 0);
+        return node;
+    }
     BKNode* Node(BKNode* parent, const char* type, const std::string& label = {})
     {
         if (!parent)
@@ -122,6 +229,7 @@ class NativeUi
         auto* panel = Node(parent, "panel", label);
         if (!panel)
             return nullptr;
+        BK_set_num(panel, "default", open);
         BK_set_num(panel, "collapsed", !open);
         return BK_node_child(panel, 0);
     }
@@ -244,7 +352,18 @@ class NativeUi
             return nullptr;
         if (!label.empty())
             Label(row, label);
-        auto* node = Node(row, "dropdown");
+        Dropdown(row, std::move(options), std::move(get), std::move(set));
+        return row;
+    }
+    // An unlabeled, single-choice control directly in an area header. Keep
+    // canonical option keys separate from labels and capture them before the
+    // deferred setter can replace this widget's area.
+    BKNode* Dropdown(BKNode* parent, Options options, std::function<std::string()> get,
+                     std::function<void(const std::string&)> set)
+    {
+        auto* node = Node(parent, "dropdown");
+        if (!node)
+            return nullptr;
         // An unmatched canonical ID is unselected, rather than displaying the
         // first option as though it had been assigned. BUI defaults min to 0.
         BK_set_num(node, "min", -1);
@@ -270,7 +389,7 @@ class NativeUi
                 Queue([set, value] { set(value); });
             }
         };
-        return row;
+        return node;
     }
     BKNode* Vec3(BKNode* parent, const std::string& label, std::function<Vector()> get,
                  std::function<void(const Vector&)> set, double step = .1)
@@ -306,7 +425,7 @@ class NativeUi
     }
     BKNode* Menu(BKNode* parent, const std::string& label, const std::vector<MenuItem>& items)
     {
-        auto* node = Node(parent, "menubutton", label);
+        auto* node = ContentSized(Node(parent, "menubutton", label));
         if (!node)
             return nullptr;
         std::vector<std::vector<BKMenuSpec>> storage;

@@ -45,13 +45,13 @@
       "id": "editor-tests", "kind": "command", "required": true,
       "profiles": ["host", "all"], "dependencies": ["host-build"], "classification": "editor",
       "cwd": "editor",
-      "argv": ["{bazel}", "test", "--config=dbg", "//:region_authoring_test", "//:play_floors_test", "//:character_preview_test", "//:native_ui_test", "//:catalog_summary_test"],
+      "argv": ["{bazel}", "test", "--config=dbg", "--test_env=BUI_GPU=0", "//:region_authoring_test", "//:play_floors_test", "//:character_preview_test", "//:native_ui_test", "//:native_panel_workspace_test", "//:catalog_summary_test"],
       "parser": {"kind": "exit_code"}
     },
     {
       "id": "editor-workspace", "kind": "command", "required": true,
       "profiles": ["host", "all"], "dependencies": ["editor-tests"], "classification": "editor", "gpu": true,
-      "argv": ["{python}", "{snapshot_root}/tools/verify_workspace.py", "--editor", "{editor}"],
+      "argv": ["{python}", "{snapshot_root}/tools/verify_workspace.py", "--editor", "{editor}", "--require-bui"],
       "parser": {"kind": "stdout_json"}, "timeout_seconds": 600
     },
     {

@@ -54,6 +54,7 @@
     }
     void StartNative(const std::string& preset="default",bool paused=false) {
         if(engine_.IsPlaying()||Busy()||!pendingAction_.empty())throw std::runtime_error("Stop play and finish pending editor work first");
+        if(showUnsaved_||showNew_||showDelete_)throw std::runtime_error("Finish the level confirmation before starting Play");
         if(document_.value("authoring_profile",std::string())=="streamed-mission"&&StreamingInfo()==nullptr)
             throw std::runtime_error("Streamed mission source needs a mission partition and bounded cook before Native Play.");
         if(document_.contains("authoring_profile")&&document_.at("authoring_profile")=="external-scale-study")

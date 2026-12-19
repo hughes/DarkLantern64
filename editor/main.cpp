@@ -9,6 +9,7 @@
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <functional>
 #include <set>
@@ -20,6 +21,9 @@
 #include <lightengine.h>
 #ifdef LE_BUI
 #include <editor/NativeEditorExtension.h>
+#include <editor/ViewportState.h>
+#include <editor/native/AreaTree.h>
+#include "native_panel_workspace.h"
 #include "native_ui.h"
 #include <stb_image.h>
 #else
@@ -493,6 +497,10 @@ class DemoEditor
             {"operations",{"pick_editor","inspect","list_levels","open_level","create_level","duplicate_level","delete_level","update_level","play_level","play_menu",
                 "drop_selection","save_prefab","place_prefab","add_game_object","set_game_object","undo","redo","add_blockout","select_entities","transform_selection","group_entities","duplicate_entities","delete_entities","refresh_preview","add_floor","add_transition","set_transition","delete_transition","import_blender_scene","import_asset_pack","add_prop","set_entity","add_enemy","duplicate_enemy","add_waypoint","delete_entity","set_environment","set_material",
                 "set_preview_transform","get_animation","set_animation","focus_character","save","build","capture","get_layout","set_panel","reset_layout","get_project_status","get_streaming","get_render_diagnostics","refresh_render_diagnostics","select_resource_witness","assign_region","set_region","set_streaming","fit_region_bounds","create_region","rename_region","duplicate_region","delete_region","add_transition_pair","select_stream_bounds","move_stream_bounds","clear_stream_bounds","start_stream_preview","stop_stream_preview","inspect_stream_preview","step_stream_preview","set_stream_preview_camera","set_stream_preview_transport","select_stream_preview","start_play","stop_stream_preview","inspect_scene","query_play","set_play_debug","inspect_play","pause_play","step_play","restart_play","set_play_input","get_play_trace","export_replay","replay_play","reload","get_audio_memory","set_audio_config","recalculate_audio","quit"}}};
+#ifdef LE_BUI
+        for (const char* operation : {"set_area_editor", "split_area", "join_areas"})
+            session["operations"].push_back(operation);
+#endif
         session.update(ProjectSessionIdentity());AtomicWrite(queue_/"session.json",session.dump(2));
     }
     void InvalidatePreviewAssets(const Json& cooked)
@@ -1706,6 +1714,11 @@ class DemoEditor
                 if (op == "get_audio_memory") { Respond(id,true,AudioState()); continue; }
                 if (op == "get_animation") { Respond(id,true,AnimationState()); continue; }
                 if (op == "get_layout") { Respond(id,true,Layout()); continue; }
+#ifdef LE_BUI
+                if (op == "set_area_editor" || op == "split_area" || op == "join_areas") {
+                    Respond(id,true,NativeAreaCommand(op,args));continue;
+                }
+#endif
                 if(op=="get_project_status") {
                     if(args.contains("include_doctor")&&!args.at("include_doctor").is_boolean())throw std::runtime_error("include_doctor must be a boolean");
                     RefreshProjectStatus(id,args.value("include_doctor",true));continue;
@@ -1714,7 +1727,14 @@ class DemoEditor
                 if (op == "get_streaming") { Respond(id,true,StreamCommand(op,args)); continue; }
                 if(op=="start_stream_preview"||op=="stop_stream_preview"||op=="inspect_stream_preview"||op=="step_stream_preview"||op=="set_stream_preview_camera"||op=="set_stream_preview_transport"||op=="select_stream_preview") {Respond(id,true,StreamPreviewCommand(op,args));continue;}
                 if(op=="select_stream_bounds"||op=="move_stream_bounds"||op=="clear_stream_bounds") {Respond(id,true,StreamBoundsCommand(op,args));continue;}
-                if (op == "set_panel") { ShowPanel(args.at("name"),args.value("visible",true)); Respond(id,true,Layout()); continue; }
+                if (op == "set_panel") {
+                    const std::string name=args.at("name");
+#ifdef LE_BUI
+                    if(!NativePanelAvailable(name))
+                        throw std::runtime_error("Panel unavailable in the current workspace: "+name);
+#endif
+                    ShowPanel(name,args.value("visible",true)); Respond(id,true,Layout()); continue;
+                }
                 if (op == "reset_layout") { ResetWorkspace(); Respond(id,true,{{"scheduled",true}}); continue; }
                 if (op=="inspect_scene"||op=="query_play"||op=="set_play_debug"||op=="inspect_play"||op=="get_play_trace"||op=="export_replay"||op=="stop_play"||op=="pause_play"||op=="restart_play"||op=="set_play_input"||op=="step_play"||op=="replay_play"||op=="start_play") {
                     if(Busy())throw std::runtime_error("Editor build is busy");

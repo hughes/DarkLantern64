@@ -499,29 +499,25 @@ void NativeBuildAudio(BKNode* parent)
 }
 void NativeBuildPlayInspector(BKNode* parent)
 {
-    auto* controls = nativeUi_.Row(parent);
-    nativeUi_.Button(
-        controls, "Start paused",
-        [this]
-        {
-            NativeCommand("start_play", {{"start_preset", testStart_}, {"paused", true}});
-            RebuildNativeUi();
-        },
-        [this] { return NativeStreamEditable(); });
-    nativeUi_.Button(
-        controls, "Pause / Resume", [this] { NativeCommand("pause_play", {{"paused", !engine_.IsPlayPaused()}}); },
-        [this] { return native_ && engine_.IsPlaying(); });
-    nativeUi_.Button(
-        controls, "Stop",
-        [this]
-        {
-            NativeCommand("stop_play", Json::object());
-            RebuildNativeUi();
-        },
-        [this] { return engine_.IsPlaying(); });
-    nativeUi_.Button(
-        controls, "Restart", [this] { NativeCommand("restart_play", Json::object()); },
-        [this] { return native_ && engine_.IsPlaying(); });
+    if (!engine_.IsPlaying())
+        nativeUi_.Button(
+            parent, "Start paused",
+            [this] { NativeCommand("start_play", {{"start_preset", testStart_}, {"paused", true}}); },
+            [this] { return NativeStreamEditable(); });
+    else
+    {
+        auto* controls = nativeUi_.Row(parent);
+        nativeUi_.Button(
+            controls, engine_.IsPlayPaused() ? "Resume" : "Pause",
+            [this] { NativeCommand("pause_play", {{"paused", !engine_.IsPlayPaused()}}); },
+            [this] { return native_ && engine_.IsPlaying(); });
+        nativeUi_.Button(
+            controls, "Stop", [this] { NativeCommand("stop_play", Json::object()); },
+            [this] { return engine_.IsPlaying(); });
+        nativeUi_.Button(
+            controls, "Restart", [this] { NativeCommand("restart_play", Json::object()); },
+            [this] { return native_ && engine_.IsPlaying(); });
+    }
     nativeUi_.Number(
         parent, "Step ticks", [this] { return double(nativeStepTicks_); },
         [this](double value) { nativeStepTicks_ = int(std::llround(value)); }, 1, 600, 1, 0);
@@ -534,9 +530,10 @@ void NativeBuildPlayInspector(BKNode* parent)
     nativeUi_.Toggle(
         parent, "Guard sight", [this] { return debugSight_; },
         [this](bool value) { NativeCommand("set_play_debug", {{"sight", value}}); });
-    nativeUi_.Text(parent, [this] { return nativeError_; });
-    nativeUi_.Text(parent, [this]
-                   { return native_ ? std::string() : std::string("Start Play to inspect the shared simulation."); });
+    auto* error = nativeUi_.Text(parent, [this] { return nativeError_; });
+    nativeUi_.Visible(error, [this] { return !nativeError_.empty(); });
+    if (!engine_.IsPlaying())
+        nativeUi_.Label(parent, "Start Play to inspect the shared simulation.");
     NativeDetailSection(
         parent, "Simulation, player and recording state",
         [this]
@@ -609,8 +606,6 @@ void NativeBuildPlayInspector(BKNode* parent)
 }
 void BuildNativeDiagnostics()
 {
-    nativeDiagnosticSnapshots_.clear();
-    nativeDiagnosticFrame_ = frame_;
     if (auto* panel = NativePanel("Build & Diagnostics"))
     {
         auto* actions = nativeUi_.Row(panel);
@@ -672,8 +667,6 @@ void BuildNativeDiagnostics()
     }
     if (auto* panel = NativePanel("Project Status"))
         NativeBuildProjectStatus(panel);
-    else
-        projectStatusVisible_ = false;
     if (auto* panel = NativePanel("Audio Memory"))
         NativeBuildAudio(panel);
     if (auto* panel = NativePanel("Play Inspector"))
@@ -683,7 +676,9 @@ void BuildNativeDiagnostics()
         auto* edit = nativeUi_.Section(panel, "Editing");
         nativeUi_.Label(edit, "Ctrl+S: Save + Cook\nCtrl+Z / Ctrl+Y: Undo / "
                               "Redo\nObjects and viewport picks share canonical "
-                              "selection.\nWindow opens tools and diagnostics.");
+                              "selection.\nChoose tools with each area's top-left selector.\n"
+                              "Drag an area corner inward to split, outward to join.\n"
+                              "Right-click a divider for split and join commands.");
         auto* play = nativeUi_.Section(panel, "Native Play");
         nativeUi_.Label(play, "WASD: move\nMouse / arrows: look\nZ: crouch; Space: jump\nE: "
                               "interact; N: noise\nR: restart\nPause, step, restart and stop "

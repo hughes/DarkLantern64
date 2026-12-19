@@ -28,9 +28,9 @@ The local district scene, partition and imported assets are ignored files;
 contains no imported geometry. Generated headers, `.dlm` packages and cook
 reports under `build/` are outputs.
 
-For an independent experiment, save first, open **Window > Levels**, select the
-district and choose **Duplicate**. Give the copy a **Source name** and **Title**;
-keep **Include in game menu** checked if you want to run its ROM. Duplication
+For an independent experiment, save first, open **File > Levels**, select the
+district and choose **Duplicate**. Give the copy a **Source name** and **Title**.
+Keep **Include in game menu** checked if you want to run its ROM. Duplication
 copies the paired partition and shares referenced mesh/texture assets. Make a
 new asset copy before changing a shared mesh. Do not rerun
 `derive_bafford_district.py --replace` over hand edits; derivation is an import
@@ -38,10 +38,10 @@ step and intentionally replaces the derived pair.
 
 ## Change a room or opening
 
-1. Open **Window > Objects**, **Window > Inspector** and
-   **Create > Blockout & groups...**. Search Objects by ID or kind; Ctrl+click
-   selects several objects. Inspector `position`, `rotation` and `scale` change
-   the active object. Use the **Blockout & Groups** selection controls to move,
+1. In the default [workspace](editor-workspace.md), search **Objects** by ID or
+   kind. Use **+** beside an object to toggle selection, or Ctrl-click in the
+   viewport. Inspector `position`, `rotation` and `scale` change the active
+   object. Choose **Blockout & Groups** from an area's top-left selector to move,
    snap, rotate or scale the whole selection. Coordinates are metres and
    rotations are degrees.
 2. For fresh blockout, set **Block size (m)** and use `box`, `wall`, `floor`,
@@ -59,8 +59,8 @@ step and intentionally replaces the derived pair.
    blocking box. A moved wall mesh can leave its collision-only proxy behind.
    Blockouts create their own box proxies; existing collision-only objects can
    be moved, yawed and scaled through Inspector.
-5. Open **Window > Diagnostics > Streaming** or click **Stream regions**.
-   Select the new/reassigned objects and choose **Selection home**. This assigns
+5. Choose **Streaming** from an area's top-left selector. Select the new or
+   reassigned objects and use **Object homes > Selection home**. This assigns
    the complete selection to one existing region. Every entity needs exactly
    one home, including lights, collision-only proxies and floor contacts.
    Newly created, duplicated and prefab-placed objects start unassigned.
@@ -80,9 +80,9 @@ Merely shrinking a region's bounds does not clip its mesh or collision.
 Visibility lives in the **mission manifest**, with
 `"visibility": "authored-sets"`. Each region's `activation_bounds` describes
 where the player can activate it; its `working_set` lists the region chunks that
-must remain available there. The **Streaming** panel exposes these as **Player
-activation bounds** and **Visible <region ID>** checkboxes. The region itself
-always remains included.
+must remain available there. In **Streaming**, expand a region to edit **Player
+activation bounds** and choose region IDs in **Conservative visible working set**.
+The region itself always remains included.
 
 For a doorway between rooms A and B:
 
@@ -90,17 +90,17 @@ For a doorway between rooms A and B:
    whole area, including the corners, crouched views, the top of ramps and jump
    views. Check doors fully open and closed; include views through windows and
    through successive openings.
-2. In A's region tree, check **Visible B** if any part of B can be seen from A's
+2. In A's working set, check **B** if any part of B can be seen from A's
    activation area. Include any further region seen beyond B as well. Repeat
    independently from B toward A; visible sets need not be symmetric.
 3. Apply any numeric **Player activation bounds** changes. Keep activation areas
    coherent with the walkable layout. Geometry ownership bounds may overlap;
    they have a separate purpose.
-4. Click **Validate draft**, then **Cook runtime preview** in Streaming. Enable
+4. Click **Validate draft**, then **Cook preview** in Streaming. Enable
    **Live preview camera** and inspect both sides; **Step preview** advances
    pending work explicitly. Missing distant walls/roofs or a view that appears
    only when approaching a different doorway usually needs a broader stable
-   `working_set`. Change the visible checkboxes and **Recook runtime preview**
+   `working_set`. Adjust the working set and click **Recook preview**
    to compare the result. Check the rebuilt ROM after the preview is correct.
 
 Transition prefetch considers movement direction and proximity, within a 5 m
@@ -121,13 +121,14 @@ Under **Streaming > Directed transition gates**, a gate has `from`, `to`,
 **Door** and **Gate blocker bounds**. These bounds define a movement/loading
 cut, separate from the visible opening and its working set.
 
-- Use **New gate ID**, **New gate from**, **New gate to**, then **Add directed
-  gate**. A new gate starts near world origin; immediately place its actual
-  **Minimum** / **Maximum** and click **Apply bounds**.
+- Expand **Create gate**. Set **New gate ID**, **From region**, **To region**,
+  **New gate minimum** and **New gate maximum**, then click **Add directed
+  gate**. For later edits, change **Minimum (m)** and **Maximum (m)** under
+  **Gate blocker bounds** and click **Apply bounds**.
 - Cover the full traversable opening, body height and jump range. The gate must
   intersect both endpoint activation boxes. A narrow floor-level strip can
   leave a path over or around the unavailable-region blocker.
-- Check **Create both travel directions**, enter a unique **Reverse gate ID**,
+- Check **Both travel directions**, enter a unique **Reverse gate ID**,
   then add the pair in one Undo step. Each direction retains its own visible
   working set. Use **Open gate** for an unobstructed passage, or choose an
   existing canonical door. A door's home must be one endpoint; use the same
@@ -267,10 +268,11 @@ reported witness rather than only that room's own count. Whole-mission totals
 can exceed resident limits. Splitting a chunk reduces individual chunk size;
 it does not reduce the geometry required by a view that still sees both halves.
 
-Choose **Build > Build ROM**, then inspect **Window > Diagnostics > Build &
-Diagnostics**. **Refresh ROM cook report** displays the matching saved source
-and partition: global regions/triangles, peak view, slots/largest chunk, mission
-ROM bytes, embedded RGBA and known resident arrays. Embedded triangle colors
+Choose **Build > Build ROM**, then open **Build > Build diagnostics**.
+Expand **Saved ROM identity and paths** and click **Refresh saved ROM report**
+to check that the build matches the saved source and partition. Review
+**Working-set capacities** and **Storage and memory estimates** for region and
+triangle counts, peak view, slots, package size and resident arrays. Embedded triangle colors
 are already included in mission ROM bytes. Shared geometry and constant
 bootstrap colors are separate resident categories; renderer/bank/slot/audio
 costs need additional measurement.

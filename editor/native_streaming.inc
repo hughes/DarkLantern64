@@ -743,14 +743,13 @@ void NativeStreamOverlay(uint32_t viewId, BKNode*, BuiRaster* raster, const int*
                          std::max(0.f, std::min(float(rect[2] - 12), titleWidth + 12)), 23, background);
     BUI_raster_text(raster, float(rect[0] + 12), float(rect[1] + 22), title.c_str(), int(title.size()), 13,
                     stale ? warning : normal);
-    // The primary scene camera is the only camera exposed by the generic host
-    // API.
-    if (!streamOverlays_ || viewId != 0)
+    if (!streamOverlays_)
         return;
     const auto& scene = engine_.GetActiveScene();
-    if (!scene.cameraId || *scene.cameraId >= scene.cameras.size() || !scene.cameras[*scene.cameraId])
+    const auto selectedCamera = NativeViewportCamera(viewId);
+    if (!selectedCamera)
         return;
-    const auto camera = *scene.cameraId;
+    const auto camera = *selectedCamera;
     const auto vp = ComposeProjectionMatrix(*scene.cameras[camera], float(rect[2]) / float(rect[3])) *
                     ComposeViewMatrix(scene.transforms[camera]);
     const auto label = [&](const Json& row, const std::string& kind)

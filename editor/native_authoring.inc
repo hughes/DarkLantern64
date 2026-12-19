@@ -227,11 +227,25 @@ void BuildNativeLevelDialogs(BKNode* parent)
     nativeUi_.Text(parent, [this] { return status_; });
 }
 
+std::map<std::string, std::shared_ptr<std::string>> nativeObjectFilters_;
+void CloneNativeObjectState(const std::string& id, const std::string& source)
+{
+    if (const auto found = nativeObjectFilters_.find(source); found != nativeObjectFilters_.end())
+        nativeObjectFilters_[id] = std::make_shared<std::string>(*found->second);
+}
+void SettleNativeObjectStates()
+{
+    std::erase_if(nativeObjectFilters_, [this](const auto& item) { return !nativeWorkspace_.areas.Find(item.first); });
+}
 void BuildNativeObjects(BKNode* parent)
 {
+    auto& stored = nativeObjectFilters_[nativeBuildingArea_];
+    if (!stored)
+        stored = std::make_shared<std::string>();
+    const auto filter = stored;
     nativeUi_.Entry(
-        parent, "Search objects", [this] { return std::string(objectFilter_); },
-        [this](const std::string& value) { NativeAuthorBuffer(objectFilter_, value); }, 95);
+        parent, "Search objects", [filter] { return *filter; },
+        [filter](const std::string& value) { *filter = value; }, 95);
     nativeUi_.Text(parent,
                    [this]
                    {
@@ -254,10 +268,10 @@ void BuildNativeObjects(BKNode* parent)
         const std::string id = source.at("id"), kind = source.at("kind");
         auto* row = nativeUi_.Row(parent);
         nativeUi_.Visible(row,
-                          [this, id, kind]
+                          [filter, id, kind]
                           {
-                              return !*objectFilter_ || id.find(objectFilter_) != std::string::npos ||
-                                     kind.find(objectFilter_) != std::string::npos;
+                              return filter->empty() || id.find(*filter) != std::string::npos ||
+                                     kind.find(*filter) != std::string::npos;
                           });
         nativeUi_.Toggle(
             row, "+", [this, id] { return selection_.empty() ? selected_ == id : selection_.contains(id); },
@@ -286,11 +300,11 @@ void BuildNativeObjects(BKNode* parent)
                                                                                               : " [" + home + "]");
                                        });
         nativeUi_.Visible(warning,
-                          [this, id, kind]
+                          [this, filter, id, kind]
                           {
                               return !streamDraft_.is_null() &&
-                                     (!*objectFilter_ || id.find(objectFilter_) != std::string::npos ||
-                                      kind.find(objectFilter_) != std::string::npos);
+                                     (filter->empty() || id.find(*filter) != std::string::npos ||
+                                      kind.find(*filter) != std::string::npos);
                           });
     }
 }
@@ -992,7 +1006,7 @@ void BuildNativeCharacter(BKNode* parent, const std::string& id)
     nativeUi_.Label(parent, std::to_string(asset.bone_count) + " bones | " + std::to_string(asset.clip_count) +
                                 " clips | " + std::to_string(asset.encoded_bytes / 1024.0) + " KiB key payload");
     nativeUi_.Label(parent, "Preview controls do not change saved gameplay behavior. Lighting remains the desktop "
-                            "preview; Play level checks the N64 result.");
+                            "preview. Use Build > Run level in Ares to check the ROM.");
     nativeUi_.Label(parent, found->second.dynamicMesh ? "Connected triangles use exact one-weight deformation."
                                                       : "Rigid joint parts need uniform entity scale.");
 }

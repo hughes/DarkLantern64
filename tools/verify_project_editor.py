@@ -142,8 +142,10 @@ class EditorClient:
         raise TimeoutError(f"{operation}: inspect {response} before retrying")
 
 
-def capture(client, private_root, label):
-    result = client.request("capture")
+def capture(client, private_root, label, *, editor=False):
+    result = client.request("capture", {"editor": True}) if editor else client.request("capture")
+    if editor:
+        require(result.get("type") == "Project editor", "Expected a composed editor capture")
     path = Path(result["path"]).resolve()
     require(path.is_relative_to(private_root), "Capture escaped the private project")
     with Image.open(path) as picture:

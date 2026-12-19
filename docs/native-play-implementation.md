@@ -39,19 +39,21 @@ editing. Loading another scene exits Play. WASD moves, mouse/arrows look, Z
 crouches, Space jumps, E interacts, N emits noise, R restarts, and Escape pauses
 and releases input.
 
-**Window → Diagnostics → Play Inspector**, also opened by **Inspect** during
-Play, exposes guard perception/state, exposure, diagnostic history, collision
-proxies and sight/target lines. The tick driver retains edges until consumed,
+During Play, click **Inspect** to open **Play Inspector** alongside the viewport.
+It shows guard perception and state, exposure, diagnostic history, collision
+proxies and sight/target lines. **Stop** restores the editing layout.
+The tick driver retains edges until consumed,
 consumes them once, clears pending input on pause, and caps catch-up at eight
 ticks/frame while reporting dropped wall time. Recording capacity is 36,000
 ticks (ten simulation minutes); reaching it pauses Play for export and restart.
 Trace history retains 2,048 entries with an eviction count. The shared event
 buffer holds 64 events per tick and reports overflow.
 
-**Window → Blockout & Groups** provides boxes, floors, walls, platforms, stairs
-and doorways; selection transforms about a pivot; snapping; drop to a collision
-surface; groups; and encounter templates. **Objects** supports Ctrl-click
-multiple selection. **Edit** supplies duplication/deletion and undo/redo. History
+In edit mode, choose **Blockout & Groups** from an area's top-left selector.
+It provides boxes, floors, walls, platforms, stairs and doorways, plus pivot
+transforms, snapping, drop to a collision surface, groups and encounter templates.
+Use **+** beside an entry in **Objects** to toggle its selection, or Ctrl-click
+an object in the viewport. **Edit** supplies duplication/deletion and undo/redo. History
 retains 64 snapshots. Boxes use centre placement; stairs/doorways use floor
 origins. Stair rise is limited to the controller's 0.28 m step height.
 

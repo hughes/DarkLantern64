@@ -14,22 +14,23 @@ Run `python tools/setup_editor.py` to prepare both pinned editor dependencies;
 the BUI checkout defaults to the sibling path declared in `dependencies.json`.
 An existing checkout at another HEAD is reported without resetting its work.
 Matching checkouts may contain local source edits, which validation fingerprints.
-The build helper forwards that local path as `BUI_SOURCE_DIR` and uses
-`BAZEL_SH`, `MSYS2_BASH`, or `C:/msys64/usr/bin/bash.exe` for the CMake dependency
-build. Vulkan SDK must include `glslc` and shaderc headers.
+The build helper forwards that local path as `BUI_SOURCE_DIR`. BUI compiles
+through native Bazel targets. `BAZEL_SH`, `MSYS2_BASH`, or
+`C:/msys64/usr/bin/bash.exe` selects the shell still needed by LightEngine's
+shader genrules. Vulkan SDK must include `glslc` and shaderc headers.
 
 For direct Bazel commands, set `BUI_SOURCE_DIR` to the desired checkout and
 `BAZEL_SH` to the MSYS2 Bash executable. From `editor/`,
 `bazelisk build //:darklantern64_project_editor --config=dbg` uses native BUI.
-Add `--define=gui=imgui` to explicitly build the legacy provider. The native area
-layout uses `layout-project-v3.ini.bui-1.json`; `workspace-v2.json` continues to
-store panel visibility, and older layout files are preserved.
+Add `--define=gui=imgui` to explicitly build the legacy provider. The native
+workspace stores the complete split/join graph and editor assignments in
+`.dev/editor/project/workspace-panels-v3.json`; older layout files are preserved.
 
 **Levels** and **File > Open level** list every discovered version-2 level directly inside `content/`. **New level** creates a playable starter room with a switch, door, objective, and spawn; **Duplicate** copies a saved level. Open a level to edit its title, objects, patrols, materials, and lighting. **Include in game menu** controls membership in `content/level_bundle.json`; the browser also lists levels outside that bundle.
 
 **Delete** asks for confirmation, removes the source and menu entry, and retains a recovery copy under `.dev/editor/deleted-levels/`. Shared assets remain available. Keep at least one project level and one bundled level. Switching or closing with unsaved changes offers **Save and continue**, **Discard and continue**, and **Cancel**, including audio planning changes.
 
-**Save + Cook**, **File > Save + Cook**, and **Ctrl+S** save canonical content. **Play level** saves and launches the current level at the selected **Test start**. **Play game menu** saves the current level and builds the saved bundle; **Build ROM only** saves and builds without launching. The separate **Launch game** task builds the saved bundle without requiring the editor.
+**File → Save + Cook** and **Ctrl+S** save canonical content. **Build → Run level in Ares** saves and launches the current level at the selected **Test start**. **Build → Run game menu in Ares** saves the current level and launches the saved bundle. **Build → Build ROM** saves and builds without launching. The separate **Launch game** task builds the saved bundle without requiring the editor.
 
 Generated previews use real level names and distinct asset paths under `build/project/editor-assets/`. Texture paths include pixel hashes so edited images refresh. Runtime outputs retain `build/` for Lantern Store and `build/scenes/<stem>/` for other levels. Shared source models and images stay under `content/`.
 
@@ -43,7 +44,12 @@ For isolated developer checks, the executable also accepts an absolute source pa
 
 The **Viewport** displays meshes cooked from the same OBJ source geometry used by the N64 content header. Selecting an object in **Objects** or the viewport activates its Inspector, bounding box and gizmo. Use the **+** control beside an object, or Ctrl-click in the viewport, to extend the selection. Viewport transforms synchronize back to the canonical object by stable identity. Choose **View → Transform mode** for Translate, Rotate or Scale.
 
-See [the workspace guide](../docs/editor-workspace.md) for the three-panel default, menus and optional tools.
+Every native area has a top-left editor selector, including Viewports. Change
+any area to a project tool, split it inward from a corner, join it outward into
+a neighbor, or drag a divider to resize it. Several areas can show the same
+tool. The main menu uses content-sized **File**, **Edit**, **Create**, **View**,
+**Build** and **Help** controls. See [the workspace guide](../docs/editor-workspace.md)
+for selectors, split/join previews, divider context commands and cancellation.
 
 ## Enemies and patrol routes
 
@@ -64,7 +70,7 @@ Removing enough points to leave fewer than two automatically switches the enemy 
 
 The current source/runtime capacity is 16 enemies and 32 points per route. This is an authoring bound, not a performance target. Patrol follows straight segments, without a navigation mesh or crowd avoidance; keep routes clear of walls and check encounters in the game. Sentries may retain 0–32 dormant route points while a designer prepares a patrol.
 
-**Save + Cook** validates the staged document against assets in `content/`, saves canonical content, and reloads the preview. Invalid content preserves the last valid source and generated artifacts. The current collision cook accepts upright boxes following translation, yaw and scale; tilted models need separate upright collision proxies. **Build ROM only** also invokes the root build. Desktop authoring checks do not establish that the evolving 3D runtime is playable on hardware.
+**Save + Cook** validates the staged document against assets in `content/`, saves canonical content, and reloads the preview. Invalid content preserves the last valid source and generated artifacts. The current collision cook accepts upright boxes following translation, yaw and scale; tilted models need separate upright collision proxies. **Build ROM** also invokes the root build. Desktop authoring checks do not establish that the evolving 3D runtime is playable on hardware.
 
 ## Audio Memory
 
@@ -76,7 +82,7 @@ Choose a context or transition to inspect its RAM components, active channels, r
 
 ## Native Play and authoring
 
-For streamed scenes, **Window > Streaming** provides region create, rename,
+For streamed scenes, choose **Streaming** in an area's editor selector for region create, rename,
 duplicate and delete, explicit home reassignment, atomic bidirectional gates,
 and viewport minimum/maximum/center bounds handles. **Cook runtime preview**
 shows the shared coordinator's complete published geometry while the full
@@ -87,13 +93,13 @@ capacity witnesses, camera controls and delayed-load inspection.
 
 **Play** on the menu bar runs the same C physics, guard AI, interactions and
 animation decisions as the ROM, from the active unsaved document. Pause, step,
-restart and stop preserve authoring state. **Window → Blockout & Groups** adds blockout primitives,
+restart and stop preserve authoring state. Choose **Blockout & Groups** in an area's editor selector for blockout primitives,
 group transforms, snapping, drop-to-surface, undo/redo and encounter templates;
 **Inspector → Interaction & collision** edits linked doors, loot, objectives and collision proxies.
 
 See [Native Play and command reference](../docs/native-play-implementation.md)
 for controls, automation arguments, replay verification and platform limits.
-The existing **Play level** action still saves/builds/launches the N64 ROM.
+Use **Build → Run level in Ares** to save, build and launch the N64 ROM.
 
 ## Local command interface
 
@@ -107,7 +113,7 @@ The default queue stays fixed across level switches. Use `list_levels`, then `op
 
 `create_level` takes `name`, `title`, and optional `in_bundle`; `duplicate_level` also takes saved source `file`. `update_level` takes `file` with `title` and/or `in_bundle`. `delete_level` requires `file` and `confirmed:true`. Command switching refuses unsaved edits; save/apply them first. `play_level` accepts optional `start_preset`; `play_menu` opens the bundled selector. Both save current content.
 
-Content operations: `import_asset_pack`, `add_prop`, `set_entity`, `add_enemy`, `duplicate_enemy`, `add_waypoint`, `delete_entity`, `set_environment`, `set_material`, `set_preview_transform`, `save`, `build`, `capture`, `get_layout`, `reset_layout`, `reload`, `get_audio_memory`, `set_audio_config`, `recalculate_audio`, and `quit`.
+Content operations: `import_asset_pack`, `add_prop`, `set_entity`, `add_enemy`, `duplicate_enemy`, `add_waypoint`, `delete_entity`, `set_environment`, `set_material`, `set_preview_transform`, `save`, `build`, `capture`, `get_layout`, `set_area_editor`, `split_area`, `join_areas`, `reset_layout`, `reload`, `get_audio_memory`, `set_audio_config`, `recalculate_audio`, and `quit`.
 
 `inspect` also includes code-owned `enemy_types` and `preview_refresh_pending`. `report.enemy_instances` describes the last cook; recook after edits before treating it as current.
 
@@ -162,8 +168,40 @@ support status and counts. The complete catalog remains available through
 `list_levels`; use the streaming and render diagnostic commands for detailed
 working sets and cook witnesses.
 
-First launch shows Objects, Viewport and Inspector. Open other tools from Window, and use Window → Restore default workspace to recover defaults. Native areas persist in `.dev/editor/project/layout-project-v3.ini.bui-1.json`, visibility in `workspace-v2.json`. Earlier preferences remain separate. `get_layout` exposes these preferences and the engine viewport selection; `set_panel` opens/closes a named panel. Run `python tools/verify_workspace.py` for isolated workspace and selection regression checks.
+First launch shows Objects, Viewport and Inspector. Each area's selector offers
+all 15 project editors, including the Viewport. Corner drags split or join areas;
+dividers resize them and offer split/join commands on right-click. Escape or
+right-click cancels a pending operation. The limits are 32 areas and eight
+active Viewports. **View → Restore default workspace** recovers the three-area
+default.
 
-Compiler tests cover version-2 validation, enemy type defaults, multiple actors and route references, collision placement, asset boundaries, dependency hashing, staged asset resolution, incremental cooking and XYZ changes reaching both targets. Run `python tools/verify_enemy_editor.py` after building the scene editor to create a private three-enemy test fixture, exercise the real file-command interface, then archive its JSON under the session queue’s evidence/ directory and remove the owned source, including on failure. The optional `--level content/<unused-name>.json` chooses a new filename; the verifier refuses to overwrite existing content and closes only its own editor process. Earlier live checks also cover transform synchronization, audio assumptions and preservation of invalid or externally changed plans. Restart checks verify panel visibility; Reset restores the default workspace through the next restart. These checks are distinct from native N64/M64 runtime validation.
+The graph, stable area IDs and editor assignments persist in
+`.dev/editor/project/workspace-panels-v3.json`. Old visibility preferences can
+migrate one optional tool into the inspector area; remaining tools are available
+through the selectors. Play and level confirmations use temporary layouts;
+Stop restores the edit graph, and **Inspect** offers runtime inspection during
+Play.
+
+`get_layout` exposes each area's `area_id`, `editor`, geometry and viewport
+channel, plus the engine viewport selection. `set_area_editor` accepts
+`{"area_id":"inspector","editor":"Streaming"}`. `split_area` accepts
+`{"area_id":"inspector","axis":"vertical","ratio":0.5}` or a `horizontal`
+axis. `join_areas` accepts neighboring IDs as `{"keep":"inspector","remove":"area/0"}`.
+The compatibility `set_panel` command selects a named tool in an existing area;
+hiding it replaces matching editors while preserving geometry.
+
+From `editor/`, run the CPU workspace checks without launching an editor:
+
+```powershell
+bazelisk test --config=dbg --test_env=BUI_GPU=0 //:native_ui_test //:native_panel_workspace_test
+```
+
+These tests cover retained widget and workspace behavior; they do not certify
+GPU appearance or live viewport interaction. `python tools/verify_workspace.py --require-bui`
+launches an isolated native editor for workspace and selection regression
+checks and captures its default, split and paused layouts. Omit `--require-bui`
+to allow the legacy provider's visibility checks.
+
+Compiler tests cover version-2 validation, enemy type defaults, multiple actors and route references, collision placement, asset boundaries, dependency hashing, staged asset resolution, incremental cooking and XYZ changes reaching both targets. Run `python tools/verify_enemy_editor.py` after building the scene editor to create a private three-enemy test fixture, exercise the real file-command interface, then archive its JSON under the session queue’s evidence/ directory and remove the owned source, including on failure. The optional `--level content/<unused-name>.json` chooses a new filename; the verifier refuses to overwrite existing content and closes only its own editor process. Earlier live checks also cover transform synchronization, audio assumptions and preservation of invalid or externally changed plans. Workspace restart checks are separate from native N64/M64 runtime validation.
 
 Run `python tools/verify_project_editor.py` after building to exercise level management, unsaved edits, source conflicts, and previews in a private copied project. See the [developer tools](../docs/developer-tools.md) for specialist checks.

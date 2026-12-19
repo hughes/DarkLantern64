@@ -17,12 +17,12 @@ Ares, editor executables and Bazelisk are never launched by discovery.
 Dependency commits are declared expectations; discovery does not certify a
 checkout's revision or a cached Tiny3D library's compatibility.
 
-Explicit `DL64_HOST_CC`, `N64_INST`, `MSYS2_BASH`, `ARES_EXE`, `VULKAN_SDK`,
+Explicit `DL64_HOST_CC`, `N64_INST`, `MSYS2_BASH`, `BAZEL_SH`, `BUI_SOURCE_DIR`, `ARES_EXE`, `VULKAN_SDK`,
 `CXX` and `BAZEL` settings are authoritative. A missing configured path remains
 missing and the report explains how to repair it. An optional JSON object passed
 with `--configured paths.json` overrides environment settings using
 `host_compiler`, `n64_sdk`, `msys2_bash`, `ares`, `vulkan_sdk`, `host_cxx`,
-`bazel`, `python`, `editor` and `runner` keys. Relative paths resolve from the
+`bazel`, `bazel_sh`, `bui`, `python`, `editor` and `runner` keys. Relative paths resolve from the
 project root. No discovery command downloads or installs dependencies.
 
 The supported development host is Windows. Use Python 3.11+ with Pillow; host
@@ -31,6 +31,17 @@ UCRT64, in that order. The build and lighting cooker use that same selection.
 For the desktop editor, install Git, Bazelisk, Visual Studio C++ build tools and
 Vulkan SDK. Bazel can discover an installed MSVC compiler outside a developer
 shell; the doctor also inspects its actual installation paths.
+
+The native BUI dependency builds through its Bazel targets. Setup uses the
+checkout at `../BUI` unless `BUI_SOURCE_DIR` specifies another location.
+The doctor checks for the checkout's `BUILD.bazel` and the Windows shader
+build shell. The editor build ignores BUI's root CMake configuration and Python
+binding version. The source
+audit watches BUI's native source trees, `BUILD.bazel`, `MODULE.bazel`,
+`.bazelversion` and `bazel/` rules, including newly added rules and sources.
+MSYS2 bash is still required by LightEngine's shader genrules; editor setup keeps
+the `BAZEL_SH` default at `C:/msys64/usr/bin/bash.exe`. An explicit `BAZEL_SH` or
+`MSYS2_BASH` setting selects another shell.
 
 ROM builds use the installed project libdragon fork SDK, normally
 `C:/n64-toolchain`; set `N64_INST` for another location. The SDK is not

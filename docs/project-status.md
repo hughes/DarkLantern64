@@ -24,8 +24,8 @@ artifact bytes are not rehashed; that shortcut never establishes a current match
 If observed inputs change during collection, the result reports an inconsistent
 snapshot and withdraws current artifact matches until refreshed.
 
-In the editor, open **Window > Diagnostics > Project Status** or **Help >
-Project status**, then use **Refresh**. Collection runs asynchronously and
+In the native editor, choose **Project Status** from any area's top-left editor
+selector, or use **Help > Project status**, then **Refresh status**. Collection runs asynchronously and
 includes the current in-memory scene/partition. `editorctl.py get_project_status`
 uses the same collector; optional arguments `{"include_doctor":false}` omit
 tool probes. Its `editor_observation` identifies collection in progress, errors,

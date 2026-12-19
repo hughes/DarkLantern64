@@ -104,7 +104,7 @@ def inspect_environment(root, configured=None, probe=True):
     """Resolve tools and prerequisites without changing the project or host.
 
     ``configured`` accepts python, host_compiler, n64_sdk, msys2_bash, bazel,
-    ares, editor, runner, git, host_cxx, vulkan_sdk and lightengine keys. Relative
+    ares, editor, runner, git, host_cxx, vulkan_sdk, lightengine, bui and bazel_sh keys. Relative
     configured paths resolve from root. Availability proves file presence;
     readiness is a prerequisite check, never successful build certification.
     """
@@ -130,6 +130,13 @@ def inspect_environment(root, configured=None, probe=True):
     tools["n64_compiler"] = _selection(root, {"n64_compiler": gcc}, env, "n64_compiler")
     tools["n64_compiler"]["source"] = "n64_sdk"
     tools["msys2_bash"] = _selection(root, settings, env, "msys2_bash", "MSYS2_BASH", defaults=("C:/msys64/usr/bin/bash.exe",))
+    # A Bazel-specific shell override must not change Tiny3D's shell.
+    editor_requirements = ["python", "bazel", "git", "host_cxx", "vulkan_sdk", "lightengine"]
+    if "bazel_sh" in settings or env.get("BAZEL_SH"):
+        tools["bazel_sh"] = _selection(root, settings, env, "bazel_sh", "BAZEL_SH")
+        editor_requirements.append("bazel_sh")
+    elif os.name == "nt":
+        editor_requirements.append("msys2_bash")
     tools["bazel"] = _selection(root, settings, env, "bazel", "BAZEL", ("bazelisk", "bazel"))
     ares_defaults = (str(Path(env["LOCALAPPDATA"]) / "ares/ares.exe"),) if env.get("LOCALAPPDATA") else ()
     tools["ares"] = _selection(root, settings, env, "ares", "ARES_EXE", defaults=ares_defaults)
@@ -160,6 +167,19 @@ def inspect_environment(root, configured=None, probe=True):
     if dependency_error:
         tools["lightengine"]["metadata_error"] = dependency_error
         tools["lightengine"]["status"] = "invalid_metadata"
+    if "bui" in dependency_document or "bui" in settings or env.get("BUI_SOURCE_DIR"):
+        bui = dependency_document.get("bui", {})
+        path = bui.get("path") if isinstance(bui, dict) else None
+        valid = isinstance(path, str) and bool(path.strip())
+        record = _selection(root, settings, env, "bui", "BUI_SOURCE_DIR",
+                            defaults=(path,) if valid else (), directory=True)
+        record.update(expected_commit=bui.get("commit") if isinstance(bui, dict) else None, identity_checked=False)
+        if not isinstance(bui, dict) or (not valid and not record["configured"]):
+            record.update(status="invalid_metadata", metadata_error="BUI requires a source checkout path")
+        elif record["available"] and not (Path(record["path"]) / "BUILD.bazel").is_file():
+            record.update(status="incomplete", missing_files=["BUILD.bazel"])
+        tools["bui"] = record
+        editor_requirements.append("bui")
     tiny3d = dependency_document.get("tiny3d", {})
     tiny3d_error = None
     if not isinstance(tiny3d, dict):
@@ -200,13 +220,15 @@ def inspect_environment(root, configured=None, probe=True):
         "editor": "Prepare editor prerequisites, then run python tools/build.py --editor.",
         "runner": "Prepare editor prerequisites, then build //:play_runner with Bazel in editor/.",
         "lightengine": "Run python tools/setup_editor.py to explicitly fetch the pinned LightEngine checkout.",
+        "bui": "Check BUI_SOURCE_DIR or run python tools/setup_editor.py to prepare the pinned BUI source.",
+        "bazel_sh": "Set BAZEL_SH or MSYS2_BASH to the Bash executable used to compile editor shaders.",
         "tiny3d": "Run python tools/build_tiny3d.py --fetch to explicitly acquire and prepare the pinned renderer dependency.",
         "tiny3d_library": "Run python tools/build_tiny3d.py after SDK, MSYS2 and the pinned Tiny3D checkout are ready.",
         "pillow": "Install Pillow in the selected Python environment: python -m pip install Pillow.",
     }
     diagnostics = []
     for key, record in tools.items():
-        if key not in ("pillow", "n64_sdk", "vulkan_sdk", "lightengine", "tiny3d"):
+        if key not in ("pillow", "n64_sdk", "vulkan_sdk", "lightengine", "bui", "tiny3d"):
             _probe(record, probe, key in ("python", "host_compiler", "n64_compiler", "msys2_bash"))
         if key == "python" and record["version"]:
             version = re.search(r"Python\s+(\d+)\.(\d+)", record["version"])
@@ -221,7 +243,7 @@ def inspect_environment(root, configured=None, probe=True):
             diagnostics.append(row)
     usable = lambda key: tools[key]["status"] == "available"
     ready = dict(portable_python=usable("python") and usable("pillow"), portable_c=usable("host_compiler"),
-                 editor_build=all(usable(key) for key in ("python", "bazel", "git", "host_cxx", "vulkan_sdk", "lightengine")),
+                 editor_build=all(usable(key) for key in editor_requirements),
                  native_play=usable("editor") and usable("runner"),
                  rom_build=sdk["complete"] and all(usable(key) for key in ("host_compiler", "n64_compiler")),
                  rom_build_t3d=sdk["complete"] and all(usable(key) for key in ("host_compiler", "n64_compiler", "tiny3d", "msys2_bash")),

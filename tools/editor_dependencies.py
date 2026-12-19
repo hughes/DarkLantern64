@@ -6,8 +6,10 @@ import os
 from pathlib import Path
 
 
-BUI_SOURCE_DIRECTORIES = ("core", "types", "gpu", "compat", "ui", "kit", "api")
-BUI_SOURCE_FILES = ("CMakeLists.txt", "features.cmake", "features.json", "bindings/python/bui/_version.py")
+# The native Bazel kit consumes these source trees and its own build rules.
+# Root CMake metadata and language-binding versions do not configure this build.
+BUI_SOURCE_DIRECTORIES = ("core", "types", "gpu", "compat", "ui", "kit", "api", "bazel")
+BUI_SOURCE_FILES = ("BUILD.bazel", "MODULE.bazel", "WORKSPACE.bazel", ".bazelversion")
 
 
 def dependency_document(root):

@@ -6,7 +6,7 @@ config_setting(
 )
 
 EDITOR_SOURCES = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"] + select({
-    ":native_bui": ["native_ui.h", "native_workspace.inc", "native_authoring.inc", "native_streaming.inc", "native_diagnostics.inc", "native_resources.inc"],
+    ":native_bui": ["native_ui.h", "native_panel_workspace.h", "native_workspace.inc", "native_authoring.inc", "native_streaming.inc", "native_diagnostics.inc", "native_resources.inc"],
     "//conditions:default": [],
 })
 
@@ -19,6 +19,13 @@ cc_test(
     name = "native_ui_test",
     srcs = ["test_native_ui.cpp", "native_ui.h"],
     deps = ["@bui//:bui"],
+)
+
+# Real kit corner split/join and complete project panel persistence; CPU only.
+cc_test(
+    name = "native_panel_workspace_test",
+    srcs = ["test_native_panel_workspace.cpp", "native_panel_workspace.h"],
+    deps = ["@bui//:bui", "@lightengine//:lightengine", "@nlohmann_json//:json"],
 )
 
 cc_library(

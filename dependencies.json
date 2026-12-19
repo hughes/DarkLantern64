@@ -1,13 +1,13 @@
 {
   "lightengine": {
     "repository": "git@github.com:hughes/LightEngine.git",
-    "commit": "58791d0dcbde2e5ad96774429447cdb14babd7eb",
+    "commit": "5eb5bef64f1f0ff9cf01674cf82daa12150a5319",
     "path": "external/LightEngine",
-    "branch": "bui-provider"
+    "branch": "main"
   },
   "bui": {
     "repository": "https://github.com/hughes/BUI.git",
-    "commit": "ec6972b7d09a215d264ec3427072e44c2ea09bc8",
+    "commit": "d6f6fd516e555d4885532323b9fff22b087ba984",
     "path": "../BUI",
     "branch": "vulkan"
   },

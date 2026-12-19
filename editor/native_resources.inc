@@ -10,13 +10,33 @@ struct NativeResourcePreview
     bool floating = false, linear = false;
     std::vector<unsigned char> rgba;
 };
-std::map<std::string, NativeResourcePreview> nativeResourcePreviews_;
-std::set<std::string> nativeResourceUsed_;
-std::string nativeResourceSelection_, nativeResourceFilter_, nativeResourceChannel_ = "color", nativeResourceError_;
-std::string nativeResourceScene_;
-int nativeResourcePage_ = 0, nativeResourcePreviewEdge_ = 320;
-double nativeResourceZoom_ = 1, nativeResourcePanX_ = .5, nativeResourcePanY_ = .5, nativeResourceExposure_ = 0;
-bool nativeResourceLinearDisplay_ = true;
+struct NativeResourceState
+{
+    std::map<std::string, NativeResourcePreview> previews;
+    std::set<std::string> used;
+    std::string selection, filter, channel = "color", error, scene;
+    int page = 0, previewEdge = 320;
+    double zoom = 1, panX = .5, panY = .5, exposure = 0;
+    bool linearDisplay = true;
+    NativeResourceState() = default;
+    // A new area inherits the browser view, then builds its own bounded copies.
+    NativeResourceState(const NativeResourceState& other)
+        : selection(other.selection), filter(other.filter), channel(other.channel), error(other.error), scene(other.scene),
+          page(other.page), previewEdge(other.previewEdge), zoom(other.zoom), panX(other.panX), panY(other.panY),
+          exposure(other.exposure), linearDisplay(other.linearDisplay)
+    {
+    }
+};
+std::map<std::string, std::shared_ptr<NativeResourceState>> nativeResourceStates_;
+void CloneNativeResourceState(const std::string& id, const std::string& source)
+{
+    if (const auto found = nativeResourceStates_.find(source); found != nativeResourceStates_.end())
+        nativeResourceStates_[id] = std::make_shared<NativeResourceState>(*found->second);
+}
+void SettleNativeResourceStates()
+{
+    std::erase_if(nativeResourceStates_, [this](const auto& item) { return !nativeWorkspace_.areas.Find(item.first); });
+}
 
 static bool NativeResourceImageUri(const std::string& value)
 {
@@ -42,7 +62,7 @@ static void NativeResourceSourceUris(const Json& value, std::set<std::string>& u
             uris.insert(text);
     }
 }
-std::vector<NativeResourceEntry> NativeResourceEntries()
+std::vector<NativeResourceEntry> NativeResourceEntries(NativeResourceState& resource)
 {
     auto& assets = engine_.GetAssetMgr();
     std::map<std::string, std::optional<TextureHandle>> entries;
@@ -60,11 +80,11 @@ std::vector<NativeResourceEntry> NativeResourceEntries()
         NativeResourceSourceUris(ReadJson(assets.GetBasePath() / scenePath_), sources);
         for (const auto& uri : sources)
             entries.try_emplace(uri, std::nullopt);
-        nativeResourceError_.clear();
+        resource.error.clear();
     }
     catch (const std::exception& error)
     {
-        nativeResourceError_ = std::string("Cooked source inventory unavailable: ") + error.what();
+        resource.error = std::string("Cooked source inventory unavailable: ") + error.what();
     }
     std::vector<NativeResourceEntry> result;
     for (const auto& [uri, handle] : entries)
@@ -76,7 +96,7 @@ static float NativeResourceSrgb(float value)
     value = std::max(0.f, value);
     return value <= .0031308f ? 12.92f * value : 1.055f * std::pow(value, 1.f / 2.4f) - .055f;
 }
-std::string NativeResourceVersion(const NativeResourceEntry& entry)
+std::string NativeResourceVersion(const NativeResourceEntry& entry, const NativeResourceState& resource)
 {
     std::ostringstream version;
     version << entry.uri;
@@ -98,11 +118,11 @@ std::string NativeResourceVersion(const NativeResourceEntry& entry)
         if (!error)
             version << ':' << bytes;
     }
-    version << ':' << nativeResourceChannel_ << ':' << nativeResourceLinearDisplay_ << ':' << nativeResourceExposure_
-            << ':' << nativeResourceZoom_ << ':' << nativeResourcePanX_ << ':' << nativeResourcePanY_;
+    version << ':' << resource.channel << ':' << resource.linearDisplay << ':' << resource.exposure
+            << ':' << resource.zoom << ':' << resource.panX << ':' << resource.panY;
     return version.str();
 }
-void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& image, int edge)
+void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& image, int edge, const NativeResourceState& resource)
 {
     result.sourceWidth = image.width;
     result.sourceHeight = image.height;
@@ -133,12 +153,12 @@ void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& im
                                             : static_cast<const unsigned char*>(image.data)[index] / 255.f;
         return std::isfinite(value) ? value : 0.f;
     };
-    const float gain = static_cast<float>(std::exp2(nativeResourceExposure_));
+    const float gain = static_cast<float>(std::exp2(resource.exposure));
     for (int y = 0; y < result.height; ++y)
         for (int x = 0; x < result.width; ++x)
         {
-            const double u = nativeResourcePanX_ + ((x + .5) / result.width - .5) / nativeResourceZoom_;
-            const double v = nativeResourcePanY_ + ((y + .5) / result.height - .5) / nativeResourceZoom_;
+            const double u = resource.panX + ((x + .5) / result.width - .5) / resource.zoom;
+            const double v = resource.panY + ((y + .5) / result.height - .5) / resource.zoom;
             const float checker = ((x / 8 + y / 8) & 1) ? .32f : .18f;
             const size_t destination = (size_t(y) * size_t(result.width) + size_t(x)) * 4;
             float values[4] = {checker, checker, checker, 1};
@@ -149,11 +169,11 @@ void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& im
                 const size_t pixel = size_t(sy) * size_t(image.width) + size_t(sx);
                 for (int c = 0; c < 4; ++c)
                     values[c] = channel(pixel, c);
-                if (nativeResourceChannel_ != "color")
+                if (resource.channel != "color")
                 {
-                    const int selected = nativeResourceChannel_ == "r"   ? 0
-                                         : nativeResourceChannel_ == "g" ? 1
-                                         : nativeResourceChannel_ == "b" ? 2
+                    const int selected = resource.channel == "r"   ? 0
+                                         : resource.channel == "g" ? 1
+                                         : resource.channel == "b" ? 2
                                                                          : 3;
                     const float value = values[selected];
                     values[0] = values[1] = values[2] = value;
@@ -161,10 +181,10 @@ void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& im
                 }
                 for (int c = 0; c < 3; ++c)
                 {
-                    if (result.linear && nativeResourceChannel_ != "a")
+                    if (result.linear && resource.channel != "a")
                     {
                         values[c] *= gain;
-                        if (nativeResourceLinearDisplay_)
+                        if (resource.linearDisplay)
                             values[c] = NativeResourceSrgb(values[c]);
                     }
                     values[c] = std::clamp(values[c], 0.f, 1.f);
@@ -179,12 +199,12 @@ void NativeResourceConvert(NativeResourcePreview& result, const TextureAsset& im
             result.rgba[destination + 3] = 255;
         }
 }
-NativeResourcePreview& NativeResourceImage(const NativeResourceEntry& entry, int edge)
+NativeResourcePreview& NativeResourceImage(const NativeResourceEntry& entry, int edge, NativeResourceState& resource)
 {
     const auto key = entry.uri + "|" + std::to_string(edge);
-    nativeResourceUsed_.insert(key);
-    auto& result = nativeResourcePreviews_[key];
-    const auto signature = NativeResourceVersion(entry);
+    resource.used.insert(key);
+    auto& result = resource.previews[key];
+    const auto signature = NativeResourceVersion(entry, resource);
     if (result.signature == signature)
         return result;
     result = NativeResourcePreview{};
@@ -192,8 +212,8 @@ NativeResourcePreview& NativeResourceImage(const NativeResourceEntry& entry, int
     // A selected full preview can supply its small thumbnail without decoding again.
     if (edge == 80)
     {
-        const auto full = nativeResourcePreviews_.find(entry.uri + "|" + std::to_string(nativeResourcePreviewEdge_));
-        if (full != nativeResourcePreviews_.end() && full->first != key && full->second.signature == signature &&
+        const auto full = resource.previews.find(entry.uri + "|" + std::to_string(resource.previewEdge));
+        if (full != resource.previews.end() && full->first != key && full->second.signature == signature &&
             !full->second.rgba.empty())
         {
             const auto& source = full->second;
@@ -226,7 +246,7 @@ NativeResourcePreview& NativeResourceImage(const NativeResourceEntry& entry, int
         image = engine_.GetAssetMgr().GetTexture(*entry.handle);
         if (image.data)
         {
-            NativeResourceConvert(result, image, edge);
+            NativeResourceConvert(result, image, edge, resource);
             return result;
         }
     }
@@ -271,7 +291,7 @@ NativeResourcePreview& NativeResourceImage(const NativeResourceEntry& entry, int
                  owned.get(),
                  floating ? TextureDataFormat::F32 : TextureDataFormat::U8,
                  uri.fragment == "srgb" ? ColorSpace::sRGB : ColorSpace::Linear};
-        NativeResourceConvert(result, image, edge);
+        NativeResourceConvert(result, image, edge, resource);
         // owned frees a temporary decode here; only the bounded RGBA result survives.
     }
     catch (const std::exception& error)
@@ -308,25 +328,25 @@ void BuildNativeResources()
 {
     auto* body = NativePanel("Renderer resources");
     if (!body)
-    {
-        nativeResourcePreviews_.clear();
-        nativeResourceUsed_.clear();
         return;
-    }
-    if (nativeResourceScene_ != source_.generic_string())
+    auto& stored = nativeResourceStates_[nativeBuildingArea_];
+    if (!stored)
+        stored = std::make_shared<NativeResourceState>();
+    const auto resource = stored;
+    if (resource->scene != source_.generic_string())
     {
-        nativeResourceScene_ = source_.generic_string();
-        nativeResourcePreviews_.clear();
-        nativeResourceSelection_.clear();
-        nativeResourcePage_ = 0;
+        resource->scene = source_.generic_string();
+        resource->previews.clear();
+        resource->selection.clear();
+        resource->page = 0;
     }
-    nativeResourceUsed_.clear();
-    const auto entries = NativeResourceEntries();
+    resource->used.clear();
+    const auto entries = NativeResourceEntries(*resource);
     nativeUi_.Label(body, "Texture source browser");
     nativeUi_.Label(body,
                     "CPU asset snapshots and cooked texture files. This browser does not read GPU render targets.");
     nativeUi_.Text(body,
-                   [this]
+                   [this, resource]
                    {
                        return "Preview entities: " +
                               std::to_string(std::count(engine_.GetActiveScene().alive.begin(),
@@ -334,62 +354,62 @@ void BuildNativeResources()
                               "; scene materials: " + std::to_string(engine_.GetActiveScene().materials.size());
                    });
     nativeUi_.Entry(
-        body, "Filter URI", [this] { return nativeResourceFilter_; },
-        [this](const std::string& value)
+        body, "Filter URI", [this, resource] { return resource->filter; },
+        [this, resource](const std::string& value)
         {
-            nativeResourceFilter_ = value;
-            nativeResourcePage_ = 0;
+            resource->filter = value;
+            resource->page = 0;
         });
     nativeUi_.Button(body, "Refresh CPU previews",
-                     [this]
+                     [this, resource]
                      {
-                         nativeResourcePreviews_.clear();
+                         resource->previews.clear();
                          RebuildNativeUi();
                      });
-    if (!nativeResourceError_.empty())
-        nativeUi_.Label(body, nativeResourceError_);
-    if (nativeResourceSelection_.empty() && !entries.empty())
-        nativeResourceSelection_ = entries.front().uri;
+    if (!resource->error.empty())
+        nativeUi_.Label(body, resource->error);
+    if (resource->selection.empty() && !entries.empty())
+        resource->selection = entries.front().uri;
     const auto selected = std::find_if(entries.begin(), entries.end(),
-                                       [this](const auto& entry) { return entry.uri == nativeResourceSelection_; });
+                                       [this, resource](const auto& entry) { return entry.uri == resource->selection; });
     if (selected != entries.end())
     {
         auto* detail = nativeUi_.Section(body, "Selected texture");
         nativeUi_.Entry(
-            detail, "Source URI (copy)", [this] { return nativeResourceSelection_; }, [](const std::string&) {});
+            detail, "Source URI (copy)", [this, resource] { return resource->selection; }, [](const std::string&) {});
         nativeUi_.Choice(
             detail, "Channels",
-            {{"color", "Color + alpha"}, {"r", "Red"}, {"g", "Green"}, {"b", "Blue"}, {"a", "Alpha"}}, [this]
-            { return nativeResourceChannel_; }, [this](const std::string& value) { nativeResourceChannel_ = value; });
+            {{"color", "Color + alpha"}, {"r", "Red"}, {"g", "Green"}, {"b", "Blue"}, {"a", "Alpha"}}, [this, resource]
+            { return resource->channel; }, [this, resource](const std::string& value) { resource->channel = value; });
         nativeUi_.Toggle(
-            detail, "Display linear values as sRGB", [this] { return nativeResourceLinearDisplay_; },
-            [this](bool value) { nativeResourceLinearDisplay_ = value; });
+            detail, "Display linear values as sRGB", [this, resource] { return resource->linearDisplay; },
+            [this, resource](bool value) { resource->linearDisplay = value; });
         nativeUi_.Number(
-            detail, "Linear exposure (stops)", [this] { return nativeResourceExposure_; },
-            [this](double value) { nativeResourceExposure_ = value; }, -12, 12, .25, 2);
+            detail, "Linear exposure (stops)", [this, resource] { return resource->exposure; },
+            [this, resource](double value) { resource->exposure = value; }, -12, 12, .25, 2);
         auto* view = nativeUi_.Section(detail, "Preview view", false);
         nativeUi_.Number(
-            view, "Zoom", [this] { return nativeResourceZoom_; }, [this](double value) { nativeResourceZoom_ = value; },
+            view, "Zoom", [this, resource] { return resource->zoom; }, [this, resource](double value) { resource->zoom = value; },
             1, 32, .25, 2);
         nativeUi_.Number(
-            view, "Horizontal center", [this] { return nativeResourcePanX_; },
-            [this](double value) { nativeResourcePanX_ = value; }, 0, 1, .025, 3);
+            view, "Horizontal center", [this, resource] { return resource->panX; },
+            [this, resource](double value) { resource->panX = value; }, 0, 1, .025, 3);
         nativeUi_.Number(
-            view, "Vertical center", [this] { return nativeResourcePanY_; },
-            [this](double value) { nativeResourcePanY_ = value; }, 0, 1, .025, 3);
+            view, "Vertical center", [this, resource] { return resource->panY; },
+            [this, resource](double value) { resource->panY = value; }, 0, 1, .025, 3);
         nativeUi_.Choice(
             view, "Preview pixels", {{"160", "160"}, {"240", "240"}, {"320", "320"}, {"512", "512"}},
-            [this] { return std::to_string(nativeResourcePreviewEdge_); },
-            [this](const std::string& value) { nativeResourcePreviewEdge_ = std::stoi(value); });
+            [this, resource] { return std::to_string(resource->previewEdge); },
+            [this, resource](const std::string& value) { resource->previewEdge = std::stoi(value); });
         nativeUi_.Button(view, "Fit / reset view",
-                         [this]
+                         [this, resource]
                          {
-                             nativeResourceZoom_ = 1;
-                             nativeResourcePanX_ = nativeResourcePanY_ = .5;
-                             nativeResourceExposure_ = 0;
+                             resource->zoom = 1;
+                             resource->panX = resource->panY = .5;
+                             resource->exposure = 0;
                          });
-        const auto& preview = NativeResourceImage(*selected, nativeResourcePreviewEdge_);
-        NativeResourceCanvas(detail, preview, nativeResourcePreviewEdge_);
+        const auto& preview = NativeResourceImage(*selected, resource->previewEdge, *resource);
+        NativeResourceCanvas(detail, preview, resource->previewEdge);
         if (preview.sourceWidth > 0)
         {
             nativeUi_.Label(detail, std::to_string(preview.sourceWidth) + " x " + std::to_string(preview.sourceHeight) +
@@ -407,41 +427,41 @@ void BuildNativeResources()
         nativeUi_.Label(body, "The selected resource is no longer loaded; choose a texture below.");
     std::vector<NativeResourceEntry> filtered;
     for (const auto& entry : entries)
-        if (nativeResourceFilter_.empty() || entry.uri.find(nativeResourceFilter_) != std::string::npos)
+        if (resource->filter.empty() || entry.uri.find(resource->filter) != std::string::npos)
             filtered.push_back(entry);
     constexpr size_t pageSize = 24;
     const int pages = std::max(1, int((filtered.size() + pageSize - 1) / pageSize));
-    nativeResourcePage_ = std::clamp(nativeResourcePage_, 0, pages - 1);
+    resource->page = std::clamp(resource->page, 0, pages - 1);
     nativeUi_.Label(body, std::to_string(filtered.size()) + " textures; page " +
-                              std::to_string(nativeResourcePage_ + 1) + " / " + std::to_string(pages));
+                              std::to_string(resource->page + 1) + " / " + std::to_string(pages));
     auto* navigation = nativeUi_.Row(body);
     nativeUi_.Button(
-        navigation, "Previous", [this] { --nativeResourcePage_; }, [this] { return nativeResourcePage_ > 0; });
+        navigation, "Previous", [this, resource] { --resource->page; }, [this, resource] { return resource->page > 0; });
     nativeUi_.Button(
-        navigation, "Next", [this] { ++nativeResourcePage_; },
-        [this, pages] { return nativeResourcePage_ + 1 < pages; });
-    const size_t begin = size_t(nativeResourcePage_) * pageSize;
+        navigation, "Next", [this, resource] { ++resource->page; },
+        [this, resource, pages] { return resource->page + 1 < pages; });
+    const size_t begin = size_t(resource->page) * pageSize;
     for (size_t index = begin; index < std::min(filtered.size(), begin + pageSize); ++index)
     {
         const auto& entry = filtered[index];
         auto* row = nativeUi_.Row(body);
-        NativeResourceCanvas(row, NativeResourceImage(entry, 80), 80);
+        NativeResourceCanvas(row, NativeResourceImage(entry, 80, *resource), 80);
         auto* text = nativeUi_.Column(row);
-        nativeUi_.Button(text, entry.uri == nativeResourceSelection_ ? "Selected" : "Inspect",
-                         [this, uri = entry.uri]
+        nativeUi_.Button(text, entry.uri == resource->selection ? "Selected" : "Inspect",
+                         [this, resource, uri = entry.uri]
                          {
-                             nativeResourceSelection_ = uri;
-                             nativeResourceZoom_ = 1;
-                             nativeResourcePanX_ = nativeResourcePanY_ = .5;
+                             resource->selection = uri;
+                             resource->zoom = 1;
+                             resource->panX = resource->panY = .5;
                          });
         nativeUi_.Label(text, entry.uri);
         nativeUi_.Label(text, entry.handle ? "Retained CPU asset" : "Cooked source file");
     }
     if (filtered.empty())
         nativeUi_.Label(body, "No matching CPU or cooked texture sources.");
-    for (auto it = nativeResourcePreviews_.begin(); it != nativeResourcePreviews_.end();)
-        if (!nativeResourceUsed_.contains(it->first))
-            it = nativeResourcePreviews_.erase(it);
+    for (auto it = resource->previews.begin(); it != resource->previews.end();)
+        if (!resource->used.contains(it->first))
+            it = resource->previews.erase(it);
         else
             ++it;
     nativeUi_.Label(body, "Preview copies are bounded to 24 thumbnails (80 px) and one selected image (512 px "

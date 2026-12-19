@@ -6,19 +6,25 @@
     std::string savedPanels_,focusPanel_;
     char objectFilter_[96]{};
     void LoadWorkspace() {
+#ifdef LE_BUI
+        LoadNativeWorkspace();
+        NativePanelVisibility();
+#else
         const auto path=queue_/"workspace-v2.json";
         if(fs::exists(path))try {
             auto data=ReadJson(path);
             for(auto& [name,visible]:panels_)if(data.contains(name)&&data[name].is_boolean())visible=data[name];
         }catch(const std::exception&){}
         savedPanels_=Json(panels_).dump();
+#endif
     }
     void ShowPanel(const std::string& name,bool visible=true) {
+#ifdef LE_BUI
+        ShowNativePanel(name,visible);
+#else
         if(!panels_.contains(name))throw std::runtime_error("Unknown panel: "+name);
         panels_.at(name)=visible;if(visible)focusPanel_=name;
         engine_.SetEditorResourcePanelsVisible(panels_.at("Renderer resources"));
-#ifdef LE_BUI
-        RebuildNativeUi();
 #endif
     }
 #ifndef LE_BUI
@@ -29,10 +35,11 @@
 #endif
 
     void ResetWorkspace() {
+#ifdef LE_BUI
+        ResetNativeWorkspace();
+#else
         for(auto& [name,visible]:panels_)visible=name=="Objects"||name=="Inspector";
         engine_.SetEditorResourcePanelsVisible(false);engine_.ResetEditorLayout();
-#ifdef LE_BUI
-        nativeTab_="Inspector";RebuildNativeUi();
 #endif
     }
     void Defer(std::function<void()> action){uiActions_.push_back(std::move(action));}

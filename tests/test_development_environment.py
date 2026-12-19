@@ -62,6 +62,39 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(selection["path"], str(compiler))
         self.assertEqual(relative["path"], str(compiler))
 
+    def test_editor_readiness_checks_native_bui_and_respects_shader_shell_override(self):
+        metadata = self.root / "dependencies.json"
+        deps = json.loads(metadata.read_bytes())
+        deps["bui"] = {"path": "native widgets", "commit": "b" * 40}
+        metadata.write_text(json.dumps(deps), encoding="utf-8")
+        (self.root / "external/LightEngine").mkdir(parents=True)
+        settings = {key: str(self.file(key + ".exe")) for key in ("bazel", "git", "host_cxx")}
+        settings["vulkan_sdk"] = str(self.root)
+        bash = str(self.file("msys/bash.exe"))
+        with patch.dict(os.environ, {"BAZEL_SH": bash, "MSYS2_BASH": "missing.exe"}, clear=True):
+            def inspect():
+                return doctor.inspect_environment(self.root, settings, probe=False)
+            self.assertFalse(inspect()["readiness"]["editor_build"])
+            (self.root / "native widgets").mkdir()
+            self.assertEqual(inspect()["tools"]["bui"]["status"], "incomplete")
+            self.file("native widgets/BUILD.bazel")
+            report = inspect()
+            self.assertTrue(report["readiness"]["editor_build"])
+            self.assertEqual(report["tools"]["bui"]["expected_commit"], "b" * 40)
+            self.assertEqual(report["tools"]["bazel_sh"]["path"], bash)
+            self.assertFalse(report["tools"]["msys2_bash"]["available"])
+            os.environ["BUI_SOURCE_DIR"] = "absent"
+            self.assertFalse(inspect()["readiness"]["editor_build"])
+            settings["bui"] = "native widgets"
+            self.assertTrue(inspect()["readiness"]["editor_build"])
+            os.environ["BAZEL_SH"] = "missing.exe"
+            self.assertFalse(inspect()["readiness"]["editor_build"])
+            if os.name == "nt":
+                del os.environ["BAZEL_SH"]
+                self.assertFalse(inspect()["readiness"]["editor_build"])
+                os.environ["MSYS2_BASH"] = bash
+                self.assertTrue(inspect()["readiness"]["editor_build"])
+
     def test_shared_compiler_selection_uses_path_then_actual_supported_fallbacks(self):
         fallback = self.file("supported/gcc.exe")
         path_compiler = self.file("path/gcc.exe")

@@ -12,8 +12,10 @@ You can hide behind the plinth or draw him away with a noise.
 ## Play and capture
 
 Run from the repository root with the [project toolchain](bootstrap.md).
-The [hybrid renderer experiment](meridian-hybrid.md) has a separate build
-and a repeatable comparison against the default Tiny3D path.
+Meridian uses the [hybrid renderer](meridian-hybrid.md) by default.
+The editor's **Play Level** and ROM build actions for `content/meridian.json`
+also select this dedicated chamber build. Native Play remains a host preview.
+For the standard Tiny3D comparison, run `python tools/build.py --meridian --no-hybrid`.
 
 ```powershell
 python tools/build.py --meridian

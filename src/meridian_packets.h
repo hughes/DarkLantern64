@@ -7,16 +7,43 @@
  * rejected independently, including when the preceding run was invisible.
  * Refer to the original vertex pairs so all dimmer and gate states use
  * exactly the same per-corner lighting as the stock renderer. */
-enum { DL_PACKET_INDICES = 96 };
+enum { DL_PACKET_INDICES = 168 };
 typedef struct {
     DlVec3 lo, hi;
     uint8_t first, vertices, indices;
 } DlRoomPacket;
 
+/* One allocation per model: a contiguous bounds table followed by
+ * independently DMA-aligned strips, including the final strip's padding. */
+static inline unsigned dl_packet_headers(unsigned packets){
+    return (packets*sizeof(DlRoomPacket)+7u)&~7u;
+}
+static inline unsigned dl_packet_index_bytes(unsigned indices){
+    return (indices*sizeof(int16_t)+7u)&~7u;
+}
+
 /* An indexed draw uses the tail of Tiny3D's 70 x 36-byte transformed-vertex
  * buffer. Both the vertex input and the index DMA must stay pair aligned. */
 static inline bool dl_packet_fits(unsigned vertices,unsigned indices){
-    return vertices*36+((indices*2+7)&~7u)<=DL_RENDER_BATCH_VERTICES*36;
+    return vertices*36+dl_packet_index_bytes(indices)<=DL_RENDER_BATCH_VERTICES*36;
+}
+
+/* Reused vertices can leave a large hole between the first and last
+ * referenced pairs. Skip at most one gap to bound extra DMA commands.
+ * Positions are relative to run.first, in vertices, with end exclusive. */
+typedef struct { unsigned first,end; } DlPacketGap;
+static inline DlPacketGap dl_packet_gap(const DlRoomPacket *run,const uint8_t *src){
+    DlPacketGap gap={0};
+    if(run->vertices<12)return gap; /* Two live pairs and eight unused vertices. */
+    bool used[DL_RENDER_BATCH_VERTICES/2]={0};
+    for(unsigned i=0;i<run->indices;++i)used[(src[i]-run->first)/2]=true;
+    unsigned first=2;
+    for(unsigned v=2;v<run->vertices;v+=2){
+        if(!used[v/2])continue;
+        if(v-first>=8&&v-first>gap.end-gap.first)gap=(DlPacketGap){first,v};
+        first=v+2;
+    }
+    return gap;
 }
 
 static inline void dl_room_extend(DlVec3 *lo,DlVec3 *hi,DlVec3 p){

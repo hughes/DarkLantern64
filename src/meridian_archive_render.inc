@@ -130,6 +130,10 @@ static inline const uint16_t *chamber_display_palette(unsigned slot,unsigned til
  * slots. Record the index transfer at its real address, once. The RDP
  * reads the current contents when the block runs, after page pinning. */
 static rspq_block_t *chamber_upload[ARCHIVE_TILES+DL_PAGE_SLOTS];
+#ifdef DL_MERIDIAN_HYBRID
+static rspq_block_t *chamber_original[ARCHIVE_TILES+DL_PAGE_SLOTS];
+static DlMeridianPage *upload_pages;
+#endif
 
 static void chamber_upload_prepare(DlMeridianPage *pages){
     if(chamber_upload[0])return;
@@ -144,10 +148,27 @@ static void chamber_upload_prepare(DlMeridianPage *pages){
         rspq_block_begin();
         rdpq_tex_upload(TILE0,&indices,resident?&repeat:NULL);
         chamber_upload[i]=rspq_block_end();
+#ifdef DL_MERIDIAN_HYBRID
+        /* The original TLUT and index addresses are both fixed. A page
+         * slot can change owner only after the last queued read completes. */
+        upload_pages=pages;
+        const uint16_t *original=resident?archive_full[i]:pages[i-ARCHIVE_TILES].palette;
+        rspq_block_begin();
+        rdpq_tex_upload_tlut((void*)original,0,256);
+        rdpq_tex_upload(TILE0,&indices,resident?&repeat:NULL);
+        chamber_original[i]=rspq_block_end();
+#endif
     }
 }
 
 static inline void chamber_upload_ci8(unsigned index,const uint16_t *colors){
+#ifdef DL_MERIDIAN_HYBRID
+    const uint16_t *original=index<ARCHIVE_TILES?archive_full[index]:upload_pages[index-ARCHIVE_TILES].palette;
+    if(colors==original){
+        rspq_block_run(chamber_original[index]);
+        return;
+    }
+#endif
     rdpq_tex_upload_tlut((void*)colors,0,256);
     rspq_block_run(chamber_upload[index]);
 }

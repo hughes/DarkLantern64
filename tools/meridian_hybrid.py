@@ -10,9 +10,9 @@ import uuid
 from PIL import Image, ImageChops
 
 if __package__:
-    from . import build, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
+    from . import build, build_tiny3d, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
 else:
-    import build, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
+    import build, build_tiny3d, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
 
 
 ROOT = build.ROOT
@@ -35,22 +35,33 @@ def check_submission(result, hybrid):
     return dict(zip(("models", "packets", "triangles", "packet_bytes"), map(int, match.groups())))
 
 
-def evidence(output, tag, result, hybrid, fixed):
+def evidence(output, tag, result, hybrid, fixed, *, prelit=False):
     """Keep the exact manifest even after a subsequent build reuses the study tag."""
     raw = (ROOT / "build" / build.build_tag_name(tag) / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest["build_tag"] != tag or manifest["meridian_hybrid"] is not hybrid
+            or manifest["meridian_prelit"] is not prelit
             or manifest["meridian_fixed_ticks"] is not fixed
             or manifest["signature"] != result["build_id"] or manifest["rom_sha256"] != result["rom_sha256"]
             or object_cache.digest(manifest["input_manifest"]) != manifest["input_manifest_sha256"]):
         raise ValueError(f"Changed or mismatched study build for {tag}")
+    dep = manifest["renderer_dependency"]
+    patches = [dict(path=p.relative_to(build_tiny3d.ROOT).as_posix(), sha256=object_cache.digest(p))
+               for p in build_tiny3d.patch_inputs(prelit=prelit)]
+    if (dep["revision"] != build_tiny3d.REVISION or dep["patches"] != patches
+            or object_cache.digest(Path(dep["library"])) != dep["library_sha256"]):
+        raise ValueError(f"Unexpected Tiny3D build or patch set for {tag}")
+    if hybrid:
+        size = manifest["meridian_fades"]["nave"]["bytes"]
+        if not size or f"DL64 nave_cache bytes={size}".encode() not in (ROOT / result["log"]).read_bytes().splitlines():
+            raise ValueError("Missing precomputed nave palettes")
     # Generated paths and the embedded build ID intentionally differ across tags.
     inputs = {}
     for item in manifest["input_hashes"]:
         path = Path(item["path"])
         if path.is_relative_to(ROOT):
             relative = path.relative_to(ROOT)
-            if relative.parts[0] in ("src", "tools", "content"):
+            if relative.parts[0] in ("src", "tools", "content") and relative.parts[:3] != ("tools","tiny3d","prelit"):
                 inputs[relative.as_posix()] = item["sha256"]
     if "content/meridian.json" not in inputs:
         raise ValueError("Missing Meridian source identity")
@@ -59,7 +70,7 @@ def evidence(output, tag, result, hybrid, fixed):
     return dict(build_manifest=path.name, build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                 input_manifest=manifest["input_manifest"], input_manifest_sha256=manifest["input_manifest_sha256"],
                 project_inputs_sha256=hashlib.sha256(object_cache.canonical(inputs)).hexdigest(),
-                tiny3d_sha256=manifest["renderer_dependency"]["library_sha256"],
+                tiny3d_sha256=dep["library_sha256"], prelit=prelit, patches=patches,
                 **{key: result[key] for key in ("rom_sha256", "build_id", "source_sha256", "ares_sha256",
                                                 "tested_rom", "log", "log_sha256", "run_status")})
 
@@ -70,7 +81,8 @@ def compare_phases(route, base, static):
         if base[field] != static[field]:
             raise ValueError(f"Mismatched {route} {field}")
     phases = {}
-    for key, label in zip(("off", "on"), ROUTES[route], strict=True):
+    labels = profile_meridian.GAME_ROUTES if route=="routes" else ROUTES[route]
+    for key, label in zip(labels if route=="routes" else ("off", "on"), labels, strict=True):
         a, b = base["modes"][key], static["modes"][key]
         for field in a["workload"]:
             if not field.startswith("triangles_") and a["workload"][field] != b["workload"][field]:
@@ -128,10 +140,11 @@ def lamp_keys():
         yield from [key]*6
 
 
-def compare_lamps(output, base, static):
+def compare_lamps(output, base, static, *, routes=False):
     if base["source_settings_sha256"] != static["source_settings_sha256"]:
         raise ValueError("Different lamp readback settings")
-    keys = list(lamp_keys())
+    name = "walk" if routes else "lamps"
+    keys = [5**12]*(len(profile_meridian.GAME_ROUTES)*profile_meridian.FRAMES//4) if routes else list(lamp_keys())
     images, reads = {}, {}
     for variant, result in (("base", base), ("static", static)):
         log = ROOT / result["log"]
@@ -143,26 +156,33 @@ def compare_lamps(output, base, static):
             if not match or tuple(map(int, match.groups()[:2])) != (i, key):
                 raise ValueError(f"Unexpected lighting or streaming error in {variant} view {i}")
             reads[variant].append(int(match[3]))
-        paths = meridian_movie.decode(log, len(keys), output / ("lamps-" + variant))
+        paths = meridian_movie.decode(log, len(keys), output / (name + "-" + variant))
         images[variant] = [object_cache.digest(path) for path in paths]
     if reads["base"] != reads["static"]:
         raise ValueError("Streaming reads changed during lamp sweep")
     different = [i for i, (a,b) in enumerate(zip(images["base"], images["static"], strict=True), 1) if a != b]
     return dict(frames=len(keys), identical_frames=len(keys)-len(different), different_frames=different,
                 frame_list_sha256={k: hashlib.sha256("".join(v).encode()).hexdigest() for k,v in images.items()},
-                measurement="20 light changes over 120 RDP viewports, including five follow-up frames per change.")
+                measurement=("Every fourth gameplay frame across the four routes." if routes else
+                             "20 light changes over 120 RDP viewports, including five follow-up frames per change."))
 
 
-def run(sdk, ares, timeout, output, *, timing=True, capture=True, lamps=False):
+def run(sdk, ares, timeout, output, *, timing=True, capture=True, lamps=False, compare_rsp=False, routes=False):
+    if compare_rsp and (capture or lamps or routes or not timing):
+        raise ValueError("The RSP-only comparison uses timing ROMs")
     output.mkdir(parents=True, exist_ok=False)
     print(f"Study directory {output}", flush=True)
-    report = dict(schema_version=1, builds={}, timing={},
+    report = dict(schema_version=2, builds={}, timing={}, compare_rsp=compare_rsp,
                   scope="Guest elapsed time in Ares, two simulation ticks per rendered timing frame. "
                         "30 fps budget. Heap samples cover each whole sweep. Captures are separate from timing.")
-    for route in [*(ROUTES if timing else ()), *(("vigil",) if capture else ()), *(("lamps",) if lamps else ())]:
+    studies = [*(ROUTES if timing else ()), *(("vigil",) if capture else ()), *(("lamps",) if lamps else ())]
+    if routes:
+        studies = ["routes","walk"]
+    for route in studies:
         pair = {}
-        for variant, hybrid in VARIANTS.items():
-            tag = f"hybrid-{route}-{variant}"
+        for variant, prelit in VARIANTS.items():
+            hybrid = prelit or compare_rsp
+            tag = f"hybrid-{route}-{variant}" if not compare_rsp or prelit else f"hybrid-{route}-rsp"
             print(f"Measuring {tag}", flush=True)
             # Each call takes and releases the existing Ares lease, including cleanup.
             if route == "vigil":
@@ -173,21 +193,33 @@ def run(sdk, ares, timeout, output, *, timing=True, capture=True, lamps=False):
                                            output_dir=output / ("vigil-" + variant))
             else:
                 result = profile_meridian.run(sdk, ares, timeout, lamps=route in ("entrance","lamps"), brass=route=="orbit",
-                                              lamp_capture=route=="lamps",
+                                              lamp_capture=route in ("lamps","walk"), routes=routes,
+                                              meridian_prelit=prelit,
                                               meridian_hybrid=hybrid, meridian_fixed_ticks=True, build_tag=tag)
                 object_cache.write_json(output / (tag + ".json"), result)
-            current = evidence(output, tag, result, hybrid, route != "vigil")
+            current = evidence(output, tag, result, hybrid, route != "vigil", prelit=prelit)
             current["static_submission"] = check_submission(result, hybrid)
             first = next(iter(report["builds"].values()), current)
-            for key in ("project_inputs_sha256", "tiny3d_sha256", "source_sha256", "ares_sha256"):
+            for key in ("project_inputs_sha256", "source_sha256", "ares_sha256"):
                 if current[key] != first[key]:
                     raise ValueError(f"Study inputs changed during comparison: {key}")
+            for prior in report["builds"].values():
+                if prior["prelit"] == prelit and prior["tiny3d_sha256"] != current["tiny3d_sha256"]:
+                    raise ValueError("RSP library changed within a variant")
             report["builds"][tag] = current
             pair[variant] = result
         if route == "vigil":
             summary = report["vigil"] = compare_views(output, **pair)
         elif route == "lamps":
             summary = report["lamps"] = compare_lamps(output, **pair)
+        elif routes:
+            endpoints = report.setdefault("endpoints", pair["base"]["endpoints"])
+            if any(result["endpoints"] != endpoints for result in pair.values()):
+                raise ValueError("Gameplay routes reached different destinations")
+            if route == "walk":
+                summary = report["walk"] = compare_lamps(output, **pair, routes=True)
+            else:
+                summary = report["timing"][route] = compare_phases(route, **pair)
         else:
             summary = report["timing"][route] = compare_phases(route, **pair)
         object_cache.write_json(output / "report.json", report)
@@ -206,11 +238,13 @@ def main():
     modes.add_argument("--timing-only", action="store_true")
     modes.add_argument("--capture-only", action="store_true")
     modes.add_argument("--lamp-views", action="store_true", help="Only compare the 120 entrance lamp readbacks")
+    modes.add_argument("--compare-rsp", action="store_true", help="Time both RSP overlays using the same hybrid frontend")
+    modes.add_argument("--routes", action="store_true", help="Compare gameplay timing and images on four movement routes")
     args = parser.parse_args()
     output = args.output or ROOT / "build/lantern-study/meridian/hybrid" / uuid.uuid4().hex[:12]
     run(args.sdk.resolve(), args.ares.resolve(), args.timeout, output.resolve(),
-        timing=not (args.capture_only or args.lamp_views), capture=not (args.timing_only or args.lamp_views),
-        lamps=args.lamp_views)
+        timing=not (args.capture_only or args.lamp_views), capture=not (args.timing_only or args.lamp_views or args.compare_rsp),
+        lamps=args.lamp_views, compare_rsp=args.compare_rsp, routes=args.routes)
     print(output / "report.json")
 
 

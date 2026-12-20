@@ -174,12 +174,25 @@ void dl_profile_set_geometry_evidence(bool bounds_only) {
 }
 
 DlProfileMark dl_profile_mark(void) {
+#if defined(DL_MERIDIAN) || defined(DL_PROFILE_TEST)
+    /* Hundreds of model boundaries per frame. The AI interrupt is the only
+     * writer and completes on this same CPU before the reader can resume.
+     * Retry a straddled timestamp instead of masking interrupts each time. */
+    DlProfileMark mark;
+    do {
+        mark.audio_calls=audio_calls;
+        mark.ticks=TICKS_READ();
+        mark.audio_ticks=audio_ticks;
+    } while(mark.audio_calls!=audio_calls);
+    return mark;
+#else
     /* Keep the hardware count and interrupt accumulator from straddling an AI
      * callback. Libdragon's interrupt disable/enable calls are nestable. */
     disable_interrupts();
     DlProfileMark mark = { TICKS_READ(), audio_ticks, audio_calls };
     enable_interrupts();
     return mark;
+#endif
 }
 
 void dl_profile_audio_record(uint32_t ticks) {

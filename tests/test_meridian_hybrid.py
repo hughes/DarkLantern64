@@ -21,8 +21,8 @@ class HybridTests(unittest.TestCase):
         with patch.object(profile, "run", return_value={}) as sweep, \
              patch.object(study, "check_submission", return_value=None), \
              patch.object(study.meridian_tour, "run", return_value={}) as tour, \
-             patch.object(study, "evidence", return_value=dict(project_inputs_sha256="p", tiny3d_sha256="t",
-                                                               source_sha256="s", ares_sha256="a")), \
+             patch.object(study, "evidence", side_effect=lambda *a, prelit: dict(project_inputs_sha256="p",
+                          prelit=prelit, tiny3d_sha256="fast" if prelit else "t", source_sha256="s", ares_sha256="a")), \
              patch.object(study, "compare_phases", return_value={}), \
              patch.object(study, "compare_views", return_value={}):
             study.run(*args)
@@ -79,6 +79,57 @@ class HybridTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "workload"):
             study.compare_phases("orbit", base, static)
 
+    def test_rsp_comparison_keeps_both_frontends_hybrid(self):
+        args = self.root, self.root/"ares", 60, self.root/"rsp"
+        with self.assertRaisesRegex(ValueError, "timing ROMs"):
+            study.run(*args,compare_rsp=True)
+        with patch.object(profile, "run", return_value={}) as sweep, \
+             patch.object(study, "check_submission", return_value=None), \
+             patch.object(study, "evidence", side_effect=lambda *a, prelit: dict(project_inputs_sha256="p",
+                          prelit=prelit, tiny3d_sha256="fast" if prelit else "t", source_sha256="s", ares_sha256="a")), \
+             patch.object(study, "compare_phases", return_value={}):
+            study.run(*args, capture=False, compare_rsp=True)
+        self.assertEqual([c.kwargs["meridian_prelit"] for c in sweep.call_args_list], [False, True]*2)
+        self.assertTrue(all(c.kwargs["meridian_hybrid"] for c in sweep.call_args_list))
+        for call in sweep.call_args_list:
+            study.build.build_tag_name(call.kwargs["build_tag"])
+
+    def test_gameplay_replays_match_endpoints_across_all_four_roms(self):
+        args = self.root, self.root/"ares", 60
+        endpoints = list(profile.GAME_ROUTES)
+        results = [dict(endpoints=endpoints) for _ in range(4)]
+        with patch.object(profile, "run", side_effect=results) as sweep, \
+             patch.object(study, "check_submission", return_value=None), \
+             patch.object(study, "evidence", side_effect=lambda *a, prelit: dict(project_inputs_sha256="p",
+                          prelit=prelit, tiny3d_sha256="fast" if prelit else "t", source_sha256="s", ares_sha256="a")), \
+             patch.object(study, "compare_phases", return_value={}) as timing, \
+             patch.object(study, "compare_lamps", return_value={}) as capture:
+            study.run(*args, self.root/"good", routes=True)
+            self.assertEqual([(c.kwargs["lamp_capture"], c.kwargs["meridian_hybrid"])
+                              for c in sweep.call_args_list], [(False,False),(False,True),(True,False),(True,True)])
+            self.assertTrue(all(c.kwargs["routes"] and c.kwargs["meridian_fixed_ticks"] for c in sweep.call_args_list))
+            timing.assert_called_once()
+            capture.assert_called_once()
+            self.assertTrue(capture.call_args.kwargs["routes"])
+            sweep.side_effect = results[:2] + [dict(endpoints=["wrong gate"])]*2
+            with self.assertRaisesRegex(ValueError, "destinations"):
+                study.run(*args, self.root/"bad", routes=True)
+
+    def test_only_meridian_defaults_to_prelit_and_stock_is_available(self):
+        build = study.build
+        # Stop before reading the SDK. Explicit prelit requires a hybrid frontend.
+        with patch.object(build.object_cache, "snapshot", side_effect=RuntimeError("snapshot")):
+            with self.assertRaisesRegex(RuntimeError, "snapshot"):
+                build.build_rom(None, meridian=True, meridian_prelit=True)
+            with self.assertRaisesRegex(ValueError, "Prelit"):
+                build.build_rom(None, meridian_prelit=True)
+            with self.assertRaisesRegex(ValueError, "Prelit"):
+                build.build_rom(None, meridian=True, meridian_hybrid=False, meridian_prelit=True)
+            with self.assertRaisesRegex(RuntimeError, "snapshot"):
+                build.build_rom(None, meridian=True, meridian_hybrid=False)
+            with self.assertRaisesRegex(ValueError, "dedicated"):
+                build.build_rom(None, meridian=True, meridian_routes=True, meridian_lamp_sweep=True)
+
     def test_hybrid_rom_must_really_submit_packets(self):
         log = self.root / "guest.log"
         log.write_text("DL64 hybrid_ready models=9 packets=63 triangles=1486 packet_bytes=14112\n")
@@ -124,10 +175,17 @@ class HybridTests(unittest.TestCase):
         manifest = self.root / "build" / study.build.build_tag_name(tag) / "build.json"
         rows = [dict(path=str(self.root / "content/meridian.json"), sha256="scene")]
         object_cache.write_json(inputs, rows)
-        data = dict(build_tag=tag, meridian_hybrid=True, meridian_fixed_ticks=True, signature="build",
+        lib=self.root/"lib.a"
+        lib.write_bytes(b"stock")
+        dep=dict(library=str(lib), library_sha256=object_cache.digest(lib), revision=study.build_tiny3d.REVISION,
+                 patches=[dict(path=p.relative_to(study.build_tiny3d.ROOT).as_posix(),sha256=object_cache.digest(p))
+                          for p in study.build_tiny3d.patch_inputs()])
+        data = dict(build_tag=tag, meridian_hybrid=True, meridian_fixed_ticks=True, meridian_prelit=False, signature="build",
+                    meridian_fades=dict(nave=dict(bytes=129360)),
                     rom_sha256="rom", input_manifest=str(inputs), input_manifest_sha256=object_cache.digest(inputs),
-                    input_hashes=rows, renderer_dependency=dict(library_sha256="t3d"))
+                    input_hashes=rows, renderer_dependency=dep)
         object_cache.write_json(manifest, data)
+        (self.root/"log").write_text("DL64 nave_cache bytes=129360\n")
         result = dict(rom_sha256="rom", build_id="build", source_sha256="source", ares_sha256="ares",
                       tested_rom="artifact", log="log", log_sha256="digest", run_status="complete")
         with patch.object(study, "ROOT", self.root):
@@ -136,6 +194,11 @@ class HybridTests(unittest.TestCase):
             self.assertEqual((self.root / proof["build_manifest"]).read_bytes(), manifest.read_bytes())
             with self.assertRaisesRegex(ValueError, "mismatched"):
                 study.evidence(self.root, tag, result, False, True)
+            with self.assertRaisesRegex(ValueError, "mismatched"):
+                study.evidence(self.root, tag, result, True, True, prelit=True)
+            lib.write_bytes(b"other")
+            with self.assertRaisesRegex(ValueError, "Tiny3D"):
+                study.evidence(self.root, tag, result, True, True)
             inputs.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "mismatched"):
                 study.evidence(self.root, tag, result, True, True)

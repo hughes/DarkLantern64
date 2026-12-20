@@ -9,7 +9,14 @@ static void meridian_movie_frame(surface_t *display, int id) {
         2079, 2080, 2081, 2082, 2112, 2113, 2114, 3104, 3105, 3137, 3138
     };
     enum { LIMIT = 3138 };
+#ifdef DL_MERIDIAN_HYBRID
+    /* Keep this capture-only scratch out of the 3 MiB startup image. */
+    static uint8_t *codes;
+    if(!codes)codes=calloc(2*LIMIT+1,1);
+    assertf(codes,"Cannot allocate Meridian capture codebook");
+#else
     static uint8_t codes[2*LIMIT+1];
+#endif
     for (unsigned i = 0; i < sizeof steps / sizeof steps[0]; ++i) {
         codes[LIMIT + steps[i]] = 49 + 2*i;
         codes[LIMIT - steps[i]] = 50 + 2*i;

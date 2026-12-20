@@ -40,10 +40,27 @@ typedef struct {
     T3DVertPacked vertices[GPU_FRAMES][DETAIL_PAIRS] __attribute__((aligned(16)));
 #ifdef DL_MERIDIAN_HYBRID
     float fog[MAX_MESH_VERTICES];
+    const uint16_t *nave[50][DL_PAGES_PER_SURFACE];
     struct { DlVec3 lo,hi; } bounds[sizeof detail_batches/sizeof detail_batches[0]];
 #endif
 } DetailArena;
 static DetailArena *detail;
+#ifdef DL_MERIDIAN_HYBRID
+#include "meridian_nave.h"
+static const uint16_t *nave_data;
+
+static void detail_prepare_nave(void){
+    /* The small directory points into a single immutable DMA allocation.
+     * Resolve its offsets once, including entries after invisible pages. */
+    const uint16_t *data=chamber_preload("/meridian.nave",MERIDIAN_NAVE_BYTES,MERIDIAN_NAVE_CRC32);
+    if(data&&!dl_nave_index(data,MERIDIAN_NAVE_BYTES,meridian_nave_units,detail->nave)){
+        free((void*)data);
+        data=NULL;
+    }
+    nave_data=data;
+    debugf("DL64 nave_cache bytes=%lu\n",data?(unsigned long)MERIDIAN_NAVE_BYTES:0ul);
+}
+#endif
 static void detail_prepare(void){
     /* A fixed allocation for the standalone scene. Keep the small boot image
      * able to show the missing Expansion Pak screen on a 4 MiB console. */
@@ -52,6 +69,10 @@ static void detail_prepare(void){
     assertf(detail,"Cannot allocate chamber streaming buffers");
     memset(detail->banks,0,sizeof detail->banks);
     memset(detail->flat_owner,0,sizeof detail->flat_owner);
+    /* The stock RSP still unpacks unused normals. Give both overlays
+     * deterministic input even when the arena reuses dirty heap memory. */
+    memset(detail->flat,0,sizeof detail->flat);
+    memset(detail->vertices,0,sizeof detail->vertices);
 #ifdef DL_MERIDIAN_HYBRID
     gpu_vertex_fog=detail->fog;
     dl_pages_materials(archive_tile,archive_indices);
@@ -73,6 +94,9 @@ static void detail_prepare(void){
 #endif
     dl_pages_init(detail->records);
     detail_fades=chamber_preload("/meridian.fades",MERIDIAN_FADE_BYTES,MERIDIAN_FADE_CRC32);
+#ifdef DL_MERIDIAN_HYBRID
+    detail_prepare_nave();
+#endif
     debugf("DL64 detail_fades bytes=%lu\n",detail_fades?(unsigned long)MERIDIAN_FADE_BYTES:0ul);
 }
 static unsigned detail_drawn,detail_used;
@@ -330,7 +354,12 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     uint32_t key=count==1?chamber_key(levels,count):archive_key;
     uint32_t display_key=chamber_display_key(key);
     bool cooked=relit&&detail_fades&&archive_uniform_step>=0&&tile!=PIER_SHADE_TILE;
+#ifdef DL_MERIDIAN_HYBRID
+    int nave=relit&&nave_data?dl_nave_state(surface,dl_archive.levels):-1;
+    DetailBank *bank=relit&&!cooked&&nave<0?detail_bank(surface,display_key):NULL;
+#else
     DetailBank *bank=relit&&!cooked?detail_bank(surface,display_key):NULL;
+#endif
 #ifdef DL_MERIDIAN_HYBRID
     if(bank&&bank->key!=display_key)bank->ready=bank->relit=0;
     if(bank&&(visible&~bank->ready)){
@@ -386,6 +415,7 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         assertf(data,"Partial detail receiver");
         const uint16_t *colors=cooked?detail_fade_row(surface,page,archive_uniform_step):
 #ifdef DL_MERIDIAN_HYBRID
+                               nave>=0&&detail->nave[nave][page]?detail->nave[nave][page]:
                                bank&&(bank->relit&(1u<<page))?bank->colors[page]:data->palette;
 #else
                                bank?bank->colors[page]:data->palette;

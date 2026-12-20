@@ -4,10 +4,6 @@ enum { GPU_FRAMES=3, GPU_PACK_VERTICES=32, GPU_COPY_BYTES=1024, GPU_COMMAND_INDI
 static const float gpu_units=64.0f;
 #ifdef DL_MERIDIAN_HYBRID
 #include "meridian_packets.h"
-typedef struct {
-    DlRoomPacket bounds;
-    int16_t indices[DL_PACKET_INDICES] __attribute__((aligned(16)));
-} HybridPacket;
 #endif
 typedef struct {
     uint64_t stream_key;
@@ -37,7 +33,8 @@ typedef struct {
     T3DMat4FP *matrices[GPU_FRAMES];
     rspq_block_t **commands;
 #ifdef DL_MERIDIAN_HYBRID
-    HybridPacket *packets;
+    DlRoomPacket *packets;
+    unsigned packet_bytes;
 #endif
     unsigned command_count,commands_written;
     int color_state[GPU_FRAMES];
@@ -50,7 +47,7 @@ typedef struct {
     DlVec3 metal_eye[GPU_FRAMES];
 #ifdef DL_MERIDIAN_GRADE
     uint8_t trim_strength[GPU_FRAMES];
-    T3DVertPacked *uniform[2];
+    void *uniform[2]; /* Packed trim, or CPU-only RGBA rows for moving brass. */
 #endif
     uint16_t *night_slots;
 #endif
@@ -182,6 +179,9 @@ static void gpu_free_resource(GpuResource *entry){
  * The current scene's CPU model/lighting arrays are never touched by these jobs. */
 static struct {
     unsigned stage,extent_vertex,uv_batch,allocation,pack_vertex,copy_buffer,copy_offset,command_batch,command_index;
+#ifdef DL_MERIDIAN_HYBRID
+    unsigned packet_cursor;
+#endif
     float extent;
     int16_t *uvs;
 } gpu_job;
@@ -224,7 +224,7 @@ static size_t gpu_data_bytes(void){
         }
         if(model->commands)bytes+=model->command_count*sizeof *model->commands;
 #ifdef DL_MERIDIAN_HYBRID
-        if(model->packets)bytes+=model->command_count*sizeof *model->packets;
+        bytes+=model->packet_bytes;
 #endif
     }
     return bytes;
@@ -380,9 +380,7 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         }
 #ifdef DL_MERIDIAN_HYBRID
         if(hybrid_eligible(&g->level->models[index],mesh)){
-            model->command_count=hybrid_packet_count(mesh,batches);
-            model->packets=memalign(16,model->command_count*sizeof *model->packets);
-            assertf(model->packets,"Cannot allocate Meridian packet list");
+            gpu_job.packet_cursor=hybrid_allocate(model,mesh,batches);
         }else
 #endif
         for(unsigned b=0;b<batches->batch_count;++b)model->command_count+=(batches->batches[b].index_count+GPU_COMMAND_INDICES-1)/GPU_COMMAND_INDICES;
@@ -410,7 +408,7 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             const DlRenderBatch *batch=&batches->batches[gpu_job.command_batch];
 #ifdef DL_MERIDIAN_HYBRID
             if(model->packets){
-                gpu_job.command_index+=hybrid_record(model,mesh,batch,gpu_job.command_index);
+                gpu_job.command_index+=hybrid_record(model,mesh,batch,gpu_job.command_index,&gpu_job.packet_cursor);
                 if(gpu_job.command_index==batch->index_count){gpu_job.command_index=0;++gpu_job.command_batch;}
                 return;
             }
@@ -465,6 +463,9 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         if(!strcmp(g->level->models[index].id,"body-pier-shade"))
             model->command_count=model->commands_written;
 #endif
+#ifdef DL_MERIDIAN_HYBRID
+        assertf(gpu_job.packet_cursor==model->packet_bytes,"Incomplete Meridian strip storage");
+#endif
         free(gpu_job.uvs);memset(&gpu_job,0,sizeof gpu_job);entry->ready=true;
     }
 }
@@ -510,17 +511,18 @@ static void gpu_prepare_commit(const DlGame *g){
     prepare_uniform_trim(g);
 #endif
 #ifdef DL_MERIDIAN_HYBRID
-    unsigned packet_models=0,packets=0,faces=0;
+    unsigned packet_models=0,packets=0,faces=0,packet_bytes=0;
     for(unsigned i=0;i<gpu_model_count;++i){
         const GpuModel *m=gpu_models[i];
         if(!m->packets)continue;
         assertf(m->commands_written==m->command_count&&m->room_pose,"Invalid static packet set");
         ++packet_models;
         packets+=m->command_count;
+        packet_bytes+=m->packet_bytes;
         faces+=m->mesh->batches.index_count/3;
     }
     debugf("DL64 hybrid_ready models=%u packets=%u triangles=%u packet_bytes=%u\n",
-           packet_models,packets,faces,packets*(unsigned)sizeof(HybridPacket));
+           packet_models,packets,faces,packet_bytes);
 #endif
     size_t bytes=gpu_data_bytes();
     debugf("DL64 rsp_cache reused=%u built=%u retired=%u models=%u data_bytes=%lu peak_data_bytes=%lu step_calls=%u max_step_ticks=%lu ticks_per_second=%lu scope=packed_data_excluding_rsp_blocks\n",
@@ -803,7 +805,7 @@ static bool hybrid_visible(DlVec3 lo,DlVec3 hi){
 }
 static void hybrid_draw(const GpuModel *model){
     for(unsigned n=0;n<model->command_count;++n){
-        const DlRoomPacket *run=&model->packets[n].bounds;
+        const DlRoomPacket *run=&model->packets[n];
         if(!hybrid_visible(run->lo,run->hi))continue;
         rspq_block_run(model->commands[n]);
         submitted_triangles+=(int)run->indices/3;
@@ -998,8 +1000,25 @@ static void geometry_gpu(const DlGame *g){
 #endif
         if(fog||uniform_step<0)uniform=NULL;
         unsigned trim=!mesh->uvs&&instance->role==DL_MODEL_STATIC?shadow_strength:0;
-        refresh|=trim!=model->trim_strength[frame];
-        if(uniform)refresh=false;
+#ifdef DL_MERIDIAN_HYBRID
+        if(uniform&&brass_offset[i]){
+            /* Tag baked rows separately from live trim strengths 0..4.
+             * Returning to mixed lighting must refresh even at full exposure. */
+            unsigned tag=5+uniform_step;
+            if(refresh||model->trim_strength[frame]!=tag){
+                upload_brass_colors(model,frame,(const uint32_t *)uniform,uniform_step);
+                model->color_state[frame]=revision;
+                model->color_fog[frame]=false;
+                model->trim_strength[frame]=tag;
+            }
+            uniform=NULL; /* Submit the fenced vertices with their current UVs. */
+            refresh=false;
+        }else
+#endif
+        {
+            refresh|=trim!=model->trim_strength[frame];
+            if(uniform)refresh=false;
+        }
 #endif
         if(refresh){
 #ifdef DL_MERIDIAN_GRADE

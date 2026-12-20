@@ -183,7 +183,7 @@ def verify_listen(views):
                 resumed_distance_m=.05-z)
 
 
-def run(args, *, meridian_hybrid=False, build_tag=None, output_dir=None):
+def run(args, *, meridian_hybrid=True, build_tag=None, output_dir=None):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
     patrol = getattr(args,"patrol",None)

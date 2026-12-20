@@ -46,7 +46,7 @@ _WORKER = (
 )
 
 
-def _signature(cooked, grade, window):
+def _signature(cooked, grade, window, hybrid=False):
     generated = cooked / "generated"
     level = json.loads((generated / "level_report.json").read_bytes())
     textures = (generated / "texture_report.json").read_bytes()
@@ -64,7 +64,7 @@ def _signature(cooked, grade, window):
     # external guard and includes an unrelated renderer-dependent lighting URI.
     _, _, compiler = cook_lighting.host_compiler()
     recipe = dict(
-        version=1, grade=grade, window=window, python=sys.version, pillow=PIL.__version__,
+        version=1, grade=grade, window=window, hybrid=hybrid, python=sys.version, pillow=PIL.__version__,
         host=sys.platform, compiler=compiler, flags=cook_lighting.FLAGS,
         env={key: os.environ.get(key) for key in object_cache.ENVIRONMENT_KEYS},
         level=level["source_sha256"], standalone_header=lighting["header_sha256"],
@@ -76,7 +76,7 @@ def _signature(cooked, grade, window):
     return cook_lighting.digest(object_cache.canonical(recipe))
 
 
-def _cook(cooked, stage, grade, window):
+def _cook(cooked, stage, grade, window, hybrid=False):
     sparse = stage / "meridian.sparse"
     tiles, uniform = archive_transport.write_header(
         cooked, stage / "archive_data.h", grade=grade,
@@ -88,7 +88,8 @@ def _cook(cooked, stage, grade, window):
     pages = stage / "meridian.pages"
     page_report = meridian_pages.write_pages(cooked, stage / "meridian_page_data.h", pages)
     fade_report = meridian_fades.write_fades(tiles, uniform, pages, stage / "meridian_fade_data.h",
-                                             stage / "meridian.fades")
+                                             stage / "meridian.fades",
+                                             nave=(sparse, stage / "meridian.nave") if hybrid else None)
     glass_report = meridian_glass.write_glass(stage / "meridian_glass_data.h") if window else None
     meridian_page_geometry.write_header(stage / "meridian_page_geometry.h",
                                          meridian_pages.SURFACES, cooked)
@@ -115,13 +116,15 @@ def _load(cache, key, names):
     return None
 
 
-def prepare(cooked_dir, work, bundle_output, grade, window, *, clean=False):
+def prepare(cooked_dir, work, bundle_output, grade, window, *, clean=False, hybrid=False):
     """Materialize a checked recipe after prepare_bundle replaces catalog/romfs."""
     cooked, work = Path(cooked_dir), Path(work)
     romfs = Path(bundle_output) / "romfs"
     names = _BASE + (("meridian_glass_data.h",) if window else ()) + _TAIL
+    if hybrid:
+        names += ("meridian.nave",)
     outputs = [(work if name.endswith(".h") else romfs) / name for name in names]
-    key = _signature(cooked, grade, window)
+    key = _signature(cooked, grade, window, hybrid)
     cache = ROOT / "build" / "meridian-assets-cache" / key
     hit = None if clean else _load(cache, key, names)
     if hit is not None:
@@ -131,9 +134,9 @@ def prepare(cooked_dir, work, bundle_output, grade, window, *, clean=False):
         work.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="meridian-assets-", dir=work) as temp:
             stage = Path(temp)
-            reports = _cook(cooked, stage, grade, window)
+            reports = _cook(cooked, stage, grade, window, hybrid)
             files = {name: (stage / name).read_bytes() for name in names}
-        if key != _signature(cooked, grade, window):
+        if key != _signature(cooked, grade, window, hybrid):
             raise ValueError("Meridian asset inputs changed during the cook")
         if not clean:
             files["reports.json"] = json.dumps(reports).encode()

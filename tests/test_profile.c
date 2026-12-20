@@ -6,11 +6,23 @@
 #include <string.h>
 
 static uint32_t clock_ticks;
-uint32_t dl_profile_test_ticks(void) { return clock_ticks; }
+static bool inject_audio;
+uint32_t dl_profile_test_ticks(void) {
+    uint32_t now=clock_ticks;
+    if(inject_audio){
+        inject_audio=false;
+        clock_ticks+=12;
+        dl_profile_audio_record(12);
+    }
+    return now;
+}
 extern const char *dl_profile_test_decimal(char out[21], uint64_t value);
 static void near(float actual, float expected) { assert(fabsf(actual - expected) < 0.001f); }
 
 int main(void) {
+    inject_audio=true;
+    DlProfileMark interrupted=dl_profile_mark();
+    assert(interrupted.ticks==12 && interrupted.audio_ticks==12 && interrupted.audio_calls==1);
     /* The formatting fast path must not truncate at the uint32 threshold or
      * overwrite either buffer canary at the full uint64 decimal limit. */
     const uint64_t values[] = {0,1,9,10,99,100,UINT32_MAX,(uint64_t)UINT32_MAX+1,
@@ -23,7 +35,7 @@ int main(void) {
     }
     /* Both the timer and audio accumulator wrap during this measured frame. */
     clock_ticks = UINT32_MAX - 50;
-    dl_profile_audio_record(UINT32_MAX - 5);
+    dl_profile_audio_record(UINT32_MAX - 5 - interrupted.audio_ticks);
     dl_profile_frame_begin(false);
     DlProfileMark start = dl_profile_mark();
     clock_ticks += 30;

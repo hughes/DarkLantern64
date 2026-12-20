@@ -1,47 +1,63 @@
-# Meridian static architecture experiment
+# Meridian hybrid renderer
 
-The normal [Meridian Chamber](meridian-chamber.md) build uses Tiny3D.
-The experimental build changes which pieces of the room reach Tiny3D
-and how they are submitted. Both run with 8 MiB.
+The [Meridian Chamber](meridian-chamber.md) uses the hybrid path for play,
+captures and profiling. It culls and batches static architecture on the
+CPU and runs a prelit Tiny3D overlay on the RSP. Other levels keep their
+existing renderer. Both Meridian variants require 8 MiB.
 
 ## Run the comparison
 
 ```powershell
 python tools/build.py --meridian
-python tools/build.py --meridian --hybrid
+python tools/build.py --meridian --no-hybrid
 python tools/meridian_hybrid.py
+python tools/meridian_hybrid.py --routes
 python tools/meridian_hybrid.py --lamp-views
+python tools/meridian_hybrid.py --compare-rsp
 ```
 
-Open `build/DarkLantern64-meridian-dust-hybrid-t3d.z64` in Ares to play
-the prototype. The baseline file is `build/DarkLantern64-meridian-dust-t3d.z64`.
-The playable builds use normal simulation time.
+Open `build/DarkLantern64-meridian-dust-t3d.z64` in Ares to play.
+The baseline file is `build/DarkLantern64-meridian-dust-baseline-t3d.z64`.
+Both playable builds use normal simulation time. The explicit `--hybrid`
+flag still selects the default.
 
 The third command builds and runs six separate ROMs in sequence. It
 prints the path to `report.json`. Use `--output` to choose a new directory,
 or `--timing-only` or `--capture-only` to repeat one part. The directory
 contains the build manifests, timing summaries and paired lossless
-320×165 game viewports. Compare matching frame numbers in `vigil-base`
+320Ã—165 game viewports. Compare matching frame numbers in `vigil-base`
 and `vigil-static`. Each tour's `tour.json` identifies the pose and shot.
 
-The last command runs two additional readback ROMs. It replays the
+The routes command drives the normal player controls from four starting
+positions. It checks the final position, gate use and uninterrupted play.
+Each renderer gets a timing ROM and a separate readback ROM that captures
+every fourth measured frame. All four runs must reach the same endpoints.
+
+The lamp command runs two additional readback ROMs. It replays the
 entrance benchmark's 20 lighting changes and checks each change frame
 and the five frames that follow it. The tool verifies the actual lamp
 settings, page reads and image checksums, then compares the decoded PNGs
 in `lamps-base` and `lamps-static`. The frame numbers in these directories
 start at one. The readback runs contribute no timing data.
 
+The RSP comparison times the hybrid scene on both the normal Tiny3D
+library and a [specialized prelit overlay](../tools/tiny3d/prelit/README.md).
+It uses separate source stages, patch lists and library digests for the two
+overlays. The tool verifies the selected patch sets and the common project
+inputs and checks that each variant keeps the same library across routes.
+
 ## What changes
 
 * Nine untextured, world-space architecture meshes share materials
-  across bays. The prototype partitions each mesh into short runs of
+  across bays. The renderer partitions each mesh into short runs of
   triangles at load time. It keeps face order, the original vertex pairs
   and both sides of the railings. Each run has a bounding box and can
   reload its own vertices if the preceding run was outside the view.
-* A visible run transfers its indices together, using Tiny3D strip
-  restarts to preserve triangle winding. The planner budgets the index
-  transfer against the same RSP memory as the transformed vertices. A
-  triangle spanning the entire buffer keeps the ordinary draw command.
+* Each run stores a tightly packed list of up to 168 indices. A draw can
+  skip a gap of four or more unused vertex pairs without changing the
+  addresses of the remaining vertices. The planner reserves space for
+  the index DMA and the full vertex range in RSP memory. A triangle
+  spanning the entire buffer keeps the ordinary draw command.
 * The eight carved pillars share a texture. Each can be skipped
   independently. Palette changes follow the last pillar actually drawn.
   The detail pass rejects offscreen texture pages and can load a dense
@@ -57,9 +73,24 @@ start at one. The readback runs contribute no timing data.
   can keep its full-power vertex colors when exposure permits. A later
   mixed-light or fog draw applies deferred updates for the current gate
   state before submitting the geometry.
-* Both paths use the same Tiny3D microcode for transformation, clipping
-  and triangle setup. The moving guard, doors, lantern, shadows and
-  polished armillary retain their existing rendering paths.
+* The cooker prepares all 25 combinations of two nave lamps on the two
+  busiest floor sections. An aligned 129,360-byte table holds the 399
+  page palettes that changed. The rest use their original colors. The live
+  evaluator still handles other fixture settings or a failed size or CRC
+  check. The index and palette uploads for unchanged pages are recorded
+  together, as are the 92 fixed triangles of the lantern cage.
+* The three brass meshes contain 742 packed vertices. Each fenced copy
+  initializes its complete reflection coordinates once. Later camera
+  motion updates just the 273 reflective entries. Five uniform color rows
+  per distinct gate state let the renderer refresh their colors separately.
+* The prelit RSP overlay skips normal processing and native fog generation
+  because the CPU supplies lighting and fog alpha. A dedicated triangle
+  list command consumes independent triples with no per-face restart.
+  The shared perspective correction, clipping and RDP setup stay in place.
+* Both Meridian renderers sample the profile clock without masking
+  interrupts for every model. A sample spanning an audio interrupt retries
+  against the updated call count. Audio and display waits remain in elapsed
+  frame times.
 
 ## Reading the measurements
 
@@ -78,41 +109,60 @@ comes from the guest clock in Ares and still needs a console check.
 
 ## Meridian results
 
-The [Ares measurements](evidence/meridian-hybrid.json) cover 480 timed
-frames per renderer. Mean elapsed time across the four equally sized
-samples fell from 28.38 to 26.69 ms, a 5.9% reduction. The table gives
-milliseconds per frame. The last column counts frames above 33.33 ms
-for Tiny3D and then the hybrid.
+The [Ares measurements](evidence/meridian-hybrid.json) cover 960 timed
+frames per renderer. Mean elapsed time fell from 25.79 to 22.28 ms, a
+13.6% reduction. Standard Tiny3D exceeded the 30 fps budget on
+20 frames. The hybrid stayed within budget on every measured frame.
+Its slowest frame took 33.03 ms. All times below include display waits.
 
 | View | Tiny3D mean | Hybrid mean | Tiny3D p95 | Hybrid p95 | Over budget |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Orbit, matte | 25.78 | 23.00 | 28.98 | 25.54 | 0 → 0 |
-| Orbit, polished | 25.67 | 24.12 | 27.57 | 26.14 | 0 → 0 |
-| Entrance, steady lights | 30.92 | 29.91 | 33.58 | 32.89 | 10 → 3 |
-| Entrance, switching lights | 31.14 | 29.74 | 35.18 | 32.37 | 11 → 5 |
+| Orbit, matte | 25.66 | 22.50 | 28.70 | 24.91 | 0 → 0 |
+| Orbit, polished | 25.47 | 22.94 | 27.35 | 25.10 | 0 → 0 |
+| Entrance, steady lights | 30.75 | 26.70 | 33.46 | 30.61 | 9 → 0 |
+| Entrance, switching lights | 30.86 | 27.16 | 34.90 | 29.72 | 9 → 0 |
 
-All 75 sampled Vigil views and all 120 switching frames matched the
-baseline pixel for pixel. The two readback sets cover 10,296,000 pixels.
+The hybrid divided 1,486 architecture triangles into 95 groups.
+Packet memory fell from 23,744 bytes in the previous hybrid to 11,704.
+The entrance timing ROM used 272.8 KiB more sampled peak heap and
+3.2 KiB more static image space. Both variants fit the 3 MiB startup limit.
 
-The hybrid divided 1,486 architecture triangles into 106 groups.
-Across the whole scene, it submitted about 1,259 fewer triangles per
-frame on the orbit and 616 fewer at the entrance. The timing ROMs used
-about 38.5 KiB more sampled peak heap and 1.6 KiB less static image space.
-This includes moving 16 KiB of fog scratch storage into the room arena
-after the Expansion Pak check. Both variants fit the 3 MiB startup limit.
+## Gameplay routes
+
+Across four 120-frame routes, the hybrid reduced mean frame time by
+15.6%, from 23.39 ms to 19.74 ms. All 120 sampled game viewports matched
+standard Tiny3D pixel for pixel. The runs also agreed on page reads,
+the final positions and the gate state.
+
+| Route | Tiny3D mean | Hybrid mean | Tiny3D max | Hybrid max |
+| --- | ---: | ---: | ---: | ---: |
+| Climb the east stairs and look over the gallery rail | 23.04 | 18.90 | 33.65 | 28.93 |
+| Pass the west chart desk and turn toward the nave | 25.04 | 21.12 | 34.45 | 28.30 |
+| Pass the plinth and turn back to the armillary | 23.53 | 19.91 | 29.85 | 26.55 |
+| Open the north gate, enter the vestibule and turn back | 21.93 | 19.03 | 33.12 | 33.03 |
+
+The default playable ROM also ran for 20.23 seconds with normal simulation
+timing. The camera stayed at the entrance while the guard patrolled.
+All 841 frames met the budget. The mean was 24.06 ms and the maximum
+was 31.68 ms. This check does not cover every route or real hardware.
 
 ## Lighting changes
 
-For the 20 frames where a lamp actually changed, the current hybrid
-averaged 31.52 ms versus 33.75 ms on the matched Tiny3D run. Across
-the full switching sequence, time beyond the 30 fps budget totaled
-11.78 ms versus 31.88 ms. The slowest hybrid frame was 39.60 ms when the
-second nave lamp went dark. Five changes still exceeded the budget.
+For the 20 frames where a lamp changed, the hybrid averaged
+28.26 ms versus 33.52 ms on standard Tiny3D. The slowest of these
+changes took 31.52 ms on the hybrid and 41.19 ms on standard Tiny3D.
 
-The first hybrid at `677b6e8` had nine misses in the switching sequence
-and a 41.43 ms maximum. Its switching mean also rounded to 29.74 ms.
-The new version reduces those spikes at a cost of 0.16–0.19 ms on the
-orbit and 0.41 ms with steady entrance lighting in these runs. The
-steady entrance missed three frames compared with two originally.
-Keep the hybrid opt-in until broader walkthroughs and console measurements
-show whether the savings justify the extra memory.
+## Additional comparisons
+
+The supplementary runs used the same scene, RSP libraries and lighting data.
+They preceded a buffer allocation change confined to the optional Moonlab
+build and a correction to the mission version check. Their input hash and
+ROM identities are recorded separately.
+
+All 75 sampled Vigil views and all 120 lamp switching frames matched the
+baseline pixel for pixel. These two checks cover 10,296,000 pixels.
+
+With the hybrid frontend, the standard Tiny3D overlay averaged
+25.33 ms per frame and the prelit overlay averaged 24.97 ms.
+The difference is small compared with the gain from the architecture,
+lighting and submission changes. These are whole-frame timings in Ares.

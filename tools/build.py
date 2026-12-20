@@ -160,18 +160,27 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
-              meridian_patrol=None, jobs=None, meridian_hybrid=False, meridian_fixed_ticks=False,
-              meridian_lamp_capture=False):
+              meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
+              meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False):
     if jobs is None:
         jobs = min(8, os.cpu_count() or 1)
     if type(jobs) is not int or jobs < 1:
         raise ValueError("jobs must be a positive integer")
-    if meridian_hybrid and not meridian:
-        raise ValueError("--hybrid requires --meridian")
-    if meridian_lamp_capture and not (meridian_fixed_ticks and meridian_lamp_sweep):
-        raise ValueError("Lamp readback requires a fixed-tick lamp sweep")
-    if meridian_fixed_ticks and not (meridian and meridian_sweep and (meridian_brass_sweep or meridian_lamp_sweep)):
-        raise ValueError("Fixed ticks require a Meridian brass or lamp timing sweep")
+    if meridian_hybrid is None:
+        meridian_hybrid = meridian
+    elif not meridian:
+        raise ValueError("--hybrid requires --meridian" if meridian_hybrid else "--no-hybrid requires --meridian")
+    if meridian_prelit is None:
+        meridian_prelit = meridian_hybrid
+    if meridian_prelit and not meridian_hybrid:
+        raise ValueError("Prelit Tiny3D requires Meridian hybrid rendering")
+    if meridian_routes and (not meridian_fixed_ticks or meridian_brass_sweep or meridian_lamp_sweep
+                            or meridian_moonlab or meridian_bloom_sweep):
+        raise ValueError("Gameplay routes require a dedicated fixed-tick sweep")
+    if meridian_lamp_capture and not (meridian_fixed_ticks and (meridian_lamp_sweep or meridian_routes)):
+        raise ValueError("Lamp readback requires a fixed-tick lamp or gameplay sweep")
+    if meridian_fixed_ticks and not (meridian and meridian_sweep and (meridian_brass_sweep or meridian_lamp_sweep or meridian_routes)):
+        raise ValueError("Fixed ticks require a Meridian brass, lamp or gameplay sweep")
     if meridian_patrol is not None and (meridian_patrol not in ("tracking","fixed","listen") or not meridian_vigil):
         raise ValueError("Patrol requires the Vigil lighting and capture controls")
     if meridian_vigil and (not meridian_procession or meridian_moonlab or meridian_afterglow or meridian_resident
@@ -330,10 +339,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-transport"
     if meridian:
         name += "-dust"
-    if meridian_hybrid:
-        name += "-hybrid"
+    if meridian and not meridian_hybrid:
+        name += "-baseline"
     if meridian_fixed_ticks:
         name += "-fixed"
+    if meridian_routes:
+        name += "-routes"
     if meridian_lamp_capture:
         name += "-readback"
     if meridian_moonlab:
@@ -411,17 +422,26 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             from build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
         except ModuleNotFoundError:
             from tools.build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
+        # The frozen stock dependency facade supports the original API.
+        tiny3d_options = {"prelit": True} if meridian_prelit else {}
+        if meridian_prelit:
+            try:
+                from build_tiny3d import build_source
+            except ModuleNotFoundError:
+                from tools.build_tiny3d import build_source
+            t3d_source = build_source(prelit=True)
+        tiny3d_patches = patch_inputs(**tiny3d_options)
     if renderer == "t3d" and jobs > 1:
         # Tiny3D checks its own SDK, patches and disposable stage. None of
         # these depend on generated scene files or the ROM object cache.
         with ThreadPoolExecutor(max_workers=1) as pool:
-            library = pool.submit(build_library, sdk)
+            library = pool.submit(build_library, sdk, **tiny3d_options)
             catalog, generated_sources = cook_catalog()
             t3d_library = library.result()
     else:
         catalog, generated_sources = cook_catalog()
         if renderer == "t3d":
-            t3d_library = build_library(sdk)
+            t3d_library = build_library(sdk, **tiny3d_options)
     content = catalog["levels"][0]["content"]
     texture_report = catalog["textures"] if bundle is not None else catalog["levels"][0]["textures"]
     bins = sdk / "bin"
@@ -445,12 +465,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     renderer_dependency = None
     if renderer == "t3d":
         renderer_libraries.append(t3d_library)
-        renderer_inputs = [t3d_library, ROOT / "tools/build_tiny3d.py", ROOT / "dependencies.json", *patch_inputs()]
+        renderer_inputs = [t3d_library, ROOT / "tools/build_tiny3d.py", ROOT / "dependencies.json", *tiny3d_patches]
         renderer_inputs += sorted((t3d_source / "src").rglob("*.h"))
         common += ["-DDL_RENDER_T3D=1", "-I" + str(t3d_source / "src")]
         renderer_dependency = {"revision": t3d_revision, "library": str(t3d_library), "include": str(t3d_source / "src"),
                                "patches": [{"path": path.relative_to(ROOT).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-                                           for path in patch_inputs()],
+                                           for path in tiny3d_patches],
                                "library_sha256": hashlib.sha256(t3d_library.read_bytes()).hexdigest()}
     if autoplay:
         common += ["-DDL_AUTOPLAY=1"]
@@ -493,8 +513,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         common += ["-DDL_MERIDIAN=1"]
         if meridian_hybrid:
             common += ["-DDL_MERIDIAN_HYBRID=1"]
+        if meridian_prelit:
+            common += ["-DDL_MERIDIAN_PRELIT=1"]
         if meridian_fixed_ticks:
             common += ["-DDL_MERIDIAN_FIXED_TICKS=1"]
+        if meridian_routes:
+            common += ["-DDL_MERIDIAN_ROUTES=1"]
         grade = MERIDIAN_PALETTES[meridian_palette]
         if grade:
             common += [f"-DDL_MERIDIAN_GRADE={grade}"]
@@ -503,7 +527,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         else:
             import meridian_assets
         extra_headers, page_report, sparse_report, fade_report, glass_report = meridian_assets.prepare(
-            cooked_dir, work, bundle_output, grade, meridian_window, clean=clean_build)
+            cooked_dir, work, bundle_output, grade, meridian_window, clean=clean_build, hybrid=meridian_hybrid)
         if meridian_window:
             common += ["-DDL_MERIDIAN_WINDOW=1"]
         if meridian_moonlab:
@@ -887,7 +911,9 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "lantern_transitions": lantern_transitions,
               "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
               "meridian_hybrid": meridian_hybrid, "meridian_fixed_ticks": meridian_fixed_ticks,
+              "meridian_prelit": meridian_prelit,
               "meridian_lamp_capture": meridian_lamp_capture,
+              "meridian_routes": meridian_routes,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
               "meridian_palette": meridian_palette,
@@ -1089,7 +1115,8 @@ def main():
     fixtures = parser.add_mutually_exclusive_group()
     fixtures.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
-    parser.add_argument("--hybrid", action="store_true", help="Use the experimental static architecture renderer with --meridian")
+    parser.add_argument("--hybrid", action=argparse.BooleanOptionalAction,
+                        help="Use hybrid rendering for --meridian (default). Use --no-hybrid for the Tiny3D baseline")
     parser.add_argument("--moonlab", action="store_true", help="Use with --meridian to compare live window lighting and guard shadows")
     parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
                         help="Split the Lantern Lab wall across independently fitted palettes")

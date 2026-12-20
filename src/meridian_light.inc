@@ -148,6 +148,12 @@ static void lamp_cage(const DlGame *g,unsigned frame){
     moon_vertex(pairs,count++,add(center,(DlVec3){0,.211f,0}),0xdfaa48ff);
     data_cache_hit_writeback(pairs,sizeof buffer->cage);
     t3d_vert_load(pairs,0,count);
+#ifdef DL_MERIDIAN_HYBRID
+    /* Positions follow the wrist. The 92 face indices never change. */
+    static rspq_block_t *cage_commands;
+    if(!cage_commands){
+        rspq_block_begin();
+#endif
     for(int i=0;i<CAGE_SIDES;++i){
         int j=(i+1)%CAGE_SIDES;
         t3d_tri_draw(count-2,j,i);
@@ -162,6 +168,11 @@ static void lamp_cage(const DlGame *g,unsigned frame){
         t3d_tri_draw(i,i+2,i+3);
     }
     t3d_tri_sync();
+#ifdef DL_MERIDIAN_HYBRID
+        cage_commands=rspq_block_end();
+    }
+    rspq_block_run(cage_commands);
+#endif
     submitted_triangles+=92;
 }
 

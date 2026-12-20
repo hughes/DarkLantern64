@@ -63,26 +63,69 @@ class Tiny3DBuildCacheTests(unittest.TestCase):
                 output = "Makefile\0src/t3d/t3d.c\0"
             return subprocess.CompletedProcess(args, 0, output, "")
         self.assertEqual(args[0], self.bash)
-        stale = self.library.parent / "old-object.o"
-        rebuilt = not self.library.exists()
+        stage = args[-2]
+        library = stage / "build_sdk_main/libt3d.a"
+        stale = library.parent / "old-object.o"
+        rebuilt = not library.exists()
         self.rebuilt.append(rebuilt)
         if rebuilt:
             self.assertFalse(stale.exists())
             for name in builder.GENERATED_METADATA:
-                self.assertFalse((self.stage / name).exists())
+                self.assertFalse((stage / name).exists())
         if self.fail_make:
             raise subprocess.CalledProcessError(2, args, stderr="simulated compiler failure")
-        self.library.parent.mkdir(parents=True, exist_ok=True)
-        self.library.write_bytes(b"mock-library")
+        library.parent.mkdir(parents=True, exist_ok=True)
+        library.write_bytes(b"mock-library")
         stale.write_bytes(b"object")
         for name in builder.GENERATED_METADATA:
-            path = self.stage / name
+            path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("generated from selected SDK")
         return subprocess.CompletedProcess(args, 0, "", "")
 
-    def build(self, sdk=None):
-        return builder.build_library(sdk or self.sdk, bash=self.bash)
+    def build(self, sdk=None, *, prelit=False):
+        return builder.build_library(sdk or self.sdk, bash=self.bash, prelit=prelit)
+
+    def test_prelit_stage_invalidation_is_independent(self):
+        common = self.patches / "depth.patch"
+        extra = self.root / "tools/tiny3d/prelit/0002-prelit.patch"
+        for path in (common, extra):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("--- a/src/t3d/t3d.c\n+++ b/src/t3d/t3d.c\n")
+        self.assertEqual(self.build(), self.library)
+        other = self.build(prelit=True)
+        self.assertEqual(other, self.root / "build/tiny3d-prelit-source/build_sdk_main/libt3d.a")
+        stock = self.library.parent / "dl64-build-identity.json"
+        original = stock.read_bytes()
+        self.build(prelit=True)
+        extra.write_text(extra.read_text() + "# prelit change\n")
+        self.build(prelit=True)
+        self.assertEqual(stock.read_bytes(), original)
+        self.build()
+        self.assertEqual(self.rebuilt, [True, True, False, True, False])
+        for name, paths in (("tiny3d", [common]), ("tiny3d-prelit", [common, extra])):
+            report = json.loads((self.root / "build" / (name + "-dependency.json")).read_text())
+            self.assertEqual([self.root / p["path"] for p in report["patches"]], paths)
+        common.write_text(common.read_text() + "# shared change\n")
+        self.build()
+        self.build(prelit=True)
+        self.assertEqual(self.rebuilt[-2:], [True, True])
+        (builder.build_source(True) / builder.GENERATED_METADATA[0]).write_text("tampered")
+        self.build()
+        self.build(prelit=True)
+        self.assertEqual(self.rebuilt[-2:], [False, True])
+
+    def test_prelit_patch_is_required_and_cannot_escape_its_stage(self):
+        self.build()
+        with self.assertRaises(FileNotFoundError):
+            self.build(prelit=True)
+        extra = self.root / "tools/tiny3d/prelit/0002-prelit.patch"
+        extra.parent.mkdir(parents=True)
+        extra.write_text("--- a/src/../../outside.c\n+++ b/src/../../outside.c\n")
+        with self.assertRaisesRegex(RuntimeError, "only change staged src/"):
+            self.build(prelit=True)
+        self.assertTrue(self.library.is_file())
+        self.assertEqual((self.source / "src/t3d/t3d.c").read_text(), "pristine source\n")
 
     def mutate_preserving_timestamp(self, path, content):
         before = path.stat()

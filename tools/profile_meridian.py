@@ -21,9 +21,10 @@ RATE, FPS = 46_875_000, 30
 
 
 MOON_MODES=("off","glass","limbs","i4","ci8","soft")
+GAME_ROUTES=("stairs","archive","plinth","gate")
 
 
-def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_ticks=False):
+def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_ticks=False, routes=False):
     """Match each phase marker to its own complete, contiguous profile windows."""
     raw = log.read_bytes()
     lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -45,7 +46,7 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_tic
             markers.append((line, count))
         elif line == END:
             break
-    names = MOON_MODES if moonlab else ("off","on")
+    names = GAME_ROUTES if routes else MOON_MODES if moonlab else ("off","on")
     warmup = 15 if moonlab else WARMUP
     if len(markers) != 2*len(names) or markers[-1][1] != len(windows):
         raise ValueError("Expected complete Meridian warmup and measurement pairs")
@@ -55,7 +56,7 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_tic
         dust = i // 2
         phase, frames = ("measured", FRAMES) if i % 2 else ("warmup", warmup)
         selected = windows[start:stop]
-        label = "moon" if moonlab else "switching" if lamps else "brass" if brass else "bloom" if bloom else "dust"
+        label = "route" if routes else "moon" if moonlab else "switching" if lamps else "brass" if brass else "bloom" if bloom else "dust"
         if (marker != f"DL64 meridian_phase {label}={dust} phase={phase} frames={frames}"
                 or sum(w["frames"] for w in selected) != frames):
             raise ValueError(f"Unexpected Meridian phase or frame count at {marker}")
@@ -89,6 +90,11 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_tic
             if not workload["triangles_min"]*FRAMES <= total <= workload["triangles_max"]*FRAMES:
                 raise ValueError("Submitted triangle count disagrees with the profile")
             workload.update(triangles_total=total, triangles_average=total/FRAMES)
+    if routes:
+        return dict(schema_version=1, log_sha256=hashlib.sha256(raw).hexdigest(),
+                    camera=dict(route=list(names), dust=True,brass=True,bloom=True),
+                    ticks_per_second=RATE, comparison_budget_fps=FPS, warmup_frames_per_mode=WARMUP,
+                    modes=modes, scope="Fixed two simulation ticks per frame with ordinary player movement in Ares.")
     if moonlab:
         atlas_bytes = meridian_shadow_atlas.I4_BYTES + meridian_shadow_atlas.CI8_BYTES
         if f"DL64 moon_atlas bytes={atlas_bytes}" not in lines:
@@ -118,8 +124,8 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_tic
                       "No RDP completion timing, sustained gameplay or hardware claim.")
 
 
-def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *,
-        meridian_hybrid=False, meridian_fixed_ticks=False, build_tag=None, lamp_capture=False):
+def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *, routes=False,
+        meridian_hybrid=True, meridian_fixed_ticks=False, build_tag=None, lamp_capture=False, meridian_prelit=None):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -134,14 +140,17 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *
     rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps,
                           meridian_bloom_sweep=bloom,meridian_brass_sweep=brass,meridian_moonlab=moonlab,
                           meridian_hybrid=meridian_hybrid,meridian_fixed_ticks=meridian_fixed_ticks,
-                          meridian_lamp_capture=lamp_capture,
+                          meridian_lamp_capture=lamp_capture, meridian_routes=routes,
+                          meridian_prelit=meridian_prelit,
                           build_tag=build_tag)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
             or manifest.get("meridian_hybrid",False)!=meridian_hybrid
+            or manifest.get("meridian_prelit",False)!=(meridian_hybrid if meridian_prelit is None else meridian_prelit)
             or manifest.get("meridian_fixed_ticks",False)!=meridian_fixed_ticks
             or manifest.get("meridian_lamp_capture",False)!=lamp_capture
+            or manifest.get("meridian_routes",False)!=routes
             or manifest.get("build_tag")!=build_tag
             or manifest["meridian_lamp_sweep"]!=lamps
             or manifest["meridian_bloom_sweep"]!=bloom
@@ -161,9 +170,14 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *
     object_cache.assert_unchanged(manifest["input_hashes"])
     if lamp_capture:
         # Synchronous RDP readbacks stall the guest. Never publish their timings.
-        report = dict(log_sha256=object_cache.digest(ROOT / result["log"]), scope="Lamp sweep readback only")
+        report = dict(log_sha256=object_cache.digest(ROOT / result["log"]), scope="Sweep readback only")
     else:
-        report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab,fixed_ticks=meridian_fixed_ticks)
+        report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab,fixed_ticks=meridian_fixed_ticks,routes=routes)
+    if routes:
+        report["endpoints"] = [line for line in (ROOT/result["log"]).read_text(errors="replace").splitlines()
+                               if line.startswith("DL64 route_end ")]
+        if len(report["endpoints"]) != len(GAME_ROUTES):
+            raise ValueError("Incomplete Meridian route endpoints")
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],

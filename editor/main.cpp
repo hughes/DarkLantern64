@@ -720,6 +720,9 @@ class DemoEditor
                             throw std::runtime_error("Authoring saved. Include this stream mission in the game menu before building or running its ROM.");
                         arguments.insert(arguments.end(),{L"--bundle",(root/"content/level_bundle.json").wstring(),
                             L"--start-level",fs::path(streaming.at("bundle_id").get<std::string>()).wstring()});
+                    } else if (source == root/"content/meridian.json") {
+                        // The chamber's lamps, page streaming and renderer are a dedicated ROM fixture.
+                        arguments.push_back(L"--meridian");
                     } else arguments.insert(arguments.end(),{L"--level",source.wstring()});
                     if (play=="level" && preset!="default") arguments.insert(arguments.end(),{L"--start-preset",fs::path(preset).wstring()});
                     if (!play.empty()) arguments.push_back(L"--run");

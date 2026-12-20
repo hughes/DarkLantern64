@@ -10,6 +10,9 @@ static struct {
     uint16_t lamps,first,end;
     bool pending[2];
 } trim_groups[MAX_MODELS];
+/* One bit per door state. A lamp can touch only a few corners in a prop
+ * whose other groups contain hundreds of unchanged entries. */
+static uint8_t trim_pending[sizeof archive_groups/sizeof *archive_groups];
 static unsigned trim_dimmed;
 #endif
 
@@ -41,7 +44,9 @@ static void archive_apply_group(const ArchiveGroup *group,unsigned opened,const 
 static __attribute__((noinline)) void archive_sync_trim(unsigned i,unsigned opened,const uint8_t *levels){
     for(unsigned n=trim_groups[i].first;n<trim_groups[i].end;++n){
         const ArchiveGroup *group=&archive_groups[n];
-        if(group->model==i&&(group->states&(1u<<opened)))archive_apply_group(group,opened,levels);
+        if(group->model!=i||!(trim_pending[n]&(1u<<opened)))continue;
+        archive_apply_group(group,opened,levels);
+        trim_pending[n]&=~(1u<<opened);
     }
     trim_groups[i].pending[opened]=false;
 }
@@ -70,6 +75,7 @@ static void archive_props_update(const DlGame *g,const DlArchive *state){
          * up if a later mixed setting or fog needs the fenced upload. */
         if(group->model!=ARCHIVE_FIRE&&gpu_models[group->model]->uniform[g->door_open]){
             trim_groups[group->model].pending[g->door_open]=true;
+            trim_pending[n]|=1u<<g->door_open;
             continue;
         }
 #endif

@@ -7,7 +7,13 @@ typedef struct {
     T3DVertPacked rays[MOON_RAYS*RAY_VERTS/2];
     T3DVertPacked grains[(2*DL_MERIDIAN_MOTES+MAX_HALOS)*GRAIN_VERTS/2];
 } MoonBuffer;
+#ifdef DL_MERIDIAN_MOONLAB
+/* The six shadow modes and readback code need room in the 3 MiB boot
+ * image. Allocate the same fenced buffers after the Expansion Pak check. */
+static MoonBuffer *moon_buffers;
+#else
 static MoonBuffer moon_buffers[GPU_FRAMES] __attribute__((aligned(16)));
+#endif
 
 static void moon_vertex(T3DVertPacked *pairs,int index,DlVec3 p,uint32_t color){
     T3DVertPacked *pair=&pairs[index/2];
@@ -124,6 +130,11 @@ static int moon_grains(T3DVertPacked *pairs,const Camera *camera,float seconds){
 static rspq_block_t *moon_strip_commands,*moon_grain_commands[11];
 static void moon_prepare(void){
     if(moon_strip_commands)return;
+#ifdef DL_MERIDIAN_MOONLAB
+    moon_buffers=memalign(16,GPU_FRAMES*sizeof *moon_buffers);
+    assertf(moon_buffers,"Cannot allocate Moonlab frame buffers");
+    memset(moon_buffers,0,GPU_FRAMES*sizeof *moon_buffers);
+#endif
     glow_prepare();
     lamp_grid_prepare();
     rspq_block_begin();

@@ -16,13 +16,45 @@ static void brass_uvs(GpuModel *model,const DlMesh *mesh,unsigned index,unsigned
     const BrassNormal *normals=brass_normals+brass_offset[index];
     const DlRenderBatches *batches=&model->mesh->batches;
     T3DVertPacked *vertices=model->vertices[frame][0];
+#ifdef DL_MERIDIAN_HYBRID
+    /* The immutable batch map is shared by the three fenced copies.
+     * Each copy still needs its own initial T rows and neutral texels. */
+    static struct { unsigned first,end; } spans[sizeof brass_offset/sizeof brass_offset[0]];
+    unsigned first=batches->vertex_count,end=0;
+    if(model->metal_valid[frame]){
+        first=spans[index].first;
+        end=spans[index].end;
+        for(unsigned i=first;i<end;++i){
+            unsigned src=batches->vertices[i].source_vertex;
+            const BrassNormal *n=&normals[src];
+            if(!n->row)continue;
+            int16_t *st=i&1?vertices[i/2].stB:vertices[i/2].stA;
+            st[0]=dl_brass_s(eye,mesh->vertices[src],n->nx,n->ny,n->nz);
+        }
+        /* A color refresh already wrote back its full buffer. This pass
+         * owns only the UV changes, rounded out to whole packed pairs. */
+        if(end)data_cache_hit_writeback(vertices+first/2,((end+1)/2-first/2)*sizeof *vertices);
+        model->metal_eye[frame]=eye;
+        return;
+    }
+#endif
     for(unsigned i=0;i<batches->vertex_count;++i){
         unsigned src=batches->vertices[i].source_vertex;
         const BrassNormal *n=&normals[src];
         int16_t *st=i&1?vertices[i/2].stB:vertices[i/2].stA;
         st[1]=n->row;
         st[0]=n->row?dl_brass_s(eye,mesh->vertices[src],n->nx,n->ny,n->nz):0;
+#ifdef DL_MERIDIAN_HYBRID
+        if(n->row){
+            if(!end)first=i;
+            end=i+1;
+        }
+#endif
     }
+#ifdef DL_MERIDIAN_HYBRID
+    spans[index].first=first;
+    spans[index].end=end;
+#endif
     data_cache_hit_writeback(vertices,batches->vertex_count/2*sizeof *vertices);
     model->metal_eye[frame]=eye;
     model->metal_valid[frame]=true;

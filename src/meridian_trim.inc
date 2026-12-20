@@ -1,11 +1,12 @@
 /* Pack the authored trim response for all five whole-room dimmer steps
  * while the lighting bake and the RSP corner maps are both available.
- * The RSP can read these immutable buffers across frames. Moving brass UVs,
- * fog, loot, and independent dimmers keep the regular fenced upload path. */
+ * The RSP can read immutable trim buffers across frames. Hybrid brass keeps
+ * only color rows here because its packed UVs change with the camera. */
 static void prepare_uniform_trim(const DlGame *g){
     unsigned bytes=0;
 #ifdef DL_MERIDIAN_HYBRID
     memset(trim_groups,0,sizeof trim_groups);
+    memset(trim_pending,0,sizeof trim_pending);
     for(unsigned n=0;n<sizeof archive_groups/sizeof *archive_groups;++n){
         const ArchiveGroup *group=&archive_groups[n];
         unsigned i=group->model;
@@ -21,12 +22,16 @@ static void prepare_uniform_trim(const DlGame *g){
         free_uniform_trim(model);
         const DlModelInstance *instance=&g->level->models[i];
         const DlMesh *mesh=&g->level->meshes[instance->mesh];
-        if(!model->room_pose||!model->night_slots||mesh->uvs||brass_offset[i]||
+        bool brass=brass_offset[i]!=0;
+#ifndef DL_MERIDIAN_HYBRID
+        if(brass)continue;
+#endif
+        if(!model->room_pose||!model->night_slots||mesh->uvs||(brass&&instance->double_sided)||
            inline_lighting(g,i)||!night_colors[0]||!night_colors[1])continue;
         const DlRenderBatches *batches=&model->mesh->batches;
         unsigned sides=instance->double_sided?2:1;
         unsigned pairs=batches->vertex_count/2;
-        unsigned length=5*sides*pairs*sizeof(T3DVertPacked);
+        unsigned length=5*sides*pairs*(brass?2*sizeof(uint32_t):sizeof(T3DVertPacked));
         unsigned span=mesh->index_count/3*sizeof(NightColors);
         uint8_t *corners=malloc(span);
         if(!corners)continue;
@@ -36,7 +41,7 @@ static void prepare_uniform_trim(const DlGame *g){
             if(archive_groups[n].model==i&&archive_groups[n].states!=3)shared=false;
         for(unsigned opened=0;opened<2;++opened){
             if(opened&&shared){model->uniform[1]=model->uniform[0];break;}
-            T3DVertPacked *out=memalign(16,length);
+            void *out=memalign(16,length);
             if(!out)break;
             memcpy(corners,night_colors[opened]+first,span);
             for(unsigned step=0;step<=4;++step){
@@ -51,14 +56,21 @@ static void prepare_uniform_trim(const DlGame *g){
                 }
                 const TrimRamp *ramp=step<4?gpu_trim_ramp(4-step):NULL;
                 for(unsigned side=0;side<sides;++side){
-                    T3DVertPacked *row=out+(step*sides+side)*pairs;
-                    memcpy(row,model->vertices[0][side],pairs*sizeof *row);
+                    T3DVertPacked *row=NULL;
+                    if(!brass){
+                        row=(T3DVertPacked *)out+(step*sides+side)*pairs;
+                        memcpy(row,model->vertices[0][side],pairs*sizeof *row);
+                    }
                     for(unsigned v=0;v<2*pairs;++v){
                         const uint8_t *c=corners+12*side+4*model->night_slots[v];
-                        T3DVertPacked *pair=row+v/2;
                         uint32_t rgba;
                         if(ramp)rgba=gpu_trim_color(ramp,c);
                         else memcpy(&rgba,c,4);
+                        if(brass){
+                            ((uint32_t *)out)[step*2*pairs+v]=rgba;
+                            continue;
+                        }
+                        T3DVertPacked *pair=row+v/2;
                         if(v&1)pair->rgbaB=rgba;else pair->rgbaA=rgba;
                         if(i==ARCHIVE_FIRE){
                             unsigned src=batches->vertices[v].source_vertex;
@@ -71,7 +83,7 @@ static void prepare_uniform_trim(const DlGame *g){
                     }
                 }
             }
-            data_cache_hit_writeback(out,length);
+            if(!brass)data_cache_hit_writeback(out,length);
             model->uniform[opened]=out;
             bytes+=length;
         }
@@ -79,3 +91,16 @@ static void prepare_uniform_trim(const DlGame *g){
     }
     debugf("DL64 trim_cache bytes=%u\n",bytes);
 }
+
+#ifdef DL_MERIDIAN_HYBRID
+static void upload_brass_colors(GpuModel *model,unsigned frame,const uint32_t *rows,unsigned step){
+    unsigned count=model->mesh->batches.vertex_count;
+    T3DVertPacked *out=model->vertices[frame][0];
+    const uint32_t *in=rows+step*count;
+    for(unsigned v=0;v<count;v+=2){
+        out[v/2].rgbaA=in[v];
+        out[v/2].rgbaB=in[v+1];
+    }
+    data_cache_hit_writeback(out,count/2*sizeof *out);
+}
+#endif

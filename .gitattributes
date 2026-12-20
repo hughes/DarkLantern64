@@ -5,3 +5,4 @@
 *.jpg binary
 # Unified patches use a leading context marker on otherwise empty lines.
 tools/tiny3d/patches/*.patch whitespace=-blank-at-eol
+tools/tiny3d/prelit/*.patch whitespace=-blank-at-eol

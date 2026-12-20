@@ -26,16 +26,24 @@ PATCH_DIRECTORY = ROOT / "tools/tiny3d/patches"
 GENERATED_METADATA = ("src/t3d/rsp/rsp_tiny3d.h", "src/t3d/rsp/rsp_tinypx.h")
 
 
-def patch_inputs() -> list[Path]:
-    return sorted(PATCH_DIRECTORY.glob("*.patch"))
+def build_source(prelit=False) -> Path:
+    return ROOT / "build/tiny3d-prelit-source" if prelit else BUILD_SOURCE
 
 
-def staged_source_hashes() -> dict:
+def patch_inputs(*, prelit=False) -> list[Path]:
+    paths = sorted(PATCH_DIRECTORY.glob("*.patch"))
+    if prelit:
+        paths.append(ROOT / "tools/tiny3d/prelit/0002-prelit.patch")
+    return paths
+
+
+def staged_source_hashes(*, prelit=False) -> dict:
     # Generated overlay addresses are also compile inputs. Hash their bytes so
     # a changed header cannot be accepted just because make considers it newer.
-    paths = [BUILD_SOURCE / "Makefile"]
-    paths.extend(path for path in (BUILD_SOURCE / "src").rglob("*") if path.is_file())
-    return {path.relative_to(BUILD_SOURCE).as_posix(): _sha256(path) for path in sorted(paths)
+    stage = build_source(prelit)
+    paths = [stage / "Makefile"]
+    paths.extend(path for path in (stage / "src").rglob("*") if path.is_file())
+    return {path.relative_to(stage).as_posix(): _sha256(path) for path in sorted(paths)
             if path.is_file()}
 
 
@@ -47,7 +55,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def library_identity(sdk: Path, bash: Path, env: dict) -> dict:
+def library_identity(sdk: Path, bash: Path, env: dict, *, prelit=False) -> dict:
     """Make does not track compiler commands, SDK switches, or RSP .inc inputs.
 
     Hash content, including GCC's real cc1/assembler/linker and internal headers,
@@ -56,7 +64,8 @@ def library_identity(sdk: Path, bash: Path, env: dict) -> dict:
     """
     target = env.get("N64_TARGET", "mips64-elf")
     prefix = Path(env.get("N64_GCCPREFIX", str(sdk))).resolve()
-    inputs = {Path(__file__).resolve(), SOURCE / "Makefile", bash.resolve(), *patch_inputs()}
+    patches = patch_inputs(prelit=prelit)
+    inputs = {Path(__file__).resolve(), SOURCE / "Makefile", bash.resolve(), *patches}
     for directory in (sdk / "include", sdk / target / "include",
                       prefix / "lib/gcc", prefix / "libexec/gcc"):
         if directory.is_dir():
@@ -81,16 +90,18 @@ def library_identity(sdk: Path, bash: Path, env: dict) -> dict:
             "compiler_prefix": str(prefix), "inputs_sha256": digest.hexdigest(),
             "environment": flags,
             "patches": [{"path": path.relative_to(ROOT).as_posix(), "sha256": _sha256(path)}
-                        for path in patch_inputs()]}
+                        for path in patches]}
 
 
-def _invalidate_library() -> None:
+def _invalidate_library(*, prelit=False) -> None:
     # Resolve and check the complete disposable stage before recursive deletion.
     # The pristine checkout and its older build outputs are never modified.
     build_root = (ROOT / "build").resolve()
-    stage = BUILD_SOURCE.resolve()
-    targets = [LIBRARY.resolve(), *((BUILD_SOURCE / name).resolve() for name in GENERATED_METADATA)]
+    stage = build_source(prelit).resolve()
+    library = stage / "build_sdk_main/libt3d.a" if prelit else LIBRARY
+    targets = [library.resolve(), *((stage / name).resolve() for name in GENERATED_METADATA)]
     if (not build_root.is_relative_to(ROOT.resolve()) or stage == build_root or not stage.is_relative_to(build_root) or
+            stage != build_root / ("tiny3d-prelit-source" if prelit else "tiny3d-source") or
             stage == SOURCE.resolve() or any(not path.is_relative_to(stage) for path in targets)):
         raise RuntimeError("Tiny3D cache outputs must stay inside its disposable project build stage")
     if stage.exists():
@@ -123,11 +134,12 @@ def copy_pinned_inputs(destination: Path) -> None:
         shutil.copyfile(SOURCE / relative, target)
 
 
-def prepare_source() -> None:
+def prepare_source(*, prelit=False) -> None:
     """Copy pristine inputs, then apply reviewed patches only under build/."""
-    copy_pinned_inputs(BUILD_SOURCE)
-    prefix = BUILD_SOURCE.resolve().relative_to(ROOT.resolve()).as_posix()
-    for patch in patch_inputs():
+    stage = build_source(prelit)
+    copy_pinned_inputs(stage)
+    prefix = stage.resolve().relative_to(ROOT.resolve()).as_posix()
+    for patch in patch_inputs(prelit=prelit):
         # Explicit --directory makes patch paths relative to our checked stage,
         # independent of git's repository discovery from a nested directory.
         for line in patch.read_text(encoding="utf-8").splitlines():
@@ -145,7 +157,7 @@ def run(args, **kwargs):
     return subprocess.run(args, check=True, text=True, **kwargs)
 
 
-def build_library(sdk: Path, *, fetch: bool = False, bash: Path | None = None) -> Path:
+def build_library(sdk: Path, *, fetch: bool = False, bash: Path | None = None, prelit=False) -> Path:
     sdk = sdk.resolve()
     env = dict(os.environ, GIT_LFS_SKIP_SMUDGE="1")
     if fetch:
@@ -171,21 +183,23 @@ def build_library(sdk: Path, *, fetch: bool = False, bash: Path | None = None) -
     bash = bash or Path(os.environ.get("MSYS2_BASH", "C:/msys64/usr/bin/bash.exe"))
     if not bash.is_file():
         raise RuntimeError("MSYS2 bash is missing; set MSYS2_BASH or pass --bash")
-    identity = library_identity(sdk, bash, env)
-    stamp = LIBRARY.parent / "dl64-build-identity.json"
+    identity = library_identity(sdk, bash, env, prelit=prelit)
+    stage = build_source(prelit)
+    library = stage / "build_sdk_main/libt3d.a" if prelit else LIBRARY
+    stamp = library.parent / "dl64-build-identity.json"
     try:
         cached = json.loads(stamp.read_text())
     except (OSError, ValueError):
         cached = {}
     reusable = (isinstance(cached, dict) and cached.get("identity") == identity and
-                LIBRARY.is_file() and cached.get("library_sha256") == _sha256(LIBRARY) and
-                all((BUILD_SOURCE / name).is_file() for name in GENERATED_METADATA) and
-                cached.get("staged_sources") == staged_source_hashes())
+                library.is_file() and cached.get("library_sha256") == _sha256(library) and
+                all((stage / name).is_file() for name in GENERATED_METADATA) and
+                cached.get("staged_sources") == staged_source_hashes(prelit=prelit))
     if not reusable:
         print("[tiny3d] SDK/toolchain identity changed or cache is incomplete; rebuilding dependency", flush=True)
-        _invalidate_library()
-        prepare_source()
-    temporary = ROOT / ".dev/tiny3d-tmp"
+        _invalidate_library(prelit=prelit)
+        prepare_source(prelit=prelit)
+    temporary = ROOT / (".dev/tiny3d-prelit-tmp" if prelit else ".dev/tiny3d-tmp")
     temporary.mkdir(parents=True, exist_ok=True)
     # Pass paths as positional arguments, not interpolated shell code. MSYS2's
     # make needs POSIX paths but the cross compiler is a native Windows binary.
@@ -198,25 +212,26 @@ export TEMP="$TMPDIR" TMP="$TMPDIR"
 cd "$(cygpath -u "$2")"
 make -j4 all BUILD_DIR=build_sdk_main
 """
-    run([bash, "-c", script, "tiny3d-build", sdk, BUILD_SOURCE, temporary], env=env)
-    if not LIBRARY.is_file():
+    run([bash, "-c", script, "tiny3d-build", sdk, stage, temporary], env=env)
+    if not library.is_file():
         raise RuntimeError("Tiny3D build did not produce its library")
-    library_sha256 = _sha256(LIBRARY)
+    library_sha256 = _sha256(library)
     pending_stamp = stamp.with_suffix(".tmp")
     pending_stamp.write_text(json.dumps({"identity": identity, "library_sha256": library_sha256,
-                                         "staged_sources": staged_source_hashes()}, indent=2) + "\n")
+                                         "staged_sources": staged_source_hashes(prelit=prelit)}, indent=2) + "\n")
     pending_stamp.replace(stamp)
     report = {
         "revision": REVISION, "source_url": URL, "sdk": str(sdk),
-        "library": str(LIBRARY), "include": str(BUILD_SOURCE / "src"),
+        "library": str(library), "include": str(stage / "src"),
         "library_sha256": library_sha256, "build_identity": identity,
         "dependency_cache_rebuilt": not reusable, "patches": identity["patches"],
         "pristine_checkout_modified": False,
         "sdk_modified": False,
     }
     (ROOT / "build").mkdir(exist_ok=True)
-    (ROOT / "build/tiny3d-dependency.json").write_text(json.dumps(report, indent=2) + "\n")
-    return LIBRARY
+    name = "tiny3d-prelit-dependency.json" if prelit else "tiny3d-dependency.json"
+    (ROOT / "build" / name).write_text(json.dumps(report, indent=2) + "\n")
+    return library
 
 
 def build_proof(sdk: Path, library: Path) -> Path:

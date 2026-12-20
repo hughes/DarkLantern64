@@ -51,6 +51,36 @@ enum { SAMPLE_RATE = 32000, VOICE_COUNT = 4, REQUIRED_MEMORY = 8 * 1024 * 1024 }
 #ifdef DL_MERIDIAN_MOON_SWEEP
 enum { MERIDIAN_WARMUP = 15, MERIDIAN_FRAMES = 120,
        MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = MOON_MODES * MERIDIAN_PASS };
+#elif defined(DL_MERIDIAN_ROUTES)
+enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
+       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 4 * MERIDIAN_PASS };
+
+/* Spawn once per route. Both timing and readback ROMs then drive the
+ * ordinary player, including stairs, collision, perception and door use. */
+static DlInput meridian_route(DlGame *game, unsigned frame) {
+    static const DlVec3 starts[] = {{6.4f,0,7.35f}, {-5.45f,0,4.8f}, {1.35f,0,4.4f}, {0,0,-5.9f}};
+    unsigned route=frame/MERIDIAN_PASS, phase=frame%MERIDIAN_PASS;
+    if(!phase){
+        game->player=starts[route];
+        game->yaw=3.14159265f;
+        game->pitch=route==0?.28f:0;
+    }
+    if(phase<MERIDIAN_WARMUP)return (DlInput){0};
+    unsigned i=phase-MERIDIAN_WARMUP;
+#ifdef DL_MERIDIAN_LAMP_CAPTURE
+    if(i%4==3)dl_render_request_capture((route*MERIDIAN_FRAMES+i+1)/4);
+#endif
+    switch(route){
+    case 0: /* Climb, then look over the gallery rail. */
+        return (DlInput){.forward=i<103, .turn=i>=98?-1:0, .look=i>=98?-.51f:0};
+    case 1: /* Walk between the desk and piers, then face the nave. */
+        return (DlInput){.forward=i<94, .turn=i>=94?1:0};
+    case 2: /* Pass just east of the plinth, then look back at the brass. */
+        return (DlInput){.forward=i<88, .turn=i>=88?-1:0, .look=i>=88?.13f:0};
+    default: /* Open the gate, enter the vestibule and turn back. */
+        return (DlInput){.forward=i<64||i>=105, .use=i==33, .turn=i>=64&&i<105};
+    }
+}
 #else
 enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
        MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 2 * MERIDIAN_PASS };
@@ -1110,7 +1140,10 @@ int main(void) {
             /* Hold the simulation and camera path constant in both comparison ROMs. */
             dt=2*DL_TICK_SECONDS;
 #endif
-#ifdef DL_MERIDIAN_MOON_SWEEP
+#ifdef DL_MERIDIAN_ROUTES
+            dl_meridian_dust_enabled=dl_brass_enabled=true;
+            dl_bloom.mask=DL_GLOW_ALL;
+#elif defined(DL_MERIDIAN_MOON_SWEEP)
             /* Match the entire patrol across modes without framebuffer dumps.
              * Keep the normal game, animation, audio and streaming work. */
             dt=2*DL_TICK_SECONDS;
@@ -1154,6 +1187,9 @@ int main(void) {
                 dl_game_init(&game,game.level);
                 clock=(DlTickClock){0};
             }
+#ifdef DL_MERIDIAN_ROUTES
+            input=meridian_route(&game,stats.frames);
+#endif
 #ifdef DL_MERIDIAN_MOON_SWEEP
             if(stats.frames%MERIDIAN_PASS==0){
                 uint8_t levels[DL_CHAMBER_LAMPS]={0};
@@ -1461,7 +1497,7 @@ int main(void) {
 #if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
         dl_meridian_repeat=false;
 #endif
-#elif defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP)
+#elif defined(DL_MERIDIAN_SWEEP) && !defined(DL_MERIDIAN_LAMP_SWEEP) && !defined(DL_MERIDIAN_ROUTES)
         /* Keep the camera out of the watchman's perception. */
         static DlGame shot;
         shot=game;
@@ -1507,7 +1543,18 @@ int main(void) {
 #ifdef DL_MERIDIAN_FIXED_TICKS
                 if(!phase)debugf("DL64 hybrid_workload triangles=%u\n",phase_triangles);
 #endif
-#ifdef DL_MERIDIAN_MOON_SWEEP
+#ifdef DL_MERIDIAN_ROUTES
+                unsigned route=(stats.frames-1)/MERIDIAN_PASS;
+                assertf(!game.caught&&!game.complete,"Interrupted Meridian route %u",route);
+                if(!phase){
+                    assertf(route==0?game.player.y>3.59f:route==1?game.player.z<-1.5f:
+                            route==2?game.player.z<-1.6f:game.door_open&&game.player.z<-9,
+                            "Missed Meridian route destination %u",route);
+                    debugf("DL64 route_end id=%u player=%.3f,%.3f,%.3f yaw=%.3f pitch=%.3f gate=%d\n",
+                           route,game.player.x,game.player.y,game.player.z,game.yaw,game.pitch,game.door_open);
+                }
+                debugf("DL64 meridian_phase route=%u phase=%s frames=%d\n",route,
+#elif defined(DL_MERIDIAN_MOON_SWEEP)
                 debugf("DL64 meridian_phase moon=%u phase=%s frames=%d\n",meridian_moon_mode,
 #elif defined(DL_MERIDIAN_LAMP_SWEEP)
                 debugf("DL64 meridian_phase switching=%d phase=%s frames=%d\n",stats.frames>MERIDIAN_PASS,

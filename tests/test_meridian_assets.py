@@ -40,17 +40,33 @@ class MeridianAssetsTests(unittest.TestCase):
         path.write_text(json.dumps(value) if value is not None else name)
 
     @staticmethod
-    def fake_cook(cooked, stage, grade, window):
+    def fake_cook(cooked, stage, grade, window, hybrid=False):
         for name in (*assets._BASE, *assets._TAIL):
             (stage / name).write_bytes(f"{grade}/{name}".encode())
         if window:
             (stage / "meridian_glass_data.h").write_bytes(b"glass")
+        if hybrid:
+            (stage / "meridian.nave").write_bytes(b"nave")
         return (dict(grid=[4, 4], surfaces=[dict(name="rose")]), dict(bytes=16),
                 dict(grade=grade), dict(vertices=20) if window else None)
 
-    def prepare(self, tag="play", grade=1, window=True, clean=False):
+    def prepare(self, tag="play", grade=1, window=True, clean=False, hybrid=False):
         work = self.root / tag
-        return assets.prepare(self.cooked, work, work / "catalog", grade, window, clean=clean)
+        return assets.prepare(self.cooked, work, work / "catalog", grade, window, clean=clean, hybrid=hybrid)
+
+    def test_nave_table_is_hybrid_only_and_corruption_invalidates_the_set(self):
+        normal = self.prepare()
+        self.assertNotIn("meridian.nave", [p.name for p in normal[0]])
+        outputs, *_ = self.prepare("static", hybrid=True)
+        self.assertEqual(outputs[-1], self.root / "static/catalog/romfs/meridian.nave")
+        self.assertEqual(outputs[-1].read_bytes(), b"nave")
+        self.prepare("static-repeat", hybrid=True)
+        self.assertEqual(self.cook.call_count, 2)
+        table, = self.cache.glob("*/meridian.nave")
+        table.write_bytes(b"wrong")
+        self.prepare("static", hybrid=True)
+        self.assertEqual(table.read_bytes(), b"nave")
+        self.assertEqual(self.cook.call_count, 3)
 
     def test_share_across_tags_and_restore_full_package_in_order(self):
         outputs, *reports = self.prepare()

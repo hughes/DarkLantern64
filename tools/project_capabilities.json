@@ -749,7 +749,7 @@
       "source_references": [
         {
           "path": "tools/compile_mission.py",
-          "symbol": "cook_mission",
+          "symbol": "_cook_mission",
           "kind": "pattern",
           "pattern": "chunk_version = ([0-9]+) if document"
         }

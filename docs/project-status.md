@@ -104,6 +104,6 @@ These are software validation/storage limits, not measured capacity for every wo
 | `animation_sockets` | 32 sockets per asset | Character source validation; no streamed animated asset support. | [validate](../tools/character_assets.py) |
 | `inline_independent_doors` | 1 door | Global independent-door count for inline closed/open lighting states; multiple doors require another path. | [dl_lighting_inline_payload](../src/lighting_policy.h) |
 | `mission_directory_version` | 1 version | DLM1 directory format. | [DL_MISSION_VERSION](../src/mission.h) |
-| `mission_chunk_version` | 4 version | Newest DLR1 chunk produced when baked night environment is present; decoder accepts earlier versions. | [cook_mission](../tools/compile_mission.py) |
+| `mission_chunk_version` | 4 version | Newest DLR1 chunk produced when baked night environment is present; decoder accepts earlier versions. | [_cook_mission](../tools/compile_mission.py) |
 | `required_memory` | 8,388,608 bytes | N64 startup requires Expansion Pak before substantial initialization. | [REQUIRED_MEMORY](../src/main.c) |
 <!-- project-capabilities:end -->

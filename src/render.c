@@ -1426,22 +1426,25 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
      * The previous readback drained the RDP before reusing its pages. */
     if(!dl_meridian_repeat){
 #endif
+    bool cut=false;
 #ifdef DL_MERIDIAN_PROCESSION
-    if(dl_meridian_cut)dl_pages_camera_cut();
+    cut=dl_meridian_cut;
+    if(cut)dl_pages_camera_cut();
 #endif
+    static int requested_pier=-1;
     dl_pages_begin(display->buffer);
 #ifndef DL_MERIDIAN_COMPARE
     if(dl_meridian_pages_enabled){
         Camera page_camera=make_camera(game);
-        detail_pier=focus_requests(page_camera.eye,page_camera.forward,page_camera.right,page_camera.up,
-                                   frustum.horizontal,frustum.vertical,game->door_open,detail_pier);
-    }
+        requested_pier=focus_requests(page_camera.eye,page_camera.forward,page_camera.right,page_camera.up,
+                                      frustum.horizontal,frustum.vertical,game->door_open,cut?-1:requested_pier);
+    }else requested_pier=-1;
 #endif
     dl_pages_update();
 #ifdef DL_MERIDIAN_PROCESSION
     /* The offline dolly can cut across the entire room in one tick.
      * Prime the new view before exposing it, without advancing the patrol. */
-    if(dl_meridian_cut&&dl_meridian_pages_enabled){
+    if(cut&&dl_meridian_pages_enabled){
         for(unsigned i=1;i<DL_PAGE_ACTIVE*DL_PAGES_PER_SURFACE/DL_PAGE_READS_PER_FRAME;++i){
             unsigned before=dl_pages_stats()->reads;
             dl_pages_update();
@@ -1449,6 +1452,11 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
         }
     }
 #endif
+    /* Eight piers share one surface. Keep drawing the old pier with its
+     * own lighting until the fade reaches zero, even if focus moves again. */
+    if(cut||detail_pier<0)detail_pier=requested_pier;
+    dl_pages_present(cut,requested_pier!=detail_pier?FOCUS_SHADE:-1);
+    if(dl_pages_surface(FOCUS_SHADE)<0)detail_pier=-1;
 #if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
     }
 #endif

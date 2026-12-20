@@ -196,7 +196,9 @@ static void detail_other_piers(GpuModel *model,unsigned frame){
     }
 }
 
-static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned frame,int texture,int surface){
+static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned frame,int texture,int surface,
+                         unsigned weight){
+    bool blending=weight<DL_DETAIL_STEPS;
     const DlModelInstance *instance=&g->level->models[index];
     const DlMesh *mesh=&g->level->meshes[instance->mesh];
     unsigned tile=archive_tile[texture]-1,shape=detail_mesh[instance->mesh];
@@ -206,8 +208,10 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     unsigned slot=tile,count=DL_CHAMBER_LAMPS;
     if(tile==PIER_SHADE_TILE){
         assertf(detail_pier>=4&&detail_pier<12,"Missing pier selection");
-        detail_other_piers(model,frame);
-        submitted_triangles+=mesh->index_count/3-((detail_pier&3)==3||detail_pier==5?32:64);
+        if(!blending){
+            detail_other_piers(model,frame);
+            submitted_triangles+=mesh->index_count/3-((detail_pier&3)==3||detail_pier==5?32:64);
+        }
         slot=detail_pier==4?tile:ARCHIVE_TILES+(unsigned)detail_pier-5;
         levels+=detail_pier;
         count=1;
@@ -218,7 +222,7 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     DlProbeMix mix;
     bool lamp=dl_meridian_probes_enabled&&probe_panel[texture]&&
         dl_probe_panel(&mix,probe_panel[texture]-1,&lamp_probe);
-    if(lamp)++lamp_tile_count;
+    if(lamp&&!blending)++lamp_tile_count;
     bool relit=dl_archive.transport&&(count==1?*levels!=4:archive_key!=CHAMBER_FULL_KEY);
     uint32_t key=count==1?chamber_key(levels,count):archive_key;
     uint32_t display_key=chamber_display_key(key);
@@ -233,10 +237,26 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     }
     if(bank&&bank->original)bank=NULL;
     rdpq_mode_tlut(TLUT_RGBA16);
-    rdpq_set_prim_color(rgb(255,255,255));
-    rdpq_mode_combiner(RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
-    if(shape)rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
     rdpq_mode_filter(FILTER_BILINEAR);
+    if(blending){
+        /* CI8 pages fill TMEM alongside their palette. Composite onto the
+         * lit resident mesh, keeping its depth and edge coverage intact. */
+        rdpq_mode_push();
+        rdpq_mode_antialias(AA_NONE);
+        rdpq_mode_zbuf(true,false);
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        rdpq_set_prim_color(RGBA32(255,255,255,weight*256/DL_DETAIL_STEPS));
+        rdpq_mode_combiner(shape?RDPQ_COMBINER1((TEX0,0,SHADE,0),(0,0,0,PRIM)):
+                                 RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,PRIM)));
+        /* Override the blender's default coverage write after setting up
+         * the mode. Decal depth accepts coplanar page subdivisions. */
+        rdpq_change_other_modes_raw(SOM_ZMODE_MASK|SOM_COVERAGE_DEST_MASK,
+                                    SOM_ZMODE_DECAL|SOM_COVERAGE_DEST_SAVE);
+    }else{
+        rdpq_set_prim_color(rgb(255,255,255));
+        rdpq_mode_combiner(shape?RDPQ_COMBINER_TEX_SHADE:
+                                 RDPQ_COMBINER1((PRIM,0,SHADE,TEX0),(0,0,0,SHADE)));
+    }
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|
                             (instance->double_sided?0:T3D_FLAG_CULL_BACK));
     T3DVertPacked *grid=shape?NULL:detail_grid(frame,surface,archive_width[tile]==32,mesh,lamp?&mix:NULL);
@@ -257,5 +277,6 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         }
     }
     detail_mask|=UINT64_C(1)<<surface;
-    rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+    if(blending)rdpq_mode_pop();
+    else rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
 }

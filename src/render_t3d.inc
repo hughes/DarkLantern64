@@ -766,7 +766,12 @@ static void geometry_gpu(const DlGame *g){
     unsigned animated=0,drawn=0,full=0,overlays=0;int bound_texture=-2;
     mark=dl_profile_mark();
     t3d_frame_start();t3d_viewport_attach(&gpu_viewports[frame]);
-    rdpq_mode_antialias(AA_NONE);rdpq_mode_dithering(DITHER_NONE_NONE);
+#ifdef DL_MERIDIAN
+    rdpq_mode_antialias(AA_STANDARD);
+#else
+    rdpq_mode_antialias(AA_NONE);
+#endif
+    rdpq_mode_dithering(DITHER_NONE_NONE);
     const uint8_t ambient[]={255,255,255,255};t3d_light_set_ambient(ambient);t3d_light_set_count(0);
     /* Night scenes retain fog after texture shading. Scalar scenes historically
      * fog the vertex RGB before texture modulation (see color compatibility). */
@@ -906,12 +911,12 @@ static void geometry_gpu(const DlGame *g){
             texture=bound_texture=-3;
         }
         int surface=dl_pages_surface(texture);
-        if(surface>=0&&!detail_hold[texture]&&(dl_meridian_probes_enabled||!probe_panel[texture])){
-            detail_panel(g,i,model,frame,texture,surface);
-            bound_texture=-2;
-            dl_profile_record(DL_PROFILE_TRIANGLES,mark);
-            continue;
-        }
+        unsigned weight=0;
+        if(surface>=0&&!detail_hold[texture]&&(dl_meridian_probes_enabled||!probe_panel[texture]))
+            weight=dl_pages_weight(surface);
+        bool resident=weight<DL_DETAIL_STEPS;
+#else
+        bool resident=true;
 #endif
 #ifdef DL_LANTERN_LAB
         if(texture!=bound_texture){
@@ -924,7 +929,7 @@ static void geometry_gpu(const DlGame *g){
             }
         }
 #endif
-        if(texture!=bound_texture){
+        if(resident&&texture!=bound_texture){
             rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
             if(texture>=0){
 #ifdef DL_MERIDIAN
@@ -938,55 +943,60 @@ static void geometry_gpu(const DlGame *g){
             bound_texture=texture;
         }
 #ifdef DL_MERIDIAN
-        if(lamp_floor(g,instance,mesh,model,frame,texture)){
-            dl_profile_record(DL_PROFILE_TRIANGLES,mark);
-            continue;
-        }
+        if(resident&&!lamp_floor(g,instance,mesh,model,frame,texture))
 #endif
+        {
 #ifdef DL_MERIDIAN
-        if(mesh->animation)
+            if(mesh->animation)
 #endif
-            t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
+                t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
 #ifdef DL_MERIDIAN_WINDOW
-        bool sheen=grouped&&glass_active&&!fog&&highlight==0&&textured;
-        if(sheen){
-            rdpq_mode_fog(0);
-            rdpq_set_prim_color(rgb(79,137,191));
-            rdpq_mode_combiner(RDPQ_COMBINER2((TEX0,0,SHADE,0),(0,0,0,SHADE),
-                                              (PRIM,0,COMBINED_ALPHA,COMBINED),(0,0,0,1)));
-        }
+            bool sheen=grouped&&glass_active&&!fog&&highlight==0&&textured;
+            if(sheen){
+                rdpq_mode_fog(0);
+                rdpq_set_prim_color(rgb(79,137,191));
+                rdpq_mode_combiner(RDPQ_COMBINER2((TEX0,0,SHADE,0),(0,0,0,SHADE),
+                                                  (PRIM,0,COMBINED_ALPHA,COMBINED),(0,0,0,1)));
+            }
 #endif
-        for(int side=0;side<(instance->double_sided?2:1);++side){
-            t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
-            T3DVertPacked *vertices=model->vertices[frame][side];
+            for(int side=0;side<(instance->double_sided?2:1);++side){
+                t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
+                T3DVertPacked *vertices=model->vertices[frame][side];
 #ifdef DL_MERIDIAN_GRADE
-            if(uniform)vertices=uniform+((instance->double_sided?2:1)*archive_uniform_step+side)*
-                                      (model->mesh->batches.vertex_count/2);
+                if(uniform)vertices=uniform+((instance->double_sided?2:1)*archive_uniform_step+side)*
+                                          (model->mesh->batches.vertex_count/2);
 #endif
-            t3d_segment_set(T3D_SEGMENT_1,vertices);
-            for(unsigned command=0;command<model->command_count;++command){
+                t3d_segment_set(T3D_SEGMENT_1,vertices);
+                for(unsigned command=0;command<model->command_count;++command){
 #ifdef DL_MERIDIAN
-                if(command&&dl_archive.transport&&texture>=0&&archive_tile[texture]==PIER_SHADE_TILE+1&&
-                   dl_archive.levels[pier_control[command]]!=dl_archive.levels[pier_control[command-1]])
-                    chamber_tlut(PIER_SHADE_TILE,pier_control[command]);
+                    if(command&&dl_archive.transport&&texture>=0&&archive_tile[texture]==PIER_SHADE_TILE+1&&
+                       dl_archive.levels[pier_control[command]]!=dl_archive.levels[pier_control[command-1]])
+                        chamber_tlut(PIER_SHADE_TILE,pier_control[command]);
 #endif
 #if DL_LANTERN_PATCHES == 2
-                if(texture==0&&command==lab_upper_command&&dl_lab_indexed()){
-                    dl_lab_bind(textures[0],1);
-                    ++texture_uploads;
+                    if(texture==0&&command==lab_upper_command&&dl_lab_indexed()){
+                        dl_lab_bind(textures[0],1);
+                        ++texture_uploads;
+                    }
+#endif
+                    rspq_block_run(model->commands[command]);
                 }
-#endif
-                rspq_block_run(model->commands[command]);
             }
-        }
 #ifdef DL_MERIDIAN_WINDOW
-        if(sheen){
-            rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
-            rdpq_mode_fog(RDPQ_FOG_STANDARD);
+            if(sheen){
+                rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+                rdpq_mode_fog(RDPQ_FOG_STANDARD);
+            }
+#endif
+            submitted_triangles+=mesh->index_count/3;
+            if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;
+        }
+#ifdef DL_MERIDIAN
+        if(weight){
+            detail_panel(g,i,model,frame,texture,surface,weight);
+            bound_texture=-2;
         }
 #endif
-        submitted_triangles+=mesh->index_count/3;
-        if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;
         dl_profile_record(DL_PROFILE_TRIANGLES,mark);
     }
     if(lighting_changed)report_lighting_policy(g,true);

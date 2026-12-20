@@ -23,14 +23,14 @@ def trial_views(stride=1):
     lit,dark = [4]*12,[0]*12
     for i in range(75):
         t = min(1,i/44)
-        add("Clock",(.7-.7*t,2.1+2*t,6.9+1.3*t),(0,5.75,11.5),lit,detail=not 47<=i<58)
+        add("Clock",(.7-.7*t,2.1+2*t,6.9+1.3*t),(0,5.75,11.5),lit,detail=not 44<=i<60)
     for i in range(60):
         add("Gallery",(4.97+i*.012,5.12,-1.1+i*.026),(7.85,5.32,0),lit)
     for i in range(90):
         t = min(1,i/36)
         levels = lit.copy()
         levels[1] = max(0,min(4,(83-i)//5))
-        add("Shelves",(-3.55-t,1.71,.3-.46*t),(-6.65,1.35,-.18),levels,detail=not 40<=i<51)
+        add("Shelves",(-3.55-t,1.71,.3-.46*t),(-6.65,1.35,-.18),levels,detail=not 40<=i<56)
     # This shot poses the watchman on the archive aisle, off his normal patrol.
     # Keep the staged pass centered on the desk and moving at the same
     # speed as the gameplay stride driving the boots and lantern socket.

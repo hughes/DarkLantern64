@@ -172,6 +172,8 @@ static void meridian_draw(const DlGame *g,const Camera *camera,unsigned frame){
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH);
     t3d_matrix_set(&buffer->matrix,false);
     lamp_cage(g,frame);
+    /* Keep coverage AA on the opaque scene only. */
+    rdpq_mode_antialias(AA_NONE);
     rdpq_mode_zbuf(true,false);
     rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
     lamp_shadow(g,frame);

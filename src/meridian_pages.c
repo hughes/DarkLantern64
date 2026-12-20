@@ -38,7 +38,8 @@ typedef struct {
 static struct {
     PageSlot slots[DL_PAGE_SLOTS];
     Receiver receivers[DL_PAGE_SURFACES];
-    uint8_t directory[PAGE_COUNT], texture_map[TEXTURE_COUNT];
+    uint8_t directory[PAGE_COUNT], texture_map[TEXTURE_COUNT], weight[DL_PAGE_SURFACES];
+    unsigned selected[DL_PAGE_ACTIVE], selected_count;
     bool seen[PAGE_COUNT], initialized, collecting, fresh;
     uint64_t group, alternate;
     void *display[DISPLAY_COUNT];
@@ -110,7 +111,7 @@ void dl_pages_request(int texture, float priority) {
         cache.receivers[surface].priority = priority;
 }
 
-void dl_pages_camera_cut(void) {
+static void clear_focus(void) {
     cache.fresh = true;
     cache.loading = 0;
     for (int i=0; i<DL_PAGE_SURFACES; ++i) {
@@ -118,6 +119,13 @@ void dl_pages_camera_cut(void) {
         r->entered = r->hold = 0;
         r->active = false;
     }
+}
+
+void dl_pages_camera_cut(void) {
+    clear_focus();
+    /* Release presentation ownership before priming a different view.
+     * Framebuffer pins still protect any outstanding GPU reads. */
+    memset(cache.weight, 0, sizeof cache.weight);
 }
 
 /* Confirm a new panel over three measurements. Allow an incumbent ten
@@ -157,7 +165,7 @@ bool dl_pages_group_ready(const int preferred[DL_PAGE_ACTIVE]){
 }
 
 void dl_pages_group(const int preferred[DL_PAGE_ACTIVE], const int *alternate) {
-    dl_pages_camera_cut();
+    clear_focus();
     for (int i=0; i<DL_PAGE_ACTIVE; ++i) {
         int surface = lookup(preferred[i]);
         if (surface < 0) return;
@@ -207,8 +215,17 @@ static unsigned select_surfaces(unsigned active[DL_PAGE_ACTIVE], bool *fallback)
     /* Protect every active page before the first eviction, including pages
      * belonging to lower-ranked receivers we haven't visited yet. */
     for (unsigned i=0; i<count; ++i) cache.receivers[active[i]].active = true;
-    for (unsigned i=0; i<DL_PAGE_SURFACES && cache.alternate; ++i)
-        if (cache.alternate & (UINT64_C(1)<<i)) cache.receivers[i].active = true;
+    if (cache.alternate) {
+        /* A departing set and its replacement can fill the entire cache.
+         * Defer speculative reads rather than blocking the replacement. */
+        unsigned needed = 0;
+        for (unsigned i=0; i<DL_PAGE_SURFACES; ++i)
+            if (cache.receivers[i].active || cache.weight[i] || (cache.alternate & (UINT64_C(1)<<i)))
+                ++needed;
+        if (needed > DL_PAGE_SLOTS / DL_PAGES_PER_SURFACE) cache.alternate = 0;
+        for (unsigned i=0; i<DL_PAGE_SURFACES && cache.alternate; ++i)
+            if (cache.alternate & (UINT64_C(1)<<i)) cache.receivers[i].active = true;
+    }
     return count;
 }
 
@@ -217,8 +234,9 @@ static int victim(void) {
     for (int i=0; i<DL_PAGE_SLOTS; ++i) {
         PageSlot *candidate = &cache.slots[i];
         if (!candidate->tag) return i;
-        Receiver *r = &cache.receivers[(candidate->tag-1)/DL_PAGES_PER_SURFACE];
-        if (candidate->pins || r->active) continue;
+        unsigned surface = (candidate->tag-1)/DL_PAGES_PER_SURFACE;
+        Receiver *r = &cache.receivers[surface];
+        if (candidate->pins || r->active || cache.weight[surface]) continue;
         if (r->failed) return i;
         if (slot < 0 || cache.clock-candidate->last_use > cache.clock-cache.slots[slot].last_use)
             slot = i;
@@ -309,12 +327,11 @@ static bool service(unsigned surface, unsigned rank, unsigned *remaining) {
 }
 
 void dl_pages_update(void) {
-    unsigned active[DL_PAGE_ACTIVE];
     bool fallback = false;
     cache.collecting = false;
     stats.requested = stats.ready = -1;
     stats.ready_mask = 0;
-    unsigned count = select_surfaces(active, &fallback);
+    cache.selected_count = select_surfaces(cache.selected, &fallback);
     cache.loading = 0;
     if (!cache.pin) {
         if (stats.requested >= 0) ++stats.fallback_frames;
@@ -324,8 +341,8 @@ void dl_pages_update(void) {
      * four-panel group can use spare transfers in the background. */
     cache.clock += DL_PAGE_ACTIVE;
     unsigned remaining = DL_PAGE_READS_PER_FRAME;
-    for (unsigned rank=0; rank<count; ++rank) {
-        unsigned surface = active[rank];
+    for (unsigned rank=0; rank<cache.selected_count; ++rank) {
+        unsigned surface = cache.selected[rank];
         if (service(surface, rank, &remaining)) {
             if (stats.ready < 0) stats.ready = (int)surface;
             stats.ready_mask |= UINT64_C(1) << surface;
@@ -352,6 +369,56 @@ void dl_pages_update(void) {
         }
     }
     if (fallback) ++stats.fallback_frames;
+}
+
+void dl_pages_present(bool cut, int retiring_texture) {
+    uint64_t target = stats.ready_mask;
+    int retiring = lookup(retiring_texture);
+    if (!cut && retiring >= 0) target &= ~(UINT64_C(1)<<retiring);
+
+    /* Selection controls reads. Only presentation controls the blend, so
+     * losing the last focus ray cannot remove a texture mid-transition. */
+    uint64_t shown = 0;
+    unsigned count = 0;
+    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
+        if (!cache.weight[i]) continue;
+        if (cut || !cache.pin || cache.receivers[i].failed) cache.weight[i] = 0;
+        else if (!(target & (UINT64_C(1)<<i))) --cache.weight[i];
+        if (cache.weight[i]) {
+            shown |= UINT64_C(1)<<i;
+            ++count;
+        }
+    }
+
+    /* Only four palette banks and geometry workspaces are available.
+     * Admit a gate or window as a whole, including the alternate group. */
+    if (cache.group) {
+        if (!shown) shown = target;
+    } else {
+        for (unsigned rank=0; rank<cache.selected_count && count<DL_PAGE_ACTIVE; ++rank) {
+            uint64_t bit = UINT64_C(1)<<cache.selected[rank];
+            if ((target & bit) && !(shown & bit)) {
+                shown |= bit;
+                ++count;
+            }
+        }
+    }
+    stats.ready_mask = shown;
+    if (stats.ready >= 0 && !(shown & (UINT64_C(1)<<stats.ready))) stats.ready = -1;
+    for (int i=0; i<DL_PAGE_SURFACES; ++i) {
+        uint64_t bit = UINT64_C(1)<<i;
+        if (!(shown & bit)) continue;
+        if (stats.ready < 0) stats.ready = i;
+        if (!(target & bit)) continue;
+        if (cut) cache.weight[i] = DL_DETAIL_STEPS;
+        else if (cache.weight[i] < DL_DETAIL_STEPS) ++cache.weight[i];
+    }
+}
+
+unsigned dl_pages_weight(int surface) {
+    if ((unsigned)surface >= DL_PAGE_SURFACES || !(stats.ready_mask & (UINT64_C(1)<<surface)))
+        return 0;
+    return cache.weight[surface];
 }
 
 int dl_pages_surface(int texture) {

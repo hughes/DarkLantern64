@@ -77,6 +77,20 @@ class MeridianPaletteTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             meridian_tour.verify_cues([view],[])
 
+    def test_disabled_detail_only_drains_the_existing_set(self):
+        views = [dict(shot="Clock",levels=list(ci8.FULL),detail=i==0) for i in range(13)]
+        def cue(i,mask,reads=16):
+            return (f"DL64 cue frame={i+1} key=244140625 binds=1 evals=0 lo={mask} hi=0 "
+                    f"pages={16 if mask else 0} resident=16 reads={reads} bytes={3072*reads}")
+        lines = [cue(i,int(i<12)) for i in range(13)]
+        meridian_tour.verify_cues(views,lines)
+        for i,line in [(1,cue(1,2)),(1,cue(1,1,17)),(12,cue(12,1))]:
+            with self.assertRaises(ValueError):
+                meridian_tour.verify_cues(views,lines[:i]+[line]+lines[i+1:])
+        views[1]["shot"]="Shelves"
+        with self.assertRaises(ValueError):
+            meridian_tour.verify_cues(views,lines)
+
     def test_history_independence_including_blackout_and_shared_pier(self):
         colors = [(31,31,31),(2,1,0),(17,3,14),(31,31,31)]
         tiles = []

@@ -44,6 +44,12 @@ the rose and press A to enter the vestibule. The default
 game bundle and its jump controls are unchanged. Use the dedicated ROM
 for the lantern, dust and stealth lighting.
 
+Meridian uses standard RDP edge antialiasing on opaque geometry and the
+VI antialiasing filter at 320×240. The lantern cage is the last opaque
+draw. Shadows, dust and glow use the existing transparent pass. Check
+silhouettes in the emulator window or on a console. The tour records the
+framebuffer before VI filtering.
+
 **The watchman now catches colored light from the rose and casts soft
 blue-violet shadows across the floor.** The standard ROM and gameplay
 timing sweeps use this treatment with Midnight. No controller chord is
@@ -266,10 +272,25 @@ bookcase score dipped from 15.94 to 14.94 and back across a threshold of
 
 New candidates need three successive observations. A selected panel can
 remain at 60% of its entry score and can survive ten weaker samples while
-still in view. An unseen panel drops immediately. A cut clears the history.
+still in view. An unseen panel stops requesting pages immediately. A cut
+clears the history.
 Normal panels can stay visible while a four-panel set loads. As the doors
 open, the renderer can keep the entire gate and the window beyond it in
 memory together. Spare transfers load the next view before switching.
+
+Once all 16 pages are ready, a surface blends from the lit resident texture
+to full detail over 12 rendered frames. Losing focus, being displaced by
+another surface or turning detail off fades it back over the same interval.
+If the surface is selected again mid-fade, it reverses from its current
+weight. Only intermediate frames draw both versions.
+
+The cache keeps outgoing pages until their weight reaches zero. They use
+no additional reads. A replacement can load in the meantime and begins
+blending when a draw slot is free. The gate and rose each need all four
+slots, so one set fades out before the next fades in. A shared carving
+keeps its original pier and lighting until the handoff. Preloaded cuts
+start at full detail, and paired exposures share a single blend step.
+Gameplay still reads at most two pages per frame.
 
 The historical [quarter-speed replay](../build/lantern-study/meridian/afterglow/Stability.mp4)
 compares four excerpts from Procession at identical poses. Look at the
@@ -286,7 +307,7 @@ requires the pre-change captures and is separate from the Afterglow export.
 | Page reads | 614 | 512 |
 | Reloads | 138 | 48 |
 
-The gate stays detailed through frame 817 and switches directly to the
+In that historical recording the gate stays detailed through frame 817 and switches directly to the
 vestibule window on frame 818. The preceding rose close-up had already
 loaded the window. A separate cold-cache test opens the doors with only
 the gate loaded. It checks that the original group stays available for

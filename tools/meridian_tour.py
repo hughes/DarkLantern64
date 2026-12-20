@@ -58,6 +58,8 @@ def tour_views(stride=1):
 
 def verify_cues(views,lines):
     reads=0
+    previous_mask=0
+    disabled_frames=0
     for i,(view,line) in enumerate(zip(views,lines,strict=True),1):
         cue = dict(t.split("=") for t in line.split()[2:])
         key = 0
@@ -73,11 +75,16 @@ def verify_cues(views,lines):
             stats=view["palette"]
             mask=stats["lo"]+(stats["hi"]<<32)
             cut=i==1 or views[i-2]["shot"]!=view["shot"]
+            # A disabled view can only finish fading previously drawn pages.
+            # A cold view or scripted cut has no outgoing detail.
+            disabled_frames=0 if view.get("detail",True) else disabled_frames+1
             if (mask>>44 or mask.bit_count()>4 or stats["resident"]>128 or
                     bool(mask)!=bool(stats["pages"]) or stats["bytes"]!=3072*stats["reads"] or
                     not 0<=stats["reads"]-reads<=(64 if cut else 2) or
-                    (not view.get("detail",True) and (mask or stats["reads"]!=reads))):
+                    (disabled_frames and (stats["reads"]!=reads or mask & ~previous_mask or
+                                          (mask and (cut or disabled_frames>=12))))):
                 raise ValueError(f"Unexpected chamber streaming at frame {i}")
+            previous_mask=mask
             reads=stats["reads"]
 
 

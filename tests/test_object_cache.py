@@ -6,7 +6,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import threading
 import unittest
+from unittest import mock
 
 from tools import object_cache
 from tools.build import build_tag_name, fingerprint, sdk_link_inputs
@@ -15,6 +17,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DependencyParsing(unittest.TestCase):
+    def test_parallel_snapshot_matches_serial_and_rechecks_contents(self):
+        with tempfile.TemporaryDirectory() as temp:
+            files = [Path(temp) / f"file-{i}.h" for i in range(260)]
+            for path in files:
+                path.write_bytes(b"cached")
+            expected = object_cache.snapshot(files)
+            actual = object_cache.snapshot([*reversed(files), files[0]], jobs=4)
+            self.assertEqual(expected, actual)
+            self.assertEqual(fingerprint(files, {}), fingerprint(files, {}, frozen_inputs=actual))
+            self.assertNotEqual(fingerprint(files, {}), fingerprint(reversed(files), {}, frozen_inputs=actual))
+            object_cache.assert_unchanged(actual, jobs=4)
+            old = files[0].stat()
+            files[0].write_bytes(b"edited")
+            os.utime(files[0], ns=(old.st_atime_ns, old.st_mtime_ns))
+            with self.assertRaisesRegex(RuntimeError, "Build input changed"):
+                object_cache.assert_unchanged(actual, jobs=4)
+
     def test_continuations_and_make_escaped_names(self):
         paths = object_cache.parse_dependencies("dl64_object: source.c dir/a\\ b.h \\\n dir/hash\\#name.h dir/dollar$$name.h\n", ROOT)
         self.assertEqual({path.name for path in paths}, {"source.c", "a b.h", "hash#name.h", "dollar$name.h"})
@@ -57,6 +76,91 @@ class ActualObjectCaching(unittest.TestCase):
     def compile(self, name="a", *, flags=None, clean=False, cache=None):
         return (cache or self.cache).compile(self.root / (name + ".c"), self.root / (name + ".o"),
                                              self.flags if flags is None else flags, clean=clean)
+
+    def batch_inputs(self, *names):
+        sources = [self.root / (name + ".c") for name in names]
+        return sources, {s: s.with_suffix(".o") for s in sources}, {s: self.flags for s in sources}
+
+    def second_first(self, sources):
+        # Force overlap in each phase without relying on subprocess timings.
+        run = self.cache._run
+        released = {phase: threading.Event() for phase in ("discover", "compile")}
+
+        def ordered(command, report, phase):
+            source = Path(report["source"])
+            if source == sources[0]:
+                self.assertTrue(released[phase].wait(15), "Second worker did not start")
+            try:
+                run(command, report, phase)
+            finally:
+                if source == sources[1]:
+                    released[phase].set()
+
+        return mock.patch.object(self.cache, "_run", ordered)
+
+    def test_parallel_discovery_and_compilation_keep_source_order_and_object_bytes(self):
+        sources, outputs, flags = self.batch_inputs("b", "a")
+        with self.second_first(sources):
+            discovered = self.cache.discover_many(sources, flags, jobs=2)
+            self.assertEqual(list(discovered), sources)
+            self.assertEqual(self.cache.reports, [])
+            built = self.cache.compile_many(sources, outputs, flags, discovered, jobs=2)
+        self.assertEqual(self.cache.reports, built)
+        self.assertEqual([Path(r["source"]) for r in built], sources)
+        self.assertEqual(len({r["attempt"] for r in built}), 2)
+        for report in built:
+            self.assertIn("-M", report["discover_command"])
+            self.assertIn("-MD", report["compile_command"])
+        serial = self.cache.discover_many(sources, flags, jobs=1)
+        clean = self.cache.compile_many(sources, outputs, flags, serial, jobs=1, clean=True)
+        self.assertEqual([r["object_sha256"] for r in clean], [r["object_sha256"] for r in built])
+        self.assertEqual([r["reasons"] for r in clean], [["clean_build_requested"]]*2)
+        (self.root / "a.h").write_text("#define A_VALUE 18\n")
+        changed = self.cache.discover_many(sources, flags, jobs=2)
+        rebuilt = self.cache.compile_many(sources, outputs, flags, changed, jobs=2)
+        self.assertEqual([r["status"] for r in rebuilt], ["reused", "rebuilt"])
+        self.assertEqual(self.cache.reports, built + clean + rebuilt)
+
+    def test_parallel_failures_report_first_source_and_keep_all_logs(self):
+        sources, outputs, flags = self.batch_inputs("b", "a", "valid")
+        sources[-1].write_text("int valid(void){return 3;}\n")
+        for source in sources[:2]:
+            source.write_text("int broken(void){return +;}\n")
+        discovered = self.cache.discover_many(sources, flags, jobs=2)
+        with self.second_first(sources), self.assertRaises(object_cache.CompileFailure) as raised:
+            self.cache.compile_many(sources, outputs, flags, discovered, jobs=2)
+        reports = self.cache.reports
+        self.assertIs(raised.exception.report, reports[0])
+        self.assertEqual([Path(r["source"]) for r in reports], sources)
+        self.assertEqual([r["status"] for r in reports], ["failed", "failed", "rebuilt"])
+        for report in reports[:2]:
+            self.assertTrue(Path(report["compile_log"]).read_text())
+            self.assertFalse(Path(report["object"]).exists())
+        self.assertTrue(outputs[sources[-1]].is_file())
+
+    def test_parallel_discovery_failure_retains_partial_results(self):
+        sources, _, flags = self.batch_inputs("b", "a")
+        sources[1].write_text('#include "missing.h"\n')
+        with self.assertRaises(object_cache.CompileFailure) as raised:
+            self.cache.discover_many(sources, flags, jobs=2)
+        self.assertIs(raised.exception.report, self.cache.reports[1])
+        self.assertEqual([r["status"] for r in self.cache.reports], ["discovered", "failed"])
+        self.assertTrue(Path(raised.exception.report["discover_log"]).read_text())
+
+    def test_invalid_batch_rejected_before_any_object_is_written(self):
+        sources, outputs, flags = self.batch_inputs("a", "b")
+        with self.assertRaisesRegex(ValueError, "jobs"):
+            self.cache.discover_many(sources, flags, jobs=0)
+        with self.assertRaisesRegex(ValueError, "Duplicate source"):
+            self.cache.discover_many(sources*2, flags, jobs=2)
+        discovered = self.cache.discover_many(sources, flags, jobs=2)
+        collision = {s: self.root / "same.o" for s in sources}
+        with self.assertRaisesRegex(ValueError, "Duplicate output"):
+            self.cache.compile_many(sources, collision, flags, discovered, jobs=2)
+        flags[sources[1]] = [*self.flags, "-O3"]
+        with self.assertRaisesRegex(ValueError, "Discovery does not match"):
+            self.cache.compile_many(sources, outputs, flags, discovered, jobs=2)
+        self.assertFalse(list(self.root.glob("*.o")))
 
     def test_warm_cache_and_clean_objects_are_byte_identical(self):
         first = self.compile()

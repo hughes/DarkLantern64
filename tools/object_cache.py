@@ -7,12 +7,14 @@ with the discovered, immutable input set. System/SDK headers are included.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import uuid
 
@@ -73,9 +75,25 @@ def parse_dependencies(text, cwd):
     return sorted(result, key=lambda path: path.as_posix())
 
 
-def snapshot(paths):
+def _chunks(items, jobs, action):
+    # Batch file operations instead of allocating a Future for every header.
+    # Small per-source checks already run in parallel compiler workers.
+    workers = min(jobs, 4)
+    if workers <= 1 or len(items) < 256:
+        return [action(items)]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(action, (items[i::workers] for i in range(workers))))
+
+
+def snapshot(paths, *, jobs=1):
+    parts = _chunks(list(paths), jobs, _snapshot)
+    by_path = {row["path"]: row for part in parts for row in part}
+    return [by_path[path] for path in sorted(by_path)]
+
+
+def _snapshot(paths):
     result = []
-    for path in sorted({Path(path).resolve() for path in paths}, key=lambda path: path.as_posix()):
+    for path in {Path(path).resolve() for path in paths}:
         before = path.stat()
         checksum = digest(path)
         after = path.stat()
@@ -90,13 +108,20 @@ def hashes(rows):
     return {row["path"]: row["sha256"] for row in rows}
 
 
-def assert_unchanged(rows):
+def assert_unchanged(rows, *, jobs=1):
+    _chunks(list(rows), jobs, _verify)
+
+
+def _verify(rows):
     for row in rows:
         path = Path(row["path"])
-        if not path.is_file():
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            raise RuntimeError("Build input disappeared: " + str(path)) from None
+        if not stat.S_ISREG(info.st_mode):
             raise RuntimeError("Build input disappeared: " + str(path))
-        stat = path.stat()
-        if stat.st_size != row["bytes"] or stat.st_mtime_ns != row["mtime_ns"] or digest(path) != row["sha256"]:
+        if info.st_size != row["bytes"] or info.st_mtime_ns != row["mtime_ns"] or digest(path) != row["sha256"]:
             raise RuntimeError("Build input changed: " + str(path))
 
 
@@ -147,6 +172,66 @@ class ObjectCache:
         self.env = env
         self.reports = []
 
+    @staticmethod
+    def _batch_sources(sources, jobs):
+        sources = list(sources)
+        if not isinstance(jobs, int) or jobs < 1:
+            raise ValueError("jobs must be a positive integer")
+        if len({Path(source).resolve() for source in sources}) != len(sources):
+            raise ValueError("Duplicate source in object batch")
+        return sources
+
+    def _batch(self, reports, jobs, worker, phase):
+        # Each worker owns one attempt. Collect all outcomes in source order
+        # so completion order affects neither the linker nor the first error.
+        failure = None
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            order = list(reports)
+            if phase == "compile" and jobs > 1:
+                # Get the biggest translation units started early on cold builds.
+                order.sort(key=lambda s: sum(r["bytes"] for r in reports[s]["dependency_hashes"]), reverse=True)
+            tasks = {s: pool.submit(worker, s, reports[s]) for s in order}
+            for source, report in reports.items():
+                try:
+                    tasks[source].result()
+                except Exception as error:
+                    if report["status"] != "failed":
+                        report.update(status="failed", reasons=[phase + "_failed"], error=str(error))
+                        write_json(Path(report["attempt"]) / "report.json", report)
+                    if failure is None:
+                        failure = error
+        if phase == "compile" or failure is not None:
+            self.reports.extend(reports.values())
+        if failure is not None:
+            raise failure
+
+    def discover_many(self, sources, flags_by_source, jobs):
+        """Discover dependencies in parallel, preserving the recipe's source order."""
+        sources = self._batch_sources(sources, jobs)
+        reports = {s: self._attempt(s, flags_by_source[s]) for s in sources}
+        self._batch(reports, jobs, self._discover, "discover")
+        return reports
+
+    def _check_discovery(self, source, flags, report):
+        if (report["source"] != Path(source).resolve().as_posix() or
+                report["flags"] != list(map(str, flags)) or report["compiler_identity"] != self.identity):
+            raise ValueError("Discovery does not match compilation for " + str(source))
+
+    def compile_many(self, sources, outputs, flags_by_source, discovered, jobs, *, clean=False):
+        """Compile independent outputs and retain all reports, including on failure."""
+        sources = self._batch_sources(sources, jobs)
+        if len({Path(outputs[s]).resolve() for s in sources}) != len(sources):
+            raise ValueError("Duplicate output in object batch")
+        reports = {s: discovered[s] for s in sources}
+        for source, report in reports.items():
+            self._check_discovery(source, flags_by_source[source], report)
+
+        def compile_one(source, report):
+            self._compile(source, outputs[source], report, clean)
+
+        self._batch(reports, jobs, compile_one, "compile")
+        return list(reports.values())
+
     def _attempt(self, source, flags):
         attempt = self.directory / "attempts" / uuid.uuid4().hex[:12]
         attempt.mkdir(parents=True)
@@ -167,18 +252,32 @@ class ObjectCache:
             raise CompileFailure(phase + " failed for " + report["source"] + "; log: " + str(log), report)
 
     def discover(self, source, flags):
-        report = self._attempt(source, flags)
+        return self._discover(source, self._attempt(source, flags))
+
+    def _discover(self, source, report):
         depfile = Path(report["attempt"]) / "discover.d"
-        self._run([self.compiler, *flags, "-M", "-MF", depfile, "-MT", "dl64_object", source], report, "discover")
+        self._run([self.compiler, *report["flags"], "-M", "-MF", depfile, "-MT", "dl64_object", source], report, "discover")
         paths = parse_dependencies(depfile.read_text(), self.cwd)
         source = Path(source).resolve()
         if source not in paths:
             raise CompileFailure("GCC dependencies omitted source " + str(source), report)
         report["dependency_hashes"] = snapshot(paths)
+        report["status"] = "discovered"
         return report
 
     def compile(self, source, output, flags, *, discovery=None, clean=False):
         report = discovery or self.discover(source, flags)
+        if discovery is not None:
+            self._check_discovery(source, flags, report)
+        try:
+            self._compile(source, output, report, clean)
+        except CompileFailure:
+            self.reports.append(report)
+            raise
+        self.reports.append(report)
+        return report
+
+    def _compile(self, source, output, report, clean):
         output = Path(output).resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
         report["object"] = str(output)
@@ -224,14 +323,13 @@ class ObjectCache:
                     report.update(status="reused", reasons=["actual_dependencies_and_compiler_flags_unchanged"],
                                   object_sha256=previous["object_sha256"], cache_entry=str(manifest))
                     write_json(Path(report["attempt"]) / "report.json", report)
-                    self.reports.append(report)
                     return report
         report["reasons"] = reasons
         attempt = Path(report["attempt"])
         object_temp, depfile = attempt / "compiled.o", attempt / "compiled.d"
         assert_unchanged(report["dependency_hashes"])
         try:
-            self._run([self.compiler, *flags, "-MD", "-MF", depfile, "-MT", "dl64_object",
+            self._run([self.compiler, *report["flags"], "-MD", "-MF", depfile, "-MT", "dl64_object",
                        "-c", source, "-o", object_temp], report, "compile")
             actual = parse_dependencies(depfile.read_text(), self.cwd)
             if {path.as_posix() for path in actual} != set(current):
@@ -251,12 +349,10 @@ class ObjectCache:
             shutil.copyfile(object_temp, temporary); os.replace(temporary, output)
             report.update(status="rebuilt", object_sha256=checksum, cache_entry=str(manifest) if not clean else None)
             write_json(attempt / "report.json", report)
-            self.reports.append(report)
             return report
         except Exception as error:
             report.update(status="failed", reasons=[*reasons, "compile_failed_or_inputs_changed"], error=str(error))
             write_json(attempt / "report.json", report)
-            self.reports.append(report)
             if isinstance(error, CompileFailure):
                 raise
             raise CompileFailure(str(error), report) from error

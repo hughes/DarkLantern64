@@ -7,6 +7,7 @@ Persistent gameplay and shared dynamic visuals live in the stream bootstrap.
 from __future__ import annotations
 
 import argparse
+from functools import partial
 import hashlib
 import json
 import math
@@ -432,6 +433,11 @@ def runtime_debug_map(package_report, state):
 
 def cook_mission(manifest, content_root=ROOT / "content", *, source_document=None):
     """Validate all inputs before returning reproducible package bytes/report."""
+    package, report, _, _ = _cook_mission(manifest, content_root, source_document)
+    return package, report
+
+
+def _cook_mission(manifest, content_root, source_document=None):
     fields(manifest, {"version", "source", "entry_region", "regions"}, "Mission manifest", {"visibility", "transitions"})
     level.require(type(manifest["version"]) is int and manifest["version"] == 1, "Mission manifest version must be 1")
     level.require(manifest.get("visibility", "door-distance") in ("door-distance", "all-regions", "authored-sets"), "Unsupported mission visibility policy")
@@ -663,7 +669,7 @@ def cook_mission(manifest, content_root=ROOT / "content", *, source_document=Non
     report["runtime_debug_map"] = runtime_debug_map(report, state)
     report["runtime_debug_map"].update(renderer_source_sha256=source_sha,
         renderer_diagnostics=report["renderer_diagnostics"], bridge_diagnostics=report["bridge_diagnostics"])
-    return bytes(result), report
+    return bytes(result), report, canonical_source(document), state
 
 
 def mission_source(manifest_path, content_root=None):
@@ -833,14 +839,29 @@ def stream_play_package(document, state, report, package_path):
 
 def prepare_stream_level(manifest_path, output, content_root=None):
     """Build the menu bootstrap and a checked, hash-addressed ROM package."""
-    manifest_path, output = Path(manifest_path).resolve(), Path(output).resolve()
+    return _preflight_stream_level(manifest_path, content_root)(output)
+
+
+def _preflight_stream_level(manifest_path, content_root=None, *, expected_source=None):
+    """Retain the validated canonical scene and package until the catalog is ready."""
+    manifest_path = Path(manifest_path).resolve()
     content_root = Path(content_root or manifest_path.parent).resolve()
     manifest, source = mission_source(manifest_path, content_root)
+    if expected_source is not None:
+        level.require(source == Path(expected_source).resolve(), "Bundle mission source differs from its manifest")
     manifest_raw, source_raw = manifest_path.read_bytes(), source.read_bytes()
-    package, package_report = cook_mission(manifest, content_root)
-    document = canonical_source(json.loads(source_raw))
-    state = level.validate(document, content_root, streaming=True)
+    package, package_report, document, state = _cook_mission(manifest, content_root)
+    level.require(manifest == json.loads(manifest_raw) and
+                  package_report["source_file_sha256"] == hashlib.sha256(source_raw).hexdigest(),
+                  "Mission source or manifest changed during preparation; retry")
     validate_stream_bridge(package_report)
+    return partial(_publish_stream_level, manifest_path, content_root, source, manifest_raw, source_raw,
+                   package, package_report, document, state)
+
+
+def _publish_stream_level(manifest_path, content_root, source, manifest_raw, source_raw,
+                          package, package_report, document, state, output):
+    output = Path(output).resolve()
     relative = "romfs/missions/mission-" + package_report["package_sha256"] + ".dlm"
     rom_path = "rom:/missions/" + Path(relative).name
     text, bootstrap = bootstrap_header(document, state, package_report, rom_path)

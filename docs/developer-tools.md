@@ -25,6 +25,23 @@ python tools/compile_level.py content/moonlit_courtyard.json --validate-only
 
 The [level-select guide](level-select.md) explains stable bundle IDs, named test starts, menu controls and memory limits. Build output reports the actual ROM path; failed builds may leave an older ROM on disk.
 
+### Faster ROM builds
+
+The editor and command line use the same incremental builder. Independent
+compiler jobs run in parallel, up to eight by default. Use `--jobs 2` to
+leave more capacity for other work or `--jobs 1` for serial ROM compilation.
+Changing the worker count leaves the build signature and link order intact.
+
+The builder checks GCC dependencies on each run, including SDK headers.
+It reuses unchanged character data and shares Meridian's generated textures,
+lighting tables and geometry across compatible ROM variants. The first build
+after a cooker change can take longer while these caches fill. Look in
+`build/<ROM name>/build.json` for the job count, object reuse and rebuild
+reasons. To force a fresh compile and link without deleting cached objects,
+run `python tools/build.py --meridian --clean-build`. This also bypasses
+the Meridian asset cache. The ordinary lighting and sprite cookers keep
+their own validity checks.
+
 ## Blender assets
 
 ```powershell

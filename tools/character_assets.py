@@ -10,12 +10,14 @@ constant tracks once. There is no stream decoder or per-actor clip allocation.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import copy
 import hashlib
 import json
 import math
 from pathlib import Path
 import re
+import sys
 
 FORMAT = "RH_Y_UP_Z_FORWARD_METERS"
 TRANSLATION_SCALE = 1 / 4096
@@ -378,6 +380,18 @@ def configure_editor_cache(directory):
     _DISK_CACHE = Path(directory)
 
 
+@contextmanager
+def character_cache(directory):
+    """Use the checked character cache for one ROM cook, then restore the editor's setting."""
+    global _DISK_CACHE
+    previous = _DISK_CACHE
+    _DISK_CACHE = directory
+    try:
+        yield
+    finally:
+        _DISK_CACHE = previous
+
+
 def load_character(path, *, compare_15hz=True):
     path = Path(path)
     require(path.stat().st_size <= 32*1024*1024, "Character source exceeds 32 MiB")
@@ -389,7 +403,8 @@ def load_character(path, *, compare_15hz=True):
             from . import editor_cache
         except ImportError:
             import editor_cache
-        disk_key = [digest, compare_15hz, hashlib.sha256(Path(__file__).read_bytes()).hexdigest()]
+        disk_key = [digest, compare_15hz, hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                    sys.platform, sys.version]
         cached = _DISK_CACHE / (digest + ("-comparison" if compare_15hz else "") + ".json") if _DISK_CACHE else None
         result = editor_cache.read(cached, disk_key) if cached else None
         if result is None:

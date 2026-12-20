@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import compile_bundle as bundle
-from tools import build
+from tools import build, compile_level, compile_mission
 from level_fixtures import gameplay_baseline, copy_level_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -284,6 +284,44 @@ class BundleTests(unittest.TestCase):
         self.data["levels"] = ([{"id": "one", "source": "one.json"}] if mixed else []) + [
             {"id": "streaming-probe", "mission": "streaming_probe.mission.json"}]
         return source, manifest
+
+    def test_each_bundle_source_is_validated_once_before_publication(self):
+        self.stream_fixture(mixed=True)
+        with patch.object(compile_level, "validate", wraps=compile_level.validate) as validate, \
+             patch.object(compile_mission, "read_source", wraps=compile_mission.read_source) as read:
+            report, _ = self.prepare()
+        self.assertEqual(validate.call_count, 2)
+        self.assertEqual(read.call_count, 1)
+        direct = compile_mission.prepare_stream_level(self.content / "streaming_probe.mission.json",
+                                                      self.root / "direct")
+        streamed = report["levels"][1]
+        self.assertEqual(streamed["content"]["source_sha256"], direct["source_sha256"])
+        self.assertEqual((Path(streamed["cooked_dir"]) / "generated/demo_level.h").read_bytes(),
+                         (self.root / "direct/generated/demo_level.h").read_bytes())
+
+    def test_invalid_last_mission_does_not_publish_first_level(self):
+        _, manifest = self.stream_fixture(mixed=True)
+        self.write_level("streaming_probe.mission.json", dict(manifest, regions=[]))
+        with self.assertRaisesRegex(ValueError, "regions"):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
+    def test_bundle_rechecks_preflight_source_and_assets_before_writing(self):
+        original = bundle.compile_level
+        for relative in ("two.json", "models/guard.obj"):
+            path = self.content / relative
+            raw = path.read_bytes()
+
+            def edit_before_publish(source, *args, **kwargs):
+                if source.name == "two.json":
+                    path.write_bytes(raw + b" ")
+                return original(source, *args, **kwargs)
+
+            with self.subTest(relative=relative), patch.object(bundle, "compile_level", side_effect=edit_before_publish):
+                with self.assertRaisesRegex(ValueError, "changed after bundle validation"):
+                    self.prepare()
+                self.assertFalse((self.output / "levels/1-two/generated/demo_level.h").exists())
+            path.write_bytes(raw)
 
     def test_stream_manifest_selection_and_exclusive_source_contract(self):
         self.stream_fixture(mixed=True)

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools import character_assets as character
 from tools import compile_level as compiler
@@ -42,6 +43,25 @@ def fixture():
 
 
 class CharacterAssetTests(unittest.TestCase):
+    def test_rom_cache_reuses_only_verified_characters_and_restores_editor_setting(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(character, "_CACHE", {}):
+            folder = Path(temp)
+            source = folder / "guard.json"
+            source.write_text(json.dumps(fixture()), encoding="utf-8")
+            previous = character._DISK_CACHE
+            with character.character_cache(folder / "cache"):
+                original = character.load_character(source)
+                character._CACHE.clear()
+                with patch.object(character, "cook_source", side_effect=AssertionError("unexpected recook")):
+                    cached = character.load_character(source)
+                self.assertEqual(character.emit_c(cached), character.emit_c(original))
+                character._CACHE.clear()
+                next((folder / "cache").glob("*.json")).write_bytes(b"corrupted")
+                with patch.object(character, "cook_source", wraps=character.cook_source) as recook:
+                    self.assertEqual(character.load_character(source), original)
+                    recook.assert_called_once()
+            self.assertIs(character._DISK_CACHE, previous)
+
     def test_blender_guard_generated_c_matches_cooked_reference(self):
         gcc = host_gcc()
         if not Path(gcc).is_file():

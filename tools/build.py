@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import hashlib
 import json
@@ -16,11 +17,13 @@ import time
 import uuid
 
 try:
+    from character_assets import character_cache
     from compile_level import compile_level
     from compile_bundle import prepare_bundle, read_manifest, selection
     from input_replay import load as load_input_replay, header as input_replay_header
     import object_cache
 except ModuleNotFoundError:
+    from tools.character_assets import character_cache
     from tools.compile_level import compile_level
     from tools.compile_bundle import prepare_bundle, read_manifest, selection
     from tools.input_replay import load as load_input_replay, header as input_replay_header
@@ -55,15 +58,17 @@ def run(args, *, cwd=ROOT, env=None, capture=False):
                           check=True, text=True, capture_output=capture)
 
 
-def fingerprint(paths, flags, *, content_hashes=()):
+def fingerprint(paths, flags, *, content_hashes=(), frozen_inputs=None):
     # Linked-resource metadata can change without changing generated C arrays.
     # Its cook hash must still invalidate the build's provenance manifest.
-    metadata = {"flags": flags, "content_hashes": list(content_hashes)}
-    digest = hashlib.sha256(json.dumps(metadata, sort_keys=True).encode())
-    for path in paths:
-        digest.update(str(path).encode())
-        digest.update(path.read_bytes())
-    return digest.hexdigest()
+    # Preserve the link order separately from the sorted file inventory. Use
+    # the same byte hashes as the manifest instead of reading the SDK again.
+    paths = list(paths)
+    if frozen_inputs is None:
+        frozen_inputs = object_cache.snapshot(paths)
+    metadata = {"flags": flags, "content_hashes": list(content_hashes),
+                "paths": list(map(str, paths)), "sha256": object_cache.hashes(frozen_inputs)}
+    return hashlib.sha256(object_cache.canonical(metadata)).hexdigest()
 
 
 def sdk_link_inputs(sdk):
@@ -155,7 +160,11 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
-              meridian_patrol=None):
+              meridian_patrol=None, jobs=None):
+    if jobs is None:
+        jobs = min(8, os.cpu_count() or 1)
+    if type(jobs) is not int or jobs < 1:
+        raise ValueError("jobs must be a positive integer")
     if meridian_patrol is not None and (meridian_patrol not in ("tracking","fixed","listen") or not meridian_vigil):
         raise ValueError("Patrol requires the Vigil lighting and capture controls")
     if meridian_vigil and (not meridian_procession or meridian_moonlab or meridian_afterglow or meridian_resident
@@ -235,7 +244,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     project_paths = [path for folder in (ROOT / "src", ROOT / "content") for path in folder.rglob("*") if path.is_file()]
     project_paths += [path for path in (ROOT / "tools").rglob("*") if path.is_file() and
                      path.suffix in (".py", ".c", ".h", ".inc", ".def", ".json") and "__pycache__" not in path.parts]
-    project_inputs = object_cache.snapshot(project_paths)
+    project_inputs = object_cache.snapshot(project_paths, jobs=jobs)
     replay = None
     if bafford_district_performance_test:
         if bafford_district_test_capture:
@@ -377,10 +386,29 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     work = BUILD / name
     work.mkdir(parents=True, exist_ok=True)
     bundle_output = work / "catalog"
-    catalog, generated_sources = prepare_bundle(entries, bundle_data["title"], bundle_output, sdk,
-                                               start_level=start_level, start_preset=start_preset,
-                                               menu=bundle is not None,
-                                               cooked_dirs=None if bundle is not None else [cooked_dir])
+    def cook_catalog():
+        with character_cache(None if clean_build else BUILD / "character-cache"):
+            return prepare_bundle(entries, bundle_data["title"], bundle_output, sdk,
+                                  start_level=start_level, start_preset=start_preset,
+                                  menu=bundle is not None,
+                                  cooked_dirs=None if bundle is not None else [cooked_dir])
+
+    if renderer == "t3d":
+        try:
+            from build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
+        except ModuleNotFoundError:
+            from tools.build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
+    if renderer == "t3d" and jobs > 1:
+        # Tiny3D checks its own SDK, patches and disposable stage. None of
+        # these depend on generated scene files or the ROM object cache.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            library = pool.submit(build_library, sdk)
+            catalog, generated_sources = cook_catalog()
+            t3d_library = library.result()
+    else:
+        catalog, generated_sources = cook_catalog()
+        if renderer == "t3d":
+            t3d_library = build_library(sdk)
     content = catalog["levels"][0]["content"]
     texture_report = catalog["textures"] if bundle is not None else catalog["levels"][0]["textures"]
     bins = sdk / "bin"
@@ -403,11 +431,6 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     renderer_inputs = []
     renderer_dependency = None
     if renderer == "t3d":
-        try:
-            from build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
-        except ModuleNotFoundError:
-            from tools.build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
-        t3d_library = build_library(sdk)
         renderer_libraries.append(t3d_library)
         renderer_inputs = [t3d_library, ROOT / "tools/build_tiny3d.py", ROOT / "dependencies.json", *patch_inputs()]
         renderer_inputs += sorted((t3d_source / "src").rglob("*.h"))
@@ -459,36 +482,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         if grade:
             common += [f"-DDL_MERIDIAN_GRADE={grade}"]
         if __package__:
-            from . import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry, meridian_fades
+            from . import meridian_assets
         else:
-            import archive_transport, archive_vertices, meridian_probes, meridian_pages, meridian_page_geometry, meridian_fades
-        tables, props = work/"archive_data.h", work/"archive_props.h"
-        sparse_header=work/"meridian_sparse_data.h"
-        sparse=bundle_output/"romfs/meridian.sparse"
-        tiles,uniform=archive_transport.write_header(cooked_dir,tables,grade=grade,sparse=(sparse_header,sparse))
-        sparse_report=dict(bytes=sparse.stat().st_size,sha256=object_cache.digest(sparse))
-        extra_headers.extend([sparse_header,sparse])
-        metal=work/"meridian_metal_data.h"
-        archive_vertices.write_header(cooked_dir/"generated",props,metal)
-        extra_headers.append(metal)
-        probes = work/"lantern_data.h"
-        meridian_probes.write_header(cooked_dir,probes)
-        detail = work/"meridian_page_data.h"
-        pages = bundle_output/"romfs/meridian.pages"
-        page_report = meridian_pages.write_pages(cooked_dir,detail,pages)
-        fade_header=work/"meridian_fade_data.h"
-        fades=bundle_output/"romfs/meridian.fades"
-        fade_report=meridian_fades.write_fades(tiles,uniform,pages,fade_header,fades)
-        extra_headers.extend([fade_header,fades])
+            import meridian_assets
+        extra_headers, page_report, sparse_report, fade_report, glass_report = meridian_assets.prepare(
+            cooked_dir, work, bundle_output, grade, meridian_window, clean=clean_build)
         if meridian_window:
-            if __package__:
-                from . import meridian_glass
-            else:
-                import meridian_glass
             common += ["-DDL_MERIDIAN_WINDOW=1"]
-            glass_header=work/"meridian_glass_data.h"
-            glass_report=meridian_glass.write_glass(glass_header)
-            extra_headers.append(glass_header)
         if meridian_moonlab:
             if __package__:
                 from . import meridian_shadow_atlas
@@ -501,10 +501,6 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             atlas=bundle_output/"romfs/meridian.shadow"
             atlas_report=meridian_shadow_atlas.write_atlas(atlas_header,atlas,cooked_dir/"generated/demo_level.h")
             extra_headers.extend([atlas_header,atlas])
-        geometry, focus = work/"meridian_page_geometry.h", work/"meridian_focus_data.h"
-        meridian_page_geometry.write_header(geometry,meridian_pages.SURFACES,cooked_dir)
-        meridian_pages.write_focus(focus,page_report)
-        extra_headers.extend([tables,props,probes,detail,pages,geometry,focus])
         if meridian_sweep:
             common += ["-DDL_MERIDIAN_SWEEP=1"]
         if meridian_lamp_sweep:
@@ -675,7 +671,6 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                                                   "character_assets.py", "asset_pack.py", "cook_music.py", "cook_diagnostics.py")]
     sdk_inputs = sdk_link_inputs(sdk)
     sdk_inputs += sorted((sdk / "mips64-elf/include").rglob("*.h"))
-    compiler_version = run([tools["mips64-elf-gcc"], "--version"], env=env, capture=True).stdout.splitlines()[0]
     kernel_flags = {name: ["-O3"] for name in (
         "render_lighting.c", "render_transform.c", "render.c", "render_batches.c", "game.c",
         "mission.c", "stream_scene.c", "stream_coordinator.c", "stream_rom.c", "runtime_trace_text.c")}
@@ -688,34 +683,40 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if not trace_header.is_file() or trace_header.read_text() != trace_text:
         trace_header.write_text(trace_text, encoding="utf-8")
     compiler_info = object_cache.compiler_identity(tools["mips64-elf-gcc"], env=env, cwd=ROOT)
+    compiler_version = compiler_info["version"].splitlines()[0]
     cache = object_cache.ObjectCache(work / "object-cache", tools["mips64-elf-gcc"], compiler_info, cwd=ROOT, env=env)
     attempt = work / "build-attempts" / uuid.uuid4().hex[:12]
     attempt.mkdir(parents=True)
     attempt_report = dict(schema_version=1, status="discovering", build_tag=build_tag, clean_build=clean_build,
                           compiler_identity=compiler_info, compilation=dict(objects=[]))
     object_cache.write_json(attempt / "report.json", attempt_report)
-    discovered, flags_by_source = {}, {}
+    flags_by_source = {}
     try:
         for source in sources:
             flags = [*common, *kernel_flags.get(source.name, [])]
             if source.name in ("render.c", "stream_rom.c"):
                 flags += ["-include", str(trace_header)]
             flags_by_source[source] = flags
-            print("[dependencies] " + str(source), flush=True)
-            discovered[source] = cache.discover(source, flags)
+        print(f"[dependencies] {len(sources)} sources, up to {jobs} jobs", flush=True)
+        discovered = cache.discover_many(sources, flags_by_source, jobs)
         actual_dependencies = [Path(row["path"]) for item in discovered.values() for row in item["dependency_hashes"]]
-        object_cache.assert_unchanged(project_inputs)
         paths = list(dict.fromkeys(sources + headers + sdk_inputs + renderer_inputs + actual_dependencies + project_paths +
-                                  [Path(__file__), Path(object_cache.__file__).resolve(), *tools.values()] +
+                                  [Path(__file__).resolve(), Path(object_cache.__file__).resolve(), *tools.values()] +
                                   [Path(row["path"]) for row in compiler_info["files"]]))
-        frozen_inputs = object_cache.snapshot(paths)
-        object_cache.assert_unchanged(project_inputs)
+        frozen_inputs = object_cache.snapshot(paths, jobs=jobs)
+        # The new snapshot already hashed every project and compiler input.
+        # Compare complete rows to catch changes since the start of cooking.
+        frozen = {row["path"]: row for row in frozen_inputs}
+        for row in project_inputs:
+            if frozen.get(row["path"]) != row:
+                raise RuntimeError("Build input changed: " + row["path"])
         for row in compiler_info["files"]:
-            if object_cache.digest(row["path"]) != row["sha256"]:
+            if frozen[row["path"]]["sha256"] != row["sha256"]:
                 raise RuntimeError("Compiler changed during dependency discovery: " + row["path"])
         signature = fingerprint(paths, {"flags": common, "kernel_flags": kernel_flags, "compiler": compiler_info,
                                        "renderer": renderer, "build_tag": build_tag},
-                                content_hashes=[entry["content"]["source_sha256"] for entry in catalog["levels"]])
+                                content_hashes=[entry["content"]["source_sha256"] for entry in catalog["levels"]],
+                                frozen_inputs=frozen_inputs)
         binding = work / "runtime_build_identity.c"
         binding_text = "const char dl_runtime_build_id[] = " + json.dumps(signature) + ";\n"
         if not binding.is_file() or binding.read_text() != binding_text:
@@ -728,15 +729,13 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         object_cache.write_json(input_manifest, dict(schema_version=1, recipe_signature=signature, inputs=frozen_inputs))
         attempt_report.update(status="compiling", signature=signature, input_manifest=str(input_manifest),
                               input_manifest_sha256=object_cache.digest(input_manifest))
-        objects = []
-        for source in sources:
-            obj = work / (source.stem + ".o")
-            result = cache.compile(source, obj, flags_by_source[source], discovery=discovered[source], clean=clean_build)
-            print("[" + result["status"] + "] " + str(source) + ": " + ", ".join(result["reasons"]), flush=True)
-            objects.append(obj)
-            attempt_report["compilation"]["objects"] = cache.reports
-            object_cache.write_json(attempt / "report.json", attempt_report)
-        object_cache.assert_unchanged(frozen_inputs)
+        object_cache.write_json(attempt / "report.json", attempt_report)
+        outputs = {source: work / (source.stem + ".o") for source in sources}
+        results = cache.compile_many(sources, outputs, flags_by_source, discovered, jobs, clean=clean_build)
+        for result in results:
+            print("[" + result["status"] + "] " + result["source"] + ": " + ", ".join(result["reasons"]), flush=True)
+        objects = [outputs[source] for source in sources]
+        object_cache.assert_unchanged(frozen_inputs, jobs=jobs)
     except Exception as error:
         reports = list(cache.reports)
         if isinstance(error, object_cache.CompileFailure) and error.report not in reports:
@@ -745,7 +744,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         object_cache.write_json(attempt / "report.json", attempt_report)
         print("[partial build report] " + str(attempt / "report.json"), flush=True)
         raise
-    compilation = dict(schema_version=1, cache_enabled=not clean_build, objects=cache.reports,
+    compilation = dict(schema_version=1, cache_enabled=not clean_build, jobs=jobs, objects=cache.reports,
                        rebuilt=sum(item["status"] == "rebuilt" for item in cache.reports),
                        reused=sum(item["status"] == "reused" for item in cache.reports),
                        attempt_report=str(attempt / "report.json"))
@@ -761,7 +760,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
                 {"bake_enabled": not disable_lighting_bake, "renderer": renderer, "reporting_enabled": not disable_render_diagnostics})
             debug_map_path = work / "runtime_debug_map.json"
             debug_map_path.write_text(json.dumps(debug_map, indent=2) + "\n", encoding="utf-8")
-            previous.update(runtime_trace=runtime_trace, runtime_debug_map=str(debug_map_path.relative_to(ROOT)),
+            previous.update(elapsed_seconds=round(time.perf_counter() - start, 3),
+                            runtime_trace=runtime_trace, runtime_debug_map=str(debug_map_path.relative_to(ROOT)),
                             runtime_debug_map_sha256=object_cache.digest(debug_map_path), compilation=compilation,
                             input_hashes=frozen_inputs, input_manifest=str(input_manifest),
                             input_manifest_sha256=object_cache.digest(input_manifest),
@@ -770,8 +770,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             object_cache.write_json(manifest, previous)
             attempt_report.update(status="complete", compilation=compilation, artifact_decisions=previous["artifact_decisions"])
             object_cache.write_json(attempt / "report.json", attempt_report)
-            object_cache.assert_unchanged(frozen_inputs)
-            print(f"[cached] {rom}")
+            object_cache.assert_unchanged(frozen_inputs, jobs=jobs)
+            print(f"[cached] {rom} ({time.perf_counter()-start:.2f}s)")
             return rom
         if previous.get("signature") != signature:
             before, now = object_cache.hashes(previous.get("input_hashes", [])), object_cache.hashes(frozen_inputs)
@@ -845,7 +845,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     image_bytes = sum(int(v) for v in values[:3])
     if image_bytes > 3 * 1024 * 1024:
         raise RuntimeError("Startup image exceeds the prototype 3 MiB guard; inspect static allocations.")
-    object_cache.assert_unchanged(frozen_inputs)
+    object_cache.assert_unchanged(frozen_inputs, jobs=jobs)
     rom_temp = rom.with_suffix(".z64.tmp")
     shutil.copyfile(candidate, rom_temp)
     os.replace(rom_temp, rom)
@@ -1100,6 +1100,7 @@ def main():
     parser.add_argument("--clean-build", "--no-object-cache", dest="clean_build", action="store_true",
                         help="Compile every object and relink without removing or updating reusable object cache entries")
     parser.add_argument("--build-tag", help="Compact 1..24 character ASCII output identifier for owned validation variants")
+    parser.add_argument("-j", "--jobs", type=int, help="Parallel ROM compiler jobs (default up to 8, use 1 for serial)")
     parser.add_argument("--editor", action="store_true")
     parser.add_argument("--test", action="store_true")
     args = parser.parse_args()
@@ -1127,7 +1128,7 @@ def main():
                             bafford_district_test_capture=args.bafford_district_test_capture,
                             bafford_district_performance_test=args.bafford_district_performance_test,
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
-                            clean_build=args.clean_build, build_tag=args.build_tag, lantern_lab=args.lantern_lab,
+                            clean_build=args.clean_build, build_tag=args.build_tag, jobs=args.jobs, lantern_lab=args.lantern_lab,
                             lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))

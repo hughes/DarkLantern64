@@ -104,24 +104,36 @@ def _palette_image(image, pixels, count, explicit=None):
     from PIL import Image
     transparent = any(p[3] == 0 for p in pixels)
     opaque = [p[:3] for p in pixels if p[3]]
-    colors = sorted(set(opaque))
+    unique = set(opaque)
     available = count - int(transparent)
     if explicit is not None:
         check(not transparent, "texture.palette: explicit RGB palettes require an opaque texture; "
                                "use automatic quantization for one-bit transparency")
         colors = list(dict.fromkeys(_rgb555(tuple(int(color[i:i+2], 16) for i in (1, 3, 5)))
                                     for color in explicit))
-    elif len(colors) > available:
+    elif len(unique) > available:
         strip = Image.new("RGB", (len(opaque), 1))
         strip.putdata(opaque)
         reduced = strip.quantize(colors=available, method=Image.Quantize.MEDIANCUT,
                                  dither=Image.Dither.NONE)
         colors = sorted({_rgb555(p) for p in reduced.convert("RGB").getdata()})
+    else:
+        colors = sorted(unique)
     palette = [(0, 0, 0, 0)] if transparent else []
     palette += [rgb + (255,) for rgb in colors]
-    remap = {rgb: min(range(len(colors)), key=lambda i: (sum((rgb[c] - colors[i][c]) ** 2
-                                                           for c in range(3)), i)) + int(transparent)
-             for rgb in set(opaque)}
+    # Exact colors already have their final index. Scan only missing colors
+    # in palette order so equal distances keep the first entry.
+    offset = int(transparent)
+    remap = {rgb: i for i, rgb in enumerate(colors, offset)}
+    for rgb in unique.difference(remap):
+        r, g, b = rgb
+        best = 3 * 255**2 + 1
+        for i, (pr, pg, pb) in enumerate(colors, offset):
+            dr, dg, db = r - pr, g - pg, b - pb
+            distance = dr*dr + dg*dg + db*db
+            if distance < best:
+                best = distance
+                remap[rgb] = i
     indices = [remap[p[:3]] if p[3] else 0 for p in pixels]
     used = len(set(indices))
     # rdpq_sprite_upload always reads the format's full 16/256-entry palette.

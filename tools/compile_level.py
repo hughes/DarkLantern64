@@ -30,12 +30,14 @@ except ModuleNotFoundError:
 try:
     from cook_textures import prepare_texture, validate_texture, texture_memory_summary
     from cook_lighting import prepare_lighting
+    from cook_identity import recipe_sources
     from asset_pack import resolve_asset_packs
     from content_profile import content_limits, is_study, is_streamed, STUDY_PLAY_REASON, STREAM_PLAY_REASON
     import cook_diagnostics as diagnostics
 except ModuleNotFoundError:
     from tools.cook_textures import prepare_texture, validate_texture, texture_memory_summary
     from tools.cook_lighting import prepare_lighting
+    from tools.cook_identity import recipe_sources
     from tools.asset_pack import resolve_asset_packs
     from tools.content_profile import content_limits, is_study, is_streamed, STUDY_PLAY_REASON, STREAM_PLAY_REASON
     from tools import cook_diagnostics as diagnostics
@@ -805,10 +807,27 @@ def preview_scene(data,state):
                 "authoring_profile":data.get('authoring_profile'), "playable":not (state.get('authoring_only', False) or state.get('streamed_source', False))}}}
 
 
-def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asset_root=None, *, shared_characters=None, authoring=False):
+class _LevelPreflight:
+    """One validated resident level, retained only until its bundle publishes it."""
+    def __init__(self, source):
+        self.source = Path(source).resolve()
+        self.raw = self.source.read_bytes()
+        self.state = validate(json.loads(self.raw), self.source.parent)
+        self.hashes = {path: hashlib.sha256(path.read_bytes()).digest()
+                       for _, path in self.state["dependencies"]}
+
+
+def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asset_root=None, *,
+                  shared_characters=None, authoring=False, _prepared=None):
     started=time.perf_counter(); source,output=Path(source),Path(output)
     raw=source.read_bytes(); data=json.loads(raw)
-    state=validate(data,asset_root or source.parent, authoring=authoring)
+    if _prepared is None:
+        state=validate(data,asset_root or source.parent, authoring=authoring)
+    else:
+        require(isinstance(_prepared, _LevelPreflight) and not authoring and asset_root is None and
+                source == _prepared.source and raw == _prepared.raw,
+                "Level source changed after bundle validation: " + str(source))
+        state = _prepared.state
     state["renderer_source_sha256"] = diagnostics.source_identity(data)
     data=state["resolved_document"]
     state["shared_characters"] = shared_characters is not None
@@ -816,7 +835,13 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
         for character in state["characters"].values():
             shared_characters[character["symbol"]] = character
     digest=hashlib.sha256(raw)
-    for uri,path in state["dependencies"]: digest.update(uri.encode()); digest.update(b"\0"); digest.update(path.read_bytes())
+    for uri,path in state["dependencies"]:
+        payload = path.read_bytes()
+        if _prepared is not None:
+            require((uri.startswith("code:") or (source.parent / uri).resolve() == path) and
+                    hashlib.sha256(payload).digest() == _prepared.hashes[path],
+                    "Level asset changed after bundle validation: " + str(path))
+        digest.update(uri.encode()); digest.update(b"\0"); digest.update(payload)
     lighting, lighting_payload = None, None
     if not (state['authoring_only'] or state['streamed_source']) and data.get("environment") is not None and len(state["kinds"]["door"])<=1 and any(
             e["kind"] not in ("guard", "objective") and e["model"] not in state["characters"]
@@ -926,10 +951,6 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
     }
     texture_report={"version":1,"textures":state["textures"], **texture_memory_summary(state["textures"])}
     report["textures"]=texture_report
-    try:
-        from .cook_identity import recipe_sources
-    except ImportError:
-        from cook_identity import recipe_sources
     report["recipe_sources"] = recipe_sources(ROOT)
     report["renderer_diagnostics"] = diagnostics.resident_renderer(data, state,
         standalone_status="loaded" if lighting is not None else "unconfigured")

@@ -11,15 +11,15 @@ import tempfile
 import time
 
 try:
-    from compile_level import compile_level, identifier, require, validate, atomic_write, character_c, content_limits
+    from compile_level import compile_level, _LevelPreflight, identifier, require, validate, atomic_write, character_c, content_limits
     from cook_textures import cook_sprites, texture_memory_summary
     from cook_music import cook_music
-    from compile_mission import mission_source, cook_mission, prepare_stream_level
+    from compile_mission import mission_source, _preflight_stream_level
 except ModuleNotFoundError:
-    from tools.compile_level import compile_level, identifier, require, validate, atomic_write, character_c, content_limits
+    from tools.compile_level import compile_level, _LevelPreflight, identifier, require, validate, atomic_write, character_c, content_limits
     from tools.cook_textures import cook_sprites, texture_memory_summary
     from tools.cook_music import cook_music
-    from tools.compile_mission import mission_source, cook_mission, prepare_stream_level
+    from tools.compile_mission import mission_source, _preflight_stream_level
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_LEVELS = 8
@@ -233,14 +233,12 @@ def prepare_bundle(entries, title, output, sdk, *, start_level=None, start_prese
         require(len(set(directories)) == len(directories), "Bundle cook directories must be distinct")
     initial_level, initial_start, start_in_menu = selection(entries, start_level, start_preset, menu=menu)
     # Validate the whole catalog before publishing any generated source.
+    prepared = []
     for entry in entries:
         if "mission" in entry:
-            manifest, source = mission_source(entry["mission"])
-            require(source == Path(entry["source"]).resolve(), "Bundle mission source differs from its manifest")
-            cook_mission(manifest, Path(entry["mission"]).parent)
+            prepared.append(_preflight_stream_level(entry["mission"], expected_source=entry["source"]))
         else:
-            source = Path(entry["source"])
-            validate(json.loads(source.read_text(encoding="utf-8")), source.parent)
+            prepared.append(_LevelPreflight(entry["source"]) if len(entries) > 1 else None)
     levels, units, shared_characters = [], [], {}
     generated = output / "generated"
     for index, entry in enumerate(entries):
@@ -249,11 +247,11 @@ def prepare_bundle(entries, title, output, sdk, *, start_level=None, start_prese
         # as CON and keeps storage identity independent from display IDs.
         cooked = Path(cooked_dirs[index] if cooked_dirs else output / "levels" / f"{index}-{entry['id']}").resolve()
         if "mission" in entry:
-            report = prepare_stream_level(entry["mission"], cooked)
-            textures = cook_sprites(cooked, sdk)
+            report = prepared[index](cooked)
         else:
-            report = compile_level(source, cooked, shared_characters=shared_characters)
-            textures = cook_sprites(cooked, sdk)
+            report = compile_level(source, cooked, shared_characters=shared_characters, _prepared=prepared[index])
+        prepared[index] = None
+        textures = cook_sprites(cooked, sdk)
         unit = generated / "levels" / str(index) / f"bundle_level_{index}.c"
         # An explicit relative include is independent of global -I order and
         # cannot silently select another level's same-named demo_level.h.

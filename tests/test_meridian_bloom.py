@@ -7,6 +7,73 @@ from tools import cook_lighting, meridian_tour
 
 
 class BloomTests(unittest.TestCase):
+    def test_concentric_flames_match_separate_sprites_at_view_edges(self):
+        cc,env,_=cook_lighting.host_compiler()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            src=Path(__file__).resolve().parents[1]/"src"
+            render=(src/"meridian_render.inc").read_text(encoding="utf-8")
+            bloom=(src/"meridian_bloom.inc").read_text(encoding="utf-8")
+            vertex=render.index("static void moon_vertex(")
+            (root/"effects.inc").write_text(
+                render[vertex:render.index("\n}",vertex)+2]+"\n"
+                +bloom[:bloom.index("static void glow_lamps(")],encoding="utf-8")
+            check=root/"check.c"
+            check.write_text(r"""
+#include <assert.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include "game.h"
+#include "meridian_bloom.h"
+enum {GPU_FRAMES=3,MOON_SCALE=1024};
+typedef struct { DlVec3 eye,right,up,forward; } Camera;
+typedef struct {int16_t posA[3],posB[3],stA[2],stB[2];uint32_t rgbaA,rgbaB;} T3DVertPacked;
+#define assertf(c,...) assert(c)
+#define memalign(a,n) malloc(n)
+#define data_cache_hit_writeback(p,n) ((void)(p))
+static float clampf(float x,float a,float b){return x<a?a:x>b?b:x;}
+static DlVec3 add(DlVec3 a,DlVec3 b){return (DlVec3){a.x+b.x,a.y+b.y,a.z+b.z};}
+static DlVec3 sub(DlVec3 a,DlVec3 b){return (DlVec3){a.x-b.x,a.y-b.y,a.z-b.z};}
+static DlVec3 mul(DlVec3 a,float b){return (DlVec3){a.x*b,a.y*b,a.z*b};}
+static float dot(DlVec3 a,DlVec3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+#include "effects.inc"
+int main(void){
+    Camera c={.right={1,0,0},.up={0,1,0},.forward={0,0,1}};
+    glow_camera=&c;
+    glow_prepare();
+    glow_buffer=&glow_buffers[0];
+    glow_glass();
+    assert(!glow_count);
+    unsigned seen=0;
+    for(int i=0;i<500;++i){
+        float z=.1f+(i/10)*.03f,edge=(i%10)*.12f;
+        DlVec3 p={i&16?0:z+edge,i&16?-.51f*z-edge:0,z};
+        glow_buffer=&glow_buffers[0];glow_count=0;
+        glow_flame(p,1,.94f,.23f);
+        unsigned n=glow_count;
+        assert(n<=2);
+        seen|=1u<<n;
+        glow_buffer=&glow_buffers[1];glow_count=0;
+        glow_sprite(DL_GLOW_LAMPS,p,.94f,.94f*1.08f,.23f,0xff761b00,117.f);
+        glow_sprite(DL_GLOW_LAMPS,p,.94f*.37f,.94f*.48f,.23f,0xffdc7900,190.f);
+        assert(glow_count==n);
+        assert(!memcmp(glow_buffers[0].quads,glow_buffers[1].quads,n*2*sizeof(T3DVertPacked)));
+    }
+    assert(seen==7);
+    for(int f=0;f<GPU_FRAMES;++f)for(int i=0;i<GLOW_MAX;++i){
+        T3DVertPacked *q=glow_buffers[f].quads+2*i;
+        assert(!q[0].stA[0]&&q[0].stA[1]==992&&q[0].stB[0]==992&&q[0].stB[1]==992);
+        assert(q[1].stA[0]==992&&!q[1].stA[1]&&!q[1].stB[0]&&!q[1].stB[1]);
+    }
+    free(glow_buffers);
+    return 0;
+}
+""",encoding="ascii")
+            exe=root/"check.exe"
+            cook_lighting.run([cc,*cook_lighting.FLAGS,"-I"+str(src),check,"-lm","-o",exe],env)
+            cook_lighting.run([exe],env)
+
     def test_independent_controls_and_symmetric_falloff(self):
         cc,env,_=cook_lighting.host_compiler()
         with tempfile.TemporaryDirectory() as tmp:

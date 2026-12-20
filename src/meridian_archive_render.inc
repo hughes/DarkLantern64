@@ -38,6 +38,11 @@ static struct {
 static unsigned archive_slot,archive_binds,archive_evals;
 static uint32_t archive_ticks,archive_key;
 static int archive_uniform_step;
+#ifdef DL_MERIDIAN_HYBRID
+#include "meridian_texture_commands.h"
+static DlPaletteCommand *palette_commands;
+static unsigned palette_count;
+#endif
 #if CHAMBER_COOKED_GRADE != DL_MERIDIAN_GRADE
 #error CI8 palette grade and renderer grade disagree
 #endif
@@ -54,6 +59,10 @@ static float archive_visibility;
 
 static void archive_target(const surface_t *display){
     archive_binds=archive_evals=archive_ticks=0;
+#ifdef DL_MERIDIAN_HYBRID
+    /* display_get has retired the RDP reads from this slot. */
+    palette_count=0;
+#endif
     archive_key=chamber_key(dl_archive.levels,DL_CHAMBER_LAMPS);
     unsigned step=dl_archive.levels[0];
     archive_uniform_step=archive_key==1+step*((CHAMBER_FULL_KEY-1)/4)?(int)step:-1;
@@ -137,6 +146,9 @@ static DlMeridianPage *upload_pages;
 
 static void chamber_upload_prepare(DlMeridianPage *pages){
     if(chamber_upload[0])return;
+#ifdef DL_MERIDIAN_HYBRID
+    palette_commands=memalign(16,GPU_FRAMES*DL_PALETTE_COMMANDS*sizeof *palette_commands);
+#endif
     archive_edits=chamber_preload("/meridian.sparse",DL_SPARSE_BYTES,DL_SPARSE_CRC32);
     debugf("DL64 chamber_edits bytes=%lu\n",archive_edits?(unsigned long)DL_SPARSE_BYTES:0ul);
     const rdpq_texparms_t repeat={.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE};
@@ -146,6 +158,13 @@ static void chamber_upload_prepare(DlMeridianPage *pages){
         const void *data=resident?archive_indices[i]:pages[i-ARCHIVE_TILES].indices;
         surface_t indices=surface_make_linear((void*)data,FMT_CI8,width,2048/width);
         rspq_block_begin();
+#ifdef DL_MERIDIAN_HYBRID
+        /* The palette address changes, but every chamber TLUT starts at
+         * the upper half of TMEM and uses the full 256 entries. Record
+         * the same tile and load as rdpq_tex_upload_tlut in the block. */
+        rdpq_set_tile(RDPQ_TILE_INTERNAL,FMT_I4,0x800,256,NULL);
+        rdpq_load_tlut_raw(RDPQ_TILE_INTERNAL,0,256);
+#endif
         rdpq_tex_upload(TILE0,&indices,resident?&repeat:NULL);
         chamber_upload[i]=rspq_block_end();
 #ifdef DL_MERIDIAN_HYBRID
@@ -168,8 +187,16 @@ static inline void chamber_upload_ci8(unsigned index,const uint16_t *colors){
         rspq_block_run(chamber_original[index]);
         return;
     }
-#endif
+    /* The following block still owns tile setup, load sync and transfer. */
+    if(palette_commands&&palette_count<DL_PALETTE_COMMANDS){
+        DlPaletteCommand *p=palette_commands+archive_slot*DL_PALETTE_COMMANDS+palette_count++;
+        dl_palette_command(p,PhysicalAddr(colors));
+        data_cache_hit_writeback(p,sizeof *p);
+        rdpq_exec(p,sizeof *p);
+    }else rdpq_set_texture_image_raw(0,PhysicalAddr(colors),FMT_RGBA16,256,1);
+#else
     rdpq_tex_upload_tlut((void*)colors,0,256);
+#endif
     rspq_block_run(chamber_upload[index]);
 }
 

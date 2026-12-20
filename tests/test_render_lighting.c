@@ -162,6 +162,20 @@ static int bulk_groups(void){
         dl_lighting_scalar_groups(&context,prepared,COUNT,palette,BONES,scale,true,scalar);
         dl_lighting_night_groups(body,prepared,COUNT,palette,BONES,scale,true,night);
         for(int i=0;i<COUNT;++i){
+            if(scaling==0){
+                const float *m=palette[joints[i]].m;
+                DlVec3 n=prepared[i].unit_normal;
+                float dx=m[0]*.30f+m[4]*.81f+m[8]*-.50f;
+                float dy=m[1]*.30f+m[5]*.81f+m[9]*-.50f;
+                float dz=m[2]*.30f+m[6]*.81f+m[10]*-.50f;
+                float d=n.x*dx+n.y*dy+n.z*dz;
+                for(int side=0;side<2;++side){
+                    float intensity=.70f+.30f*fmaxf(side?-d:d,0);
+                    DlLightingColor expected={(uint8_t)(int)(body.r*intensity),
+                        (uint8_t)(int)(body.g*intensity),(uint8_t)(int)(body.b*intensity),255};
+                    CHECK(same_color(side?night[i].back:night[i].front,expected));
+                }
+            }
             DlNormal packed=normals[i];
             DlVec3 normal=dl_render_normal_vector(dl_animation_normal(&skin[joints[i]],
                 (DlVec3){packed.x,packed.y,packed.z}),scale,s,c,false);
@@ -175,6 +189,21 @@ static int bulk_groups(void){
         }
         dl_lighting_scalar_groups(&context,prepared,COUNT,palette,BONES,scale,false,scalar);
         dl_lighting_night_groups(body,prepared,COUNT,palette,BONES,scale,false,night);
+        if(scaling==0){
+            /* Meridian reuses the translated joint palette at unit scale.
+             * Check every coefficient consumed by the glass and night passes. */
+            DlRenderPoseCache actor={0};
+            DlVec3 position={-2.1f,.54f,1.29f},rotation={angle,angle*-.7f,angle*.3f};
+            CHECK(dl_render_pose_cache_update(&actor,true,&position,&rotation,&scale,false,0,0));
+            DlAnimMatrix joints[BONES];
+            for(int b=0;b<BONES;++b){
+                dl_render_affine_compose(&joints[b],&actor.world,&skin[b]);
+                for(int k=0;k<12;++k)if(k%4!=3)CHECK(joints[b].m[k]==palette[b].m[k]);
+            }
+            DlLightingPair reused[COUNT];
+            dl_lighting_night_groups(body,prepared,COUNT,joints,BONES,scale,false,reused);
+            CHECK(!memcmp(reused,night,sizeof night));
+        }
         for(int i=0;i<COUNT;++i){
             CHECK(same_color(scalar[i].front,scalar[i].back));
             CHECK(same_color(night[i].front,night[i].back));

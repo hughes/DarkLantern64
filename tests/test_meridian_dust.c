@@ -23,6 +23,9 @@ static int slot_at(DlVec3 p) {
 
 int main(void) {
     DlMeridianMote prev[DL_MERIDIAN_MOTES], now[DL_MERIDIAN_MOTES];
+    DlMeridianMote drawn[DL_MERIDIAN_MOTES];
+    DlMotePath paths[DL_MERIDIAN_MOTES];
+    dl_meridian_mote_paths(paths);
     float peak[DL_MERIDIAN_MOTES] = {0};
     bool dark[DL_MERIDIAN_MOTES] = {false};
     unsigned used = 0;
@@ -30,8 +33,14 @@ int main(void) {
     /* Include a time wrap and check velocity and brightness at every frame. */
     for (int frame = 1; frame <= 257*30; ++frame) {
         dl_meridian_motes(frame/30.0f, now);
+        dl_meridian_draw_motes(frame/30.0f, paths, drawn);
         for (int i = 0; i < DL_MERIDIAN_MOTES; ++i) {
             DlVec3 p = now[i].position, q = prev[i].position;
+            CHECK(now[i].intensity == drawn[i].intensity);
+            if (drawn[i].intensity >= DL_MOTE_CUTOFF) {
+                DlVec3 d = drawn[i].position;
+                CHECK(p.x == d.x && p.y == d.y && p.z == d.z);
+            }
             float t = (29.0f-9.18f)/(p.z+29.0f);
             float x = 7.3f + t*(p.x-7.3f), y = 13.57f + t*(p.y-20.85f);
             CHECK(x*x + y*y < 1.8f*1.8f);

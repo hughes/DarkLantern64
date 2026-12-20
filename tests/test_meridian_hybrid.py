@@ -1,13 +1,14 @@
 """Matched Meridian A/B study contracts without a ROM build or emulator."""
 import copy
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from PIL import Image
 
-from tools import meridian_hybrid as study, object_cache, profile_meridian as profile
+from tools import cook_lighting, meridian_hybrid as study, object_cache, profile_meridian as profile
 
 
 class HybridTests(unittest.TestCase):
@@ -15,6 +16,90 @@ class HybridTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+
+    def test_only_recorded_physical_textures_bypass_address_fixup(self):
+        source,exe = self.root/"images.c",self.root/"images.exe"
+        source.write_text(r"""
+#include <stdint.h>
+#include <assert.h>
+enum { RDPQ_CMD_SET_TEXTURE_IMAGE=0x3d, RDPQ_CMD_SYNC_PIPE=0x27, FMT_RGBA16=2 };
+static int rspq_block;
+static uint32_t original, direct, command, high, low, mask;
+void __real___rdpq_fixup_write8_syncchange(uint32_t c,uint32_t h,uint32_t l,uint32_t m){
+    ++original;command=c;high=h;low=l;mask=m;
+}
+void __rdpq_write8_syncchange(uint32_t c,uint32_t h,uint32_t l,uint32_t m){
+    ++direct;command=c;high=h;low=l;mask=m;
+}
+#include "meridian_texture_commands.h"
+int main(void){
+    for(rspq_block=0;rspq_block<2;++rspq_block){
+        for(unsigned c=0;c<64;++c)for(unsigned i=0;i<256;++i){
+            uint32_t address=(i<<24)|0x734560;
+            original=direct=0;
+            __wrap___rdpq_fixup_write8_syncchange(c,0x55aa,address,0x1234);
+            assert(command==c && high==0x55aa && low==address && mask==0x1234);
+            assert(direct==(rspq_block && c==0x3d && i==0));
+            assert(direct+original==1);
+        }
+    }
+    DlPaletteCommand p;
+    dl_palette_command(&p,0x543210);
+    assert(p.sync==0xe7000000u && p.zero==0);
+    assert(p.image==0xfd1000ffu && p.address==0x543210);
+}
+""",encoding="ascii")
+        cc,env,_ = cook_lighting.host_compiler()
+        include=Path(__file__).resolve().parents[1]/"src"
+        cook_lighting.run([cc,*cook_lighting.FLAGS,"-I"+str(include),source,"-o",exe],env)
+        cook_lighting.run([exe],env)
+
+    def test_inline_triplets_keep_winding_and_leave_queue_tail_space(self):
+        # Exercise the actual C emitter in the overlay patch, including
+        # short tails, the last vertex pair and the SDK's queue boundary.
+        patch_text = study.build_tiny3d.patch_inputs(prelit=True)[-1].read_text()
+        additions = "\n".join(line[1:] for line in patch_text.splitlines() if line.startswith("+"))
+        sizes = re.findall(r"RSPQ_DefineCommand T3DCmd_TriDraw_Inline, (\d+)", additions)
+        self.assertEqual(sizes, ["40","28","16"])
+        start = additions.index("static inline uint32_t inline_pair(")
+        end = additions.index("\n}", additions.index("void t3d_tri_draw_inline(", start)) + 2
+        code = r"""
+#include <assert.h>
+#include <stdint.h>
+enum { RSP_T3D_TRI_BUFFER=0x308, VERT_OUTPUT_SIZE=36 };
+enum { T3D_CMD_TRI_INLINE6=40, T3D_CMD_TRI_INLINE4=28, T3D_CMD_TRI_INLINE2=16 };
+static unsigned pos, end;
+static uint8_t indices[3*128];
+static void check(unsigned v){ assert(pos<end && v==indices[pos]); ++pos; }
+static void t3d_tri_draw(unsigned a,unsigned b,unsigned c){ check(a);check(b);check(c); }
+#define debug_assert_func_f(...) assert(0)
+#define rdpq_write(n,ovl,id,bytes,...) do { \
+    const uint32_t words[]={__VA_ARGS__}; \
+    assert(sizeof words==(bytes) && sizeof words+4==(id)); \
+    /* From the short-command sentinel, leave the two-word epilogue \
+     * and room for the SDK's strict end-of-buffer check. */ \
+    assert((id)/4+3<16); \
+    for(unsigned i=0;i<sizeof words/sizeof words[0];++i){ \
+        check(((words[i]>>16)-RSP_T3D_TRI_BUFFER)/VERT_OUTPUT_SIZE); \
+        check(((words[i]&65535)-RSP_T3D_TRI_BUFFER)/VERT_OUTPUT_SIZE); \
+    } \
+} while(0)
+""" + additions[start:end] + r"""
+int main(void){
+    for(unsigned i=0;i<sizeof indices;++i)indices[i]=(69+i*17)%70;
+    for(end=0;end<=sizeof indices;end+=3){
+        pos=0;
+        t3d_tri_draw_inline(indices,end);
+        assert(pos==end);
+    }
+    return 0;
+}
+"""
+        source,exe = self.root/"inline.c",self.root/"inline.exe"
+        source.write_text(code,encoding="ascii")
+        cc,env,_ = cook_lighting.host_compiler()
+        cook_lighting.run([cc,*cook_lighting.FLAGS,source,"-o",exe],env)
+        cook_lighting.run([exe],env)
 
     def test_sweeps_use_distinct_tags_and_only_timing_forces_two_ticks(self):
         args = self.root, self.root / "ares", 60, self.root / "study"
@@ -78,6 +163,38 @@ class HybridTests(unittest.TestCase):
         static["modes"]["on"]["workload"]["drawn_min"] = 0
         with self.assertRaisesRegex(ValueError, "workload"):
             study.compare_phases("orbit", base, static)
+
+    def test_one_tick_sweep_keeps_four_seconds_and_twenty_lamp_changes(self):
+        with self.assertRaisesRegex(ValueError, "One tick"):
+            study.build.build_rom(None, meridian=True, meridian_one_tick=True)
+        log = self.root / "sixty.log"
+        windows, lines = [], []
+        for mode in (0,1):
+            for phase,count in (("warmup",120),("measured",240)):
+                for _ in range(count//60):
+                    elapsed = [profile.RATE//50 if i%12==0 else profile.RATE//80 for i in range(60)]
+                    windows.append(dict(ticks_per_second=profile.RATE,debug=0,frames=60,
+                                        samples=dict(elapsed=elapsed,work=elapsed)))
+                    lines.append(f"DL64 profile_end window={len(windows)}")
+                if phase=="measured":
+                    lines.append("DL64 hybrid_workload triangles=24000")
+                lines.append(f"DL64 meridian_phase switching={mode} phase={phase} frames={count}")
+        log.write_text("\n".join(lines+[profile.END]))
+        summary = dict(exact_frame_samples_available=True,audio_calls=1,selected_window_ids=[],
+                       video=dict(tracked=True,presents=218),slots={},workload=dict(frames=240,
+                       geometry_modes=[1],triangles_min=100,triangles_max=100),
+                       distributions={k:dict(average_ms=14,p95_ms=20,p99_ms=20,max_ms=20,over_budget_frames=20)
+                                      for k in ("elapsed","work")})
+        with patch.object(profile.profile_report,"parse_windows",return_value=(windows,False)), \
+             patch.object(profile.profile_report,"make_report",return_value=summary) as report:
+            result=profile.analyze(log,lamps=True,fixed_ticks=True,one_tick=True)
+            self.assertTrue(all(c.kwargs["target_fps"]==60 for c in report.call_args_list))
+            self.assertEqual(result["warmup_frames_per_mode"],120)
+            self.assertEqual(result["modes"]["on"]["workload"]["triangles_average"],100)
+            self.assertEqual([result["modes"]["on"][k]["over_budget_frames"] for k in ("solo","all","mixed")],
+                             [5,5,10])
+            with self.assertRaisesRegex(ValueError,"phase"):
+                profile.analyze(log,lamps=True,fixed_ticks=True)
 
     def test_rsp_comparison_keeps_both_frontends_hybrid(self):
         args = self.root, self.root/"ares", 60, self.root/"rsp"

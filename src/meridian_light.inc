@@ -21,15 +21,17 @@ static void lamp_probe_prepare(const DlGame *g){
 static void lamp_grid_prepare(void){
     if(lamp_grid_commands)return;
     rspq_block_begin();
+    DlEffectFaces grid_faces={0};
     for(int y=0;y<LAMP_GRID-1;++y)for(int x=0;x<LAMP_GRID-1;++x){
         int a=y*LAMP_GRID+x;
-        t3d_tri_draw(a,a+1,a+LAMP_GRID+1);
-        t3d_tri_draw(a,a+LAMP_GRID+1,a+LAMP_GRID);
+        effect_face(&grid_faces,a,a+1,a+LAMP_GRID+1);
+        effect_face(&grid_faces,a,a+LAMP_GRID+1,a+LAMP_GRID);
     }
-    t3d_tri_sync();
+    effect_sync(&grid_faces);
     lamp_grid_commands=rspq_block_end();
 }
 
+__attribute__((noinline))
 static bool lamp_floor_legacy(const DlGame *g,const DlModelInstance *instance,const DlMesh *mesh,
                        GpuModel *model,unsigned frame){
     const DlLight *light=&g->lantern;
@@ -74,6 +76,7 @@ static bool lamp_floor_legacy(const DlGame *g,const DlModelInstance *instance,co
     return true;
 }
 
+__attribute__((noinline))
 static bool lamp_floor(const DlGame *g,const DlModelInstance *instance,const DlMesh *mesh,
                        GpuModel *model,unsigned frame,int texture){
     if(!dl_meridian_probes_enabled)
@@ -154,20 +157,21 @@ static void lamp_cage(const DlGame *g,unsigned frame){
     if(!cage_commands){
         rspq_block_begin();
 #endif
+    DlEffectFaces cage_faces={0};
     for(int i=0;i<CAGE_SIDES;++i){
         int j=(i+1)%CAGE_SIDES;
-        t3d_tri_draw(count-2,j,i);
-        t3d_tri_draw(count-1,36+i,36+j);
+        effect_face(&cage_faces,count-2,j,i);
+        effect_face(&cage_faces,count-1,36+i,36+j);
         for(int k=0;k<36;k+=6){
-            t3d_tri_draw(k+i,k+j,k+i+6);
-            t3d_tri_draw(k+j,k+j+6,k+i+6);
+            effect_face(&cage_faces,k+i,k+j,k+i+6);
+            effect_face(&cage_faces,k+j,k+j+6,k+i+6);
         }
     }
     for(int i=42;i<count-2;i+=4){
-        t3d_tri_draw(i,i+1,i+2);
-        t3d_tri_draw(i,i+2,i+3);
+        effect_face(&cage_faces,i,i+1,i+2);
+        effect_face(&cage_faces,i,i+2,i+3);
     }
-    t3d_tri_sync();
+    effect_sync(&cage_faces);
 #ifdef DL_MERIDIAN_HYBRID
         cage_commands=rspq_block_end();
     }

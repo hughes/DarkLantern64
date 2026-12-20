@@ -104,10 +104,33 @@ static void check_bays(void) {
     DlMesh mesh = {.vertices=vertices,.vertex_count=6};
     DlRenderBatches data = {.vertices=refs,.indices=indices};
     DlRenderBatch batch = {.index_count=15};
-    DlRoomPacket left = dl_room_packet(&mesh,&data,&batch,0);
-    DlRoomPacket right = dl_room_packet(&mesh,&data,&batch,left.indices);
-    assert(left.indices==12 && left.hi.x==-6);
+    DlRoomPacket both = dl_room_packet(&mesh,&data,&batch,0);
+    assert(both.indices==15 && both.lo.x==-7 && both.hi.x==7);
+    assert(both.first==0 && both.vertices==6);
+
+    /* Once a run pays for a separate draw, a distant bay starts its
+     * own packet. It must not expand the first packet's bounds. */
+    uint8_t long_run[51];
+    for(unsigned i=0;i<48;++i)long_run[i]=i%3;
+    long_run[48]=3;long_run[49]=4;long_run[50]=5;
+    data.indices=long_run;
+    batch.index_count=51;
+    DlRoomPacket left=dl_room_packet(&mesh,&data,&batch,0);
+    DlRoomPacket right=dl_room_packet(&mesh,&data,&batch,left.indices);
+    assert(left.indices==48 && left.hi.x==-6);
     assert(right.indices==3 && right.lo.x==6 && right.first==2 && right.vertices==4);
+
+    /* A full-span packet has no DMA tail, regardless of run length. */
+    DlRenderVertexRef wide[70]={{0}};
+    wide[69].source_vertex=4;
+    data.indices=indices;
+    batch.index_count=15;
+    data.vertices=wide;
+    indices[14]=69;
+    left=dl_room_packet(&mesh,&data,&batch,0);
+    right=dl_room_packet(&mesh,&data,&batch,left.indices);
+    assert(left.indices==12 && left.hi.x==-7);
+    assert(right.indices==3 && right.hi.x==7 && right.first==2 && right.vertices==68);
 }
 
 int main(void) {

@@ -42,12 +42,17 @@ typedef struct {
     float fog[MAX_MESH_VERTICES];
     const uint16_t *nave[50][DL_PAGES_PER_SURFACE];
     struct { DlVec3 lo,hi; } bounds[sizeof detail_batches/sizeof detail_batches[0]];
+    struct {
+        T3DVertPacked *pairs;
+        rspq_block_t *triangles;
+    } white[sizeof detail_batches/sizeof detail_batches[0]];
 #endif
 } DetailArena;
 static DetailArena *detail;
 #ifdef DL_MERIDIAN_HYBRID
 #include "meridian_nave.h"
 static const uint16_t *nave_data;
+static void detail_prepare_white(void);
 
 static void detail_prepare_nave(void){
     /* The small directory points into a single immutable DMA allocation.
@@ -76,6 +81,7 @@ static void detail_prepare(void){
 #ifdef DL_MERIDIAN_HYBRID
     gpu_vertex_fog=detail->fog;
     dl_pages_materials(archive_tile,archive_indices);
+    detail_prepare_white();
     /* Clipped receivers have immutable packed positions. Keep the bounds
      * separate for each pier sharing a texture and page number. */
     for(unsigned i=0;i<sizeof detail_batches/sizeof detail_batches[0];++i){
@@ -191,8 +197,7 @@ static T3DVertPacked *detail_alloc(unsigned frame,unsigned vertices){
 
 /* Interpolate already-lit corners using the same triangle and object space
  * as the resident mesh. This preserves pier facets and gate state changes. */
-static void detail_batch(unsigned frame,const DetailBatch *batch,const uint8_t *base){
-    T3DVertPacked *pairs=detail_alloc(frame,batch->vertices);
+static inline void detail_pack(T3DVertPacked *pairs,const DetailBatch *batch,const uint8_t *base){
     for(unsigned n=0;n<batch->vertices;++n){
         const DetailVertex *v=&detail_points[batch->vertex+n];
         T3DVertPacked *pair=&pairs[n/2];
@@ -209,11 +214,74 @@ static void detail_batch(unsigned frame,const DetailBatch *batch,const uint8_t *
         }
         if(n&1)pair->rgbaB=color;else pair->rgbaA=color;
     }
+}
+
+static inline void detail_triangles(const DetailBatch *batch){
+    const uint8_t *tri=detail_indices+batch->index;
+#ifdef DL_MERIDIAN_PRELIT
+    t3d_tri_draw_inline(tri,batch->indices);
+#else
+    for(int i=0;i<batch->indices;i+=3)t3d_tri_draw(tri[i],tri[i+1],tri[i+2]);
+#endif
+    t3d_tri_sync();
+}
+
+#ifdef DL_MERIDIAN_HYBRID
+/* Non-lamp batches are candidates for immutable white vertices. The
+ * single textured pier also has lamp zero, so drawing still checks base.
+ * These addresses live as long as the chamber and never need a frame fence. */
+static void detail_prepare_white(void){
+    const unsigned count=sizeof detail_batches/sizeof *detail_batches;
+    unsigned bytes=0;
+    memset(detail->white,0,sizeof detail->white);
+    for(unsigned i=0;i<count;++i)
+        if(!detail_batches[i].lamp)bytes+=detail_batches[i].vertices/2*sizeof(T3DVertPacked);
+    if(!bytes)return;
+    T3DVertPacked *storage=memalign(16,bytes);
+    if(!storage)return; /* The original per-frame scratch still covers every batch. */
+    memset(storage,0,bytes);
+    T3DVertPacked *pairs=storage;
+    for(unsigned i=0;i<count;++i){
+        const DetailBatch *b=&detail_batches[i];
+        if(b->lamp)continue;
+        detail_pack(pairs,b,NULL);
+        detail->white[i].pairs=pairs;
+        pairs+=b->vertices/2;
+        /* Record repeated index sequences only. Position data, the active
+         * modelview and the page palette remain independent of the block. */
+        for(unsigned j=0;j<i;++j){
+            const DetailBatch *other=&detail_batches[j];
+            if(other->lamp||other->indices!=b->indices||
+               memcmp(detail_indices+other->index,detail_indices+b->index,b->indices))continue;
+            if(!detail->white[j].triangles){
+                rspq_block_begin();
+                detail_triangles(b);
+                detail->white[j].triangles=rspq_block_end();
+            }
+            detail->white[i].triangles=detail->white[j].triangles;
+            break;
+        }
+    }
+    data_cache_hit_writeback(storage,bytes);
+}
+#endif
+
+static void detail_batch(unsigned frame,const DetailBatch *batch,const uint8_t *base){
+#ifdef DL_MERIDIAN_HYBRID
+    unsigned i=batch-detail_batches;
+    if(!base&&detail->white[i].pairs){
+        t3d_vert_load(detail->white[i].pairs,0,batch->vertices);
+        if(detail->white[i].triangles)rspq_block_run(detail->white[i].triangles);
+        else detail_triangles(batch);
+        submitted_triangles+=batch->indices/3;
+        return;
+    }
+#endif
+    T3DVertPacked *pairs=detail_alloc(frame,batch->vertices);
+    detail_pack(pairs,batch,base);
     data_cache_hit_writeback(pairs,batch->vertices/2*sizeof *pairs);
     t3d_vert_load(pairs,0,batch->vertices);
-    const uint8_t *tri=detail_indices+batch->index;
-    for(int i=0;i<batch->indices;i+=3)t3d_tri_draw(tri[i],tri[i+1],tri[i+2]);
-    t3d_tri_sync();
+    detail_triangles(batch);
     submitted_triangles+=batch->indices/3;
 }
 
@@ -254,12 +322,39 @@ static T3DVertPacked *detail_grid(unsigned frame,int surface,bool portrait,const
     return pairs;
 }
 
+#ifdef DL_MERIDIAN_HYBRID
+/* All 16 pages share the same UVs and quantized corners across lighting
+ * changes. Copy their immutable template into fenced storage and replace
+ * only RGBA. During a fade the resident pass just lit the full 8x8 grid. */
+static T3DVertPacked *detail_lit_grid(unsigned frame,int surface,bool portrait,const DlMesh *mesh,
+                                      const DlProbeMix *mix,const T3DVertPacked *resident){
+    if(detail->flat_owner[surface]&&detail->flat_owner[surface]!=mesh)
+        return detail_grid(frame,surface,portrait,mesh,mix);
+    const T3DVertPacked *flat=detail_grid(frame,surface,portrait,mesh,NULL);
+    T3DVertPacked *pairs=detail_alloc(frame,4*DL_PAGES_PER_SURFACE);
+    memcpy(pairs,flat,sizeof detail->flat[0]);
+    uint32_t grid[25];
+    for(unsigned y=0;y<5;++y)for(unsigned x=0;x<5;++x){
+        unsigned i=((y*7+2)/4)*8+(x*7+2)/4;
+        grid[5*y+x]=resident?(i&1?resident[i/2].rgbaB:resident[i/2].rgbaA):dl_probe_color(mix,i);
+    }
+    for(unsigned page=0;page<DL_PAGES_PER_SURFACE;++page){
+        const uint32_t *c=grid+(3-page/4)*5+page%4;
+        T3DVertPacked *q=pairs+2*page;
+        q[0].rgbaA=c[0];q[0].rgbaB=c[1];
+        q[1].rgbaA=c[6];q[1].rgbaB=c[5];
+    }
+    data_cache_hit_writeback(pairs,sizeof detail->flat[0]);
+    return pairs;
+}
+#else
 static void detail_quad(T3DVertPacked *pairs){
     t3d_vert_load(pairs,0,4);
     t3d_tri_draw(0,1,2);t3d_tri_draw(0,2,3);
     t3d_tri_sync();
     submitted_triangles+=2;
 }
+#endif
 
 #ifdef DL_MERIDIAN_HYBRID
 static unsigned detail_room_pages(const DlMesh *mesh,unsigned shape){
@@ -400,10 +495,19 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     }
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|
                             (instance->double_sided?0:T3D_FLAG_CULL_BACK));
-    T3DVertPacked *grid=shape?NULL:detail_grid(frame,surface,archive_width[tile]==32,mesh,lamp?&mix:NULL);
 #ifdef DL_MERIDIAN_HYBRID
+    T3DVertPacked *grid=NULL;
+    if(!shape){
+        bool portrait=archive_width[tile]==32;
+        if(lamp){
+            const T3DVertPacked *low=blending?lamp_buffers[frame].floor[probe_panel[texture]-1]:NULL;
+            grid=detail_lit_grid(frame,surface,portrait,mesh,&mix,low);
+        }else grid=detail_grid(frame,surface,portrait,mesh,NULL);
+    }
     bool dense=grid&&model->permanent&&__builtin_popcount(visible)>=8;
     if(dense)t3d_vert_load(grid,0,4*DL_PAGES_PER_SURFACE);
+#else
+    T3DVertPacked *grid=shape?NULL:detail_grid(frame,surface,archive_width[tile]==32,mesh,lamp?&mix:NULL);
 #endif
     for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
 #ifdef DL_MERIDIAN_HYBRID
@@ -424,14 +528,19 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         ++detail_drawn;
         ++texture_uploads;
 #ifdef DL_MERIDIAN_HYBRID
-        if(dense){
-            unsigned n=4*page;
-            t3d_tri_draw(n,n+1,n+2);t3d_tri_draw(n,n+2,n+3);
-            t3d_tri_sync(); /* Complete this page before the next RDPQ upload. */
+        if(grid){
+            if(!dense)t3d_vert_load(grid+2*page,0,4);
+            /* A direct pair saves a queue block call and return for
+             * every grid tile. Sync before the next texture transfer. */
+            unsigned n=dense?4*page:0;
+            t3d_tri_draw(n,n+1,n+2);
+            t3d_tri_draw(n,n+2,n+3);
+            t3d_tri_sync();
             submitted_triangles+=2;
-        }else
-#endif
+        }
+#else
         if(grid)detail_quad(grid+2*page);
+#endif
         for(int i=r.first;i<r.first+r.count;++i){
             const DetailBatch *b=&detail_batches[i];
             if(!b->lamp||b->lamp==detail_pier)detail_batch(frame,b,base);

@@ -71,10 +71,10 @@ static inline DlRoomPacket dl_room_packet(const DlMesh *mesh,const DlRenderBatch
             if(j==i)a=b=p;
             else dl_room_extend(&a,&b,p);
         }
-        /* The exporter alternates left and right bays within a material.
-         * Avoid spanning more than half a bay of empty space (3 m) once
-         * there are at least two quads worth drawing separately. */
-        if(packet.indices>=12&&
+        /* Keep short runs together even across bays. After 16 triangles,
+         * split at a gap over 3 m so offscreen bays can still be culled.
+         * The DMEM fit check below always applies, even to shorter runs. */
+        if(packet.indices>=48&&
            (a.x>packet.hi.x+3||b.x<packet.lo.x-3||a.y>packet.hi.y+3||b.y<packet.lo.y-3||
             a.z>packet.hi.z+3||b.z<packet.lo.z-3))break;
         first&=~1u;

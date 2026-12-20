@@ -16,6 +16,11 @@ typedef struct { float offset; int axis,first,count; } FocusPlane;
 static inline int focus_hit(const float *eye,const float *ray,bool open){
     float nearest=30;
     int texture=-1;
+    /* The cooker supplies a small, fixed list. Specialize each plane's
+     * axes and rectangle span instead of looking them up for every ray. */
+#if defined(DL_MERIDIAN_HYBRID) && defined(N64)
+#pragma GCC unroll 9
+#endif
     for(unsigned i=0;i<sizeof focus_planes/sizeof *focus_planes;++i){
         FocusPlane p=focus_planes[i];
         int a=p.axis,b=(a+1)%3,c=(a+2)%3;

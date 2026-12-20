@@ -11,6 +11,16 @@ from tools import cook_lighting, meridian_probes as bake, meridian_trials
 CHECK = r"""
 #include "meridian_probe.h"
 #include <stdio.h>
+static uint32_t reference(const DlProbeMix *mix,unsigned index){
+    uint32_t rgb=0;
+    for(unsigned c=0;c<3;++c){
+        unsigned offset=3*index+c,value=128;
+        for(unsigned k=0;k<4;++k)value+=mix->sample[k][offset]*mix->weight[k];
+        value=(value>>8)+mix->gate[offset];
+        rgb=(rgb<<8)|(value>255?255:value);
+    }
+    return (rgb<<8)|255;
+}
 int main(void){
     int used=0,gate=0;
     for(unsigned p=0;p<PROBE_PANELS;++p){
@@ -28,6 +38,13 @@ int main(void){
                     if(rgb!=dl_probe_color(&mix,i))return 2;
                 }
             }
+            DlLight fractional=lamp;
+            fractional.position.x+=.3125f;
+            fractional.position.z+=.6875f;
+            fractional.intensity=5.25f;
+            if(dl_probe_mix(&mix,p,&fractional,true))
+                for(unsigned i=0;i<64;++i)
+                    if(dl_probe_color(&mix,i)!=reference(&mix,i))return 8;
             if(n%PROBE_W<PROBE_W-1){
                 lamp.position.x+=.5f;
                 if(z<=-7&&(x==3||x==-4))lamp.position.y=.80f;
@@ -49,6 +66,9 @@ int main(void){
             if(!id)return 5;
             for(unsigned j=0;j<64;++j)
                 if(((dl_probe_color(&mix,j)>>8)&255)!=probe_rgb[id][3*j+2])return 6;
+            for(unsigned k=0;k<4;++k)mix.sample[k]=probe_rgb[0];
+            for(unsigned j=0;j<64;++j)
+                if(dl_probe_color(&mix,j)!=reference(&mix,j))return 9;
         }
     }
     return gate==2 && used>1000?0:7;
@@ -57,6 +77,19 @@ int main(void){
 
 
 class ProbeTests(unittest.TestCase):
+    def test_gate_color_disables_shortcut_if_reused_by_lamp(self):
+        size=bake.SIZE*bake.SIZE*3
+        payload=bytearray(2*size)
+        payload[0:3]=bytes((1,2,3))
+        payload[-1]=1
+        row=[1]*bake.SAMPLES+[2]
+        self.assertTrue(bake.black_at_zero_red(payload,[row]))
+        row[0]=2
+        self.assertFalse(bake.black_at_zero_red(payload,[row]))
+        payload[-1]=0
+        payload[-2]=1
+        self.assertFalse(bake.black_at_zero_red(payload,[row]))
+
     def test_real_sample_points_midpoints_and_light_through_gate(self):
         with tempfile.TemporaryDirectory() as temp:
             d=Path(temp)
@@ -64,12 +97,17 @@ class ProbeTests(unittest.TestCase):
             textures=[dict(uri="meridian/"+p.name+".png") for p in bake.panels()]
             (d/"generated/texture_report.json").write_text(json.dumps(dict(textures=textures)))
             bake.write_header(d,d/"lantern_data.h")
-            src,exe=d/"test.c",d/"test.exe"
+            self.assertIn("#define DL_PROBE_BLACK_AT_ZERO_RED 1",(d/"lantern_data.h").read_text())
+            src=d/"test.c"
             src.write_text("#include <stdlib.h>\n"+CHECK,encoding="ascii")
             compiler,env,_=cook_lighting.host_compiler()
-            cook_lighting.run([compiler,*cook_lighting.FLAGS,"-I"+str(d),"-I"+str(bake.ROOT/"src"),
-                               src,"-lm","-o",exe],env)
-            cook_lighting.run([exe],env)
+            for hybrid in (False,True):
+                with self.subTest(hybrid=hybrid):
+                    exe=d/f"test-{hybrid}.exe"
+                    flags=["-DDL_MERIDIAN_HYBRID=1"] if hybrid else []
+                    cook_lighting.run([compiler,*cook_lighting.FLAGS,*flags,"-I"+str(d),
+                                       "-I"+str(bake.ROOT/"src"),src,"-lm","-o",exe],env)
+                    cook_lighting.run([exe],env)
 
     def test_scene_matches_sample_metadata(self):
         info=json.loads((bake.DEST/"lantern.json").read_bytes())

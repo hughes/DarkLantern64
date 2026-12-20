@@ -27,6 +27,21 @@ _Static_assert(DL_PAGE_SURFACES <= 64 && DL_PAGE_SLOTS <= UINT8_MAX, "Page direc
 /* DMA never shares a cache line with our tags or pins. Each nonempty tag
  * has a matching slot number in the directory. Both use zero for absent. */
 static DlMeridianPage *records;
+/* Two 3 KiB pages can arrive in a single frame. Build the byte table
+ * once from the mission CRC so the hot loop does one lookup per byte
+ * instead of two serial nibble lookups. Check the exact on-ROM bytes. */
+static uint32_t page_crc_table[256];
+static uint32_t page_checksum(const DlMeridianPage *page){
+    const uint8_t *p=(const uint8_t *)page;
+    uint32_t crc=UINT32_MAX;
+    for(unsigned i=0;i<sizeof *page;i+=4){
+        crc=(crc>>8)^page_crc_table[(crc^p[i])&255];
+        crc=(crc>>8)^page_crc_table[(crc^p[i+1])&255];
+        crc=(crc>>8)^page_crc_table[(crc^p[i+2])&255];
+        crc=(crc>>8)^page_crc_table[(crc^p[i+3])&255];
+    }
+    return crc^UINT32_MAX;
+}
 #ifdef DL_MERIDIAN_HYBRID
 static const uint8_t *resident_indices[DL_PAGE_SURFACES];
 void dl_pages_materials(const uint8_t tiles[64],const uint8_t indices[][2048]){
@@ -63,6 +78,10 @@ void dl_pages_reset(void) {
 }
 
 void dl_pages_init(DlMeridianPage storage[DL_PAGE_SLOTS]) {
+    for(unsigned i=0;i<256;++i){
+        uint8_t byte=i;
+        page_crc_table[i]=dl_mission_crc32_update(0,&byte,1);
+    }
     records=storage;
     dl_pages_reset();
 }
@@ -273,8 +292,7 @@ static bool read_page(unsigned index, DlMeridianPage *page) {
 #endif
     ++stats.reads;
     stats.bytes += (uint32_t)count;
-    if (count != sizeof *page ||
-        (dl_mission_crc32_update(UINT32_MAX, page, count) ^ UINT32_MAX) != page_crc[index])
+    if (count != sizeof *page || page_checksum(page) != page_crc[index])
         return false;
 #if !defined(N64) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
     for (int i=0; i<256; ++i) {

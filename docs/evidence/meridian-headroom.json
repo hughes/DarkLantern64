@@ -1,0 +1,505 @@
+{
+  "schema_version": 1,
+  "scene": "Meridian Chamber",
+  "source_sha256": "69de719fb34760c849c45412bd14cbc07a2812d7837041d153fa891072fef860",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "baseline": "6ae0c07",
+  "scope": "Ares CP0 guest times including display waits, two simulation ticks per frame. Main 6ae0c07 compared with the optimized hybrid. No framebuffer readback in timing runs.",
+  "scope60": "Ares at one simulation tick per rendered frame. 120 warmup and 240 timed frames per scenario with the standard visual settings. Presentation counted using VI origins. Absolute game speed will differ when a fixed tick takes more than 16.67 ms.",
+  "playable": {
+    "rom": "fa035b64ac66436ca6c584008906b588aed104384fd7b4e832cd0bbfa67d2818",
+    "log": "5a8d3837d598ebd66923ec0864fb602afa7afe6603cee3d2c1c85413b022647d",
+    "scope": "Default ROM held at the entrance. Normal timing and guard behavior. The first video window includes startup.",
+    "all_windows": {
+      "samples": 925,
+      "average_ms": 21.915475442162162,
+      "min_ms": 17.950528,
+      "max_ms": 26.820437333333334,
+      "p50_ms": 21.343402666666666,
+      "p95_ms": 25.123029333333335,
+      "p99_ms": 25.721173333333333,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    },
+    "first_window_excluded": {
+      "samples": 878,
+      "average_ms": 21.937077381928624,
+      "min_ms": 17.950528,
+      "max_ms": 25.984490666666666,
+      "p50_ms": 21.346709333333333,
+      "p95_ms": 25.152170666666667,
+      "p99_ms": 25.647509333333332,
+      "over_budget_frames": 0,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    },
+    "video_after_first_window": {
+      "vis": 1152,
+      "presents": 878,
+      "repeats": 274,
+      "ticks": 902614443,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.686037333333335,
+      "seconds": 19.255774784,
+      "native_refresh_hz": 59.826208652856664,
+      "presented_fps": 45.596711108687636
+    }
+  },
+  "images": {
+    "walk": {
+      "actual": "3253d499e6c32309c6fb42829c1da146081004ea16f2d6042f2fa5c34240adc0",
+      "expected": "3253d499e6c32309c6fb42829c1da146081004ea16f2d6042f2fa5c34240adc0",
+      "identical": true
+    },
+    "lamps": {
+      "actual": "ee66e23624fc5b8ac1ef6909c7b8bde61d17da1b858ebef03da35c273956adb3",
+      "expected": "ee66e23624fc5b8ac1ef6909c7b8bde61d17da1b858ebef03da35c273956adb3",
+      "identical": true
+    }
+  },
+  "runs": {
+    "30-entrance": {
+      "rom_sha256": "2394dc450ec6069528cd39f3104b2b737fb5a4e3ea4a96d617d878bb24d178be",
+      "log_sha256": "c6c4f3be94b07cb04187fad90d5c9d4854d19970afddaa0815c52221438251a5",
+      "build_manifest_sha256": "0fb678d6394a7486d47ff7124f4d7845281ddc6513253e1f8f7b3e9493c9dff1",
+      "build_id": "c150f36402f1563630be09ac998a37e9ca707a1f617ee481c8514c064bf5f7f5",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3097440,
+      "peak_sampled_heap_bytes": 4522592,
+      "modes": {
+        "off": {
+          "frames": 120,
+          "mean_ms": 23.612394666666667,
+          "p95_ms": 26.3664,
+          "peak_ms": 28.379370666666667,
+          "over_budget": 0,
+          "video": {
+            "vis": 168,
+            "presents": 119,
+            "repeats": 49,
+            "ticks": 131631206,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.503829333333332,
+            "seconds": 2.8081323946666665,
+            "native_refresh_hz": 59.82623907586169,
+            "presented_fps": 42.37691934540204
+          },
+          "triangles": 533356
+        },
+        "on": {
+          "frames": 120,
+          "mean_ms": 24.5137472,
+          "p95_ms": 27.347989333333334,
+          "peak_ms": 29.92096,
+          "over_budget": 0,
+          "video": {
+            "vis": 175,
+            "presents": 119,
+            "repeats": 56,
+            "ticks": 137115828,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.815488,
+            "seconds": 2.925137664,
+            "native_refresh_hz": 59.82624412988994,
+            "presented_fps": 40.68184600832517
+          },
+          "triangles": 528740
+        }
+      }
+    },
+    "30-routes": {
+      "rom_sha256": "a9dfb8a0ee1b197f8bd6f51a28aff9a4855d5be562b3db534d35c1e26c24cee1",
+      "log_sha256": "6058c6774da268e0c9603130323beaf225132133ca5caea4be7869d4c28809e7",
+      "build_manifest_sha256": "9dc1a85e7703b0efbe99c39aa1e31c1fd6c0a7cd0484c58fed57c227e6a59132",
+      "build_id": "931525f3a6ffc579d5e2258f1010772e59899822e4a33fda8a522b736244835a",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3098312,
+      "peak_sampled_heap_bytes": 4522600,
+      "modes": {
+        "stairs": {
+          "frames": 120,
+          "mean_ms": 17.545549333333334,
+          "p95_ms": 23.768213333333332,
+          "peak_ms": 27.075498666666668,
+          "over_budget": 0,
+          "video": {
+            "vis": 125,
+            "presents": 119,
+            "repeats": 6,
+            "ticks": 97940511,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 17.517056,
+            "seconds": 2.089397568,
+            "native_refresh_hz": 59.82585694289465,
+            "presented_fps": 56.95421580963571
+          },
+          "triangles": 318932
+        },
+        "archive": {
+          "frames": 120,
+          "mean_ms": 19.534751111111113,
+          "p95_ms": 24.061952,
+          "peak_ms": 24.678912,
+          "over_budget": 0,
+          "video": {
+            "vis": 140,
+            "presents": 119,
+            "repeats": 21,
+            "ticks": 109693262,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.227008,
+            "seconds": 2.3401229226666667,
+            "native_refresh_hz": 59.825917110569655,
+            "presented_fps": 50.85202954398421
+          },
+          "triangles": 316270
+        },
+        "plinth": {
+          "frames": 120,
+          "mean_ms": 18.241173866666667,
+          "p95_ms": 21.829205333333334,
+          "peak_ms": 25.907605333333333,
+          "over_budget": 0,
+          "video": {
+            "vis": 130,
+            "presents": 119,
+            "repeats": 11,
+            "ticks": 101857776,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.997504,
+            "seconds": 2.172965888,
+            "native_refresh_hz": 59.8260657095046,
+            "presented_fps": 54.76386014946959
+          },
+          "triangles": 329103
+        },
+        "gate": {
+          "frames": 120,
+          "mean_ms": 18.290313955555558,
+          "p95_ms": 25.46336,
+          "peak_ms": 27.067093333333332,
+          "over_budget": 0,
+          "video": {
+            "vis": 130,
+            "presents": 120,
+            "repeats": 10,
+            "ticks": 101857574,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 20.581034666666667,
+            "seconds": 2.1729615786666665,
+            "native_refresh_hz": 59.82618435424351,
+            "presented_fps": 55.224170173147854
+          },
+          "triangles": 202495
+        }
+      }
+    },
+    "30-orbit": {
+      "rom_sha256": "eadca907ab3974ba506b8aca91c5e8869af18e6fc0a9b7977dc6909541d269be",
+      "log_sha256": "cb820d97688180df5914a22de93cfb79e964fbd242671c2c73caa080612be686",
+      "build_manifest_sha256": "1d5289c1e9473b1dc0323993719da761efbbe6e322caa6d63d01b41f222fc8e0",
+      "build_id": "0d311034ad160dcf8f59f521039185f75e49e1d3ec39e5c1c3a34dec7c12fa57",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3099488,
+      "peak_sampled_heap_bytes": 4522592,
+      "modes": {
+        "off": {
+          "frames": 120,
+          "mean_ms": 18.633003911111114,
+          "p95_ms": 20.786048,
+          "peak_ms": 21.596821333333335,
+          "over_budget": 0,
+          "video": {
+            "vis": 133,
+            "presents": 119,
+            "repeats": 14,
+            "ticks": 104207847,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 17.491264,
+            "seconds": 2.223100736,
+            "native_refresh_hz": 59.82634877774607,
+            "presented_fps": 53.528838380088594
+          },
+          "triangles": 359598
+        },
+        "on": {
+          "frames": 120,
+          "mean_ms": 19.180731733333335,
+          "p95_ms": 20.87232,
+          "peak_ms": 22.113813333333333,
+          "over_budget": 0,
+          "video": {
+            "vis": 137,
+            "presents": 119,
+            "repeats": 18,
+            "ticks": 107342448,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 19.004266666666666,
+            "seconds": 2.289972224,
+            "native_refresh_hz": 59.82605315652947,
+            "presented_fps": 51.965695807496395
+          },
+          "triangles": 359748
+        }
+      }
+    },
+    "60-entrance": {
+      "rom_sha256": "69b5195d383e15ae92336c5535a7fca0698c66524b046cc2a5d590ceb6431c0d",
+      "log_sha256": "d7b73633eb49b7aed38b19da4a78e7d733d08252a0e789adb00b2d30fd29c929",
+      "build_manifest_sha256": "cf6297d307d3ea09c57bb1cdbb76688ea31e287cb26d1b50407842d5e159f112",
+      "build_id": "df61d21f55c53732004a6e43c2c56faf93dc7245bd693632af7d0d289dd9daa2",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3097440,
+      "peak_sampled_heap_bytes": 4522592,
+      "modes": {
+        "off": {
+          "frames": 240,
+          "mean_ms": 22.880703466666667,
+          "p95_ms": 25.102954666666665,
+          "peak_ms": 27.398208,
+          "over_budget": 240,
+          "video": {
+            "vis": 327,
+            "presents": 239,
+            "repeats": 88,
+            "ticks": 256210991,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.838357333333335,
+            "seconds": 5.465834474666667,
+            "native_refresh_hz": 59.826180524784746,
+            "presented_fps": 43.726168640439
+          },
+          "triangles": 1063214
+        },
+        "on": {
+          "frames": 240,
+          "mean_ms": 23.3097264,
+          "p95_ms": 25.525461333333332,
+          "peak_ms": 31.486549333333333,
+          "over_budget": 240,
+          "video": {
+            "vis": 334,
+            "presents": 240,
+            "repeats": 94,
+            "ticks": 261767892,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.801706666666668,
+            "seconds": 5.584381696,
+            "native_refresh_hz": 59.80966527399777,
+            "presented_fps": 42.977004987303786
+          },
+          "triangles": 1057620
+        }
+      }
+    },
+    "60-routes": {
+      "rom_sha256": "90c05849067aec5e25775772225ac6ae02f33ab0cc322a4b6a1445296ec240fe",
+      "log_sha256": "b7826d55c7e90016ab55b6599c9c1aa75be74d966b1c8b81ca3cdf00e78e2e23",
+      "build_manifest_sha256": "44dad38a1ff97d8fec4043bb77353ab65b301d64e173b3e045a2f720e25b1c88",
+      "build_id": "3fac2d6344ea75ed6d699526603445c1e5583d9192bf423dd325248b1e5a3432",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3098344,
+      "peak_sampled_heap_bytes": 4522592,
+      "modes": {
+        "stairs": {
+          "frames": 240,
+          "mean_ms": 17.5031176,
+          "p95_ms": 24.252245333333335,
+          "peak_ms": 28.104341333333334,
+          "over_budget": 146,
+          "video": {
+            "vis": 250,
+            "presents": 239,
+            "repeats": 11,
+            "ticks": 195879380,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.061205333333334,
+            "seconds": 4.178760106666667,
+            "native_refresh_hz": 59.82635844569244,
+            "presented_fps": 57.193998674081975
+          },
+          "triangles": 636722
+        },
+        "archive": {
+          "frames": 240,
+          "mean_ms": 18.320494844444443,
+          "p95_ms": 23.229312,
+          "peak_ms": 26.229205333333333,
+          "over_budget": 176,
+          "video": {
+            "vis": 262,
+            "presents": 239,
+            "repeats": 23,
+            "ticks": 205282211,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.814357333333334,
+            "seconds": 4.3793538346666665,
+            "native_refresh_hz": 59.8261775346915,
+            "presented_fps": 54.57426118622622
+          },
+          "triangles": 632362
+        },
+        "plinth": {
+          "frames": 240,
+          "mean_ms": 17.4374232,
+          "p95_ms": 19.944341333333334,
+          "peak_ms": 24.077589333333332,
+          "over_budget": 186,
+          "video": {
+            "vis": 250,
+            "presents": 240,
+            "repeats": 10,
+            "ticks": 195879922,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.945728,
+            "seconds": 4.178771669333333,
+            "native_refresh_hz": 59.82619290608049,
+            "presented_fps": 57.433145189837276
+          },
+          "triangles": 657921
+        },
+        "gate": {
+          "frames": 240,
+          "mean_ms": 18.305706933333333,
+          "p95_ms": 25.444437333333333,
+          "peak_ms": 28.565845333333332,
+          "over_budget": 178,
+          "video": {
+            "vis": 262,
+            "presents": 240,
+            "repeats": 22,
+            "ticks": 205282320,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 20.386261333333334,
+            "seconds": 4.37935616,
+            "native_refresh_hz": 59.82614576842272,
+            "presented_fps": 54.80257627641776
+          },
+          "triangles": 410968
+        }
+      }
+    },
+    "60-orbit": {
+      "rom_sha256": "1a0a385e2cf3c05769d95f60a56e9d0a683a745e188ffb2d266ec1f2e743a0c7",
+      "log_sha256": "696dcd4798f95651985fae974860b6cbba6912a7973899151e387e39d5fa45a3",
+      "build_manifest_sha256": "fc9ac6c9a0cd6ddc5c138448b5787efa42c6c2fce7840f1b8f05b99a328a1e16",
+      "build_id": "796c22a6ec7a7de17818277551dad55970259aa81ee1f87c7592af5b5060a873",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3099488,
+      "peak_sampled_heap_bytes": 4522592,
+      "modes": {
+        "off": {
+          "frames": 240,
+          "mean_ms": 17.10882497777778,
+          "p95_ms": 19.485418666666668,
+          "peak_ms": 20.468586666666667,
+          "over_budget": 138,
+          "video": {
+            "vis": 245,
+            "presents": 239,
+            "repeats": 6,
+            "ticks": 191962335,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 17.842773333333334,
+            "seconds": 4.09519648,
+            "native_refresh_hz": 59.82618934073707,
+            "presented_fps": 58.36105817320882
+          },
+          "triangles": 721946
+        },
+        "on": {
+          "frames": 240,
+          "mean_ms": 17.956568355555554,
+          "p95_ms": 19.970368,
+          "peak_ms": 22.332096,
+          "over_budget": 235,
+          "video": {
+            "vis": 257,
+            "presents": 239,
+            "repeats": 18,
+            "ticks": 201364740,
+            "tracked": true,
+            "max_gap_vis": 2,
+            "max_interval_ms": 18.286826666666666,
+            "seconds": 4.29578112,
+            "native_refresh_hz": 59.826139372762086,
+            "presented_fps": 55.63598175132349
+          },
+          "triangles": 722088
+        }
+      }
+    },
+    "captures-walk": {
+      "rom_sha256": "d5da3b1de01dde9307c377c1c1cc4900fbca8da1d837bad9557ec0d5b31216e9",
+      "log_sha256": "cebdef708dcd0d11cc87af2748a247290409660f6ac15a6dd1933611f2506534",
+      "build_manifest_sha256": "97b98941bb6a2a278f5eebd85c135711db1f3f568a9a030e2abf6a7832d95391",
+      "build_id": "c954b2a9161e3e968daf3ad3473afa3686b5f381bf7cdbcb43fd17d8d93e65f5",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3099872,
+      "peak_sampled_heap_bytes": 4528880
+    },
+    "captures-lamps": {
+      "rom_sha256": "12385a9b942b6f24df515a0e0f8e17bc44f4641e20112b6006779bc81dc1024e",
+      "log_sha256": "8c46ad1266edad09b63bac67764beae4666f08b9585df942c3ca2d014c80a2f7",
+      "build_manifest_sha256": "14b26c5a3ec3583b3ed73a88557efd158597182ed8fbea63df86057c95c8b286",
+      "build_id": "4b5d5d80a58a4118163dffe9e9a3efdf9a65dd2501e1ec09842c756f1f99eae8",
+      "project_inputs_sha256": "9d3322e72703540475689d1b955dffb1cf1f25df68544524ecb24d05c964f2a7",
+      "tiny3d_sha256": "bb579f8cce51d97a5abb2aa0f332ae3af1a7998f5c99b21aa458c547bd8fd89e",
+      "static_image_bytes": 3098920,
+      "peak_sampled_heap_bytes": 4528880
+    }
+  },
+  "modes": {
+    "entrance": {
+      "off": "steady lights",
+      "on": "20 lamp changes"
+    },
+    "orbit": {
+      "off": "matte control",
+      "on": "polished brass"
+    }
+  },
+  "presented_fps_60_test": {
+    "all": 52.38332425792894,
+    "polished": 51.62921746812991,
+    "entrance": 43.34756828301048
+  },
+  "comparison_ms": {
+    "main": {
+      "mean": 22.283298244444442,
+      "maximum": 33.026944,
+      "p95": 28.523968,
+      "above_30_ms": 17,
+      "at_or_over_budget": 0
+    },
+    "trial": {
+      "mean": 19.943958222222225,
+      "maximum": 29.92096,
+      "p95": 25.634026666666667,
+      "above_30_ms": 0,
+      "at_or_over_budget": 0
+    }
+  }
+}

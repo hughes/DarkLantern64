@@ -20,6 +20,9 @@ typedef struct {
     DlRenderBatches batches;
     uint16_t *normal_groups,*representatives;
     DlLightingNormalGroup *normal_data;
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+    struct GlassPlan *glass;
+#endif
     int normal_count;
     float packed_units;
     GpuMeshKey key;
@@ -66,6 +69,10 @@ static GpuModel *gpu_models[MAX_MODELS],*gpu_pending_models[MAX_MODELS];
 static unsigned gpu_model_count,gpu_pending_count;
 #ifdef DL_MERIDIAN_GRADE
 static void prepare_uniform_trim(const DlGame *g);
+#ifdef DL_MERIDIAN_HYBRID
+static void trim_patch_prepare(const DlGame *g);
+static void trim_patch_dispose(void);
+#endif
 static void free_uniform_trim(GpuModel *model){
     if(model->uniform[1]!=model->uniform[0])free(model->uniform[1]);
     free(model->uniform[0]);
@@ -99,6 +106,9 @@ static union { DlLightingPair pairs[MAX_MESH_VERTICES];uint32_t words[MAX_MESH_V
 #define gpu_group_colors gpu_colors.pairs
 _Static_assert(sizeof(DlLightingColor)==4&&sizeof(DlLightingPair)==8,"RSP color word layout");
 static DlAnimMatrix gpu_world_palette[DL_ANIMATION_MAX_BONES];
+#ifdef DL_MERIDIAN_WINDOW
+#include "meridian_glass.inc"
+#endif
 #ifdef DL_MERIDIAN_HYBRID
 /* Defer scratch until the Expansion Pak check, just like the page cache. */
 static float *gpu_vertex_fog;
@@ -171,6 +181,9 @@ static void gpu_free_resource(GpuResource *entry){
     if(model->mesh&&!--model->mesh->references){
         GpuMesh *shared=model->mesh;
         dl_render_batches_free(&shared->batches);free(shared->normal_groups);free(shared->representatives);
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+        free(shared->glass);
+#endif
         free(shared->normal_data);free(shared);
     }
     memset(entry,0,sizeof *entry);
@@ -201,6 +214,9 @@ static void gpu_wait_fences(void){
 }
 static void gpu_release(void){
     gpu_wait_fences();gpu_cancel_pending();
+#if defined(DL_MERIDIAN_GRADE) && defined(DL_MERIDIAN_HYBRID)
+    trim_patch_dispose();
+#endif
     for(unsigned i=0;i<MAX_MODELS;++i)if(gpu_resources[i].allocated)gpu_free_resource(&gpu_resources[i]);
     memset(gpu_models,0,sizeof gpu_models);gpu_model_count=0;
     memset(gpu_fences,0,sizeof gpu_fences);gpu_frame=0;gpu_peak_bytes=0;
@@ -214,6 +230,9 @@ static size_t gpu_data_bytes(void){
         if(shared){
             if(!shared->accounted)bytes+=sizeof *shared+shared->batches.allocated_bytes+
                 (shared->normal_groups?entry->key.mesh.vertex_count*sizeof(uint16_t)*2:0)+shared->normal_count*sizeof(DlLightingNormalGroup);
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+            if(!shared->accounted&&shared->glass)bytes+=glass_plan_bytes(shared);
+#endif
             shared->accounted=true;
             unsigned vertex_bytes=shared->batches.vertex_count/2*sizeof(T3DVertPacked);
             unsigned bones=entry->key.mesh.animation?((const DlAnimationAsset*)entry->key.mesh.animation)->bone_count:1;
@@ -295,6 +314,16 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             shared->normal_data=malloc(shared->normal_count*sizeof(DlLightingNormalGroup));
             assertf(shared->normal_data&&dl_lighting_prepare_normals(mesh,shared->representatives,shared->normal_count,shared->normal_data),
                 "Cannot prepare staged RSP normals");
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+            if(mesh->vertex_count==GLASS_VERTICES){
+                shared->glass=glass_plan(shared);
+                if(shared->glass)for(unsigned i=0;i<GLASS_POINTS;++i){
+                    unsigned j=glass_source[i];
+                    shared->glass->points[i]=(GlassPoint){
+                        mesh->vertices[j],mesh->animation->vertex_bones[j],shared->glass->end[i]};
+                }
+            }
+#endif
         }
         gpu_job.stage=3;return;
     }
@@ -449,7 +478,12 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
                     t3d_matrix_set(t3d_segment_address(T3D_SEGMENT_2,(void*)(group->bone*sizeof(T3DMat4FP))),false);
                 t3d_vert_load(t3d_segment_address(T3D_SEGMENT_1,(void*)((batch->vertex_offset+group->vertex_start)/2*sizeof(T3DVertPacked))),group->vertex_start,group->vertex_count);
             }
+#ifdef DL_MERIDIAN_PRELIT
+            t3d_tri_draw_inline(batches->indices+batch->index_offset+gpu_job.command_index,
+                                end-gpu_job.command_index);
+#else
             for(unsigned n=gpu_job.command_index;n<end;n+=3){const uint8_t *idx=&batches->indices[batch->index_offset+n];t3d_tri_draw(idx[0],idx[1],idx[2]);}
+#endif
             t3d_tri_sync();model->commands[model->commands_written++]=rspq_block_end();
             gpu_job.command_index=end;if(end==batch->index_count){gpu_job.command_index=0;++gpu_job.command_batch;}return;
         }
@@ -508,7 +542,13 @@ static void gpu_prepare_commit(const DlGame *g){
 #endif
         batches+=gpu_models[i]->mesh->batches.batch_count;loads+=gpu_models[i]->mesh->batches.vertex_count;}
 #ifdef DL_MERIDIAN_GRADE
+#ifdef DL_MERIDIAN_HYBRID
+    trim_patch_dispose();
+#endif
     prepare_uniform_trim(g);
+#ifdef DL_MERIDIAN_HYBRID
+    trim_patch_prepare(g);
+#endif
 #endif
 #ifdef DL_MERIDIAN_HYBRID
     unsigned packet_models=0,packets=0,faces=0,packet_bytes=0;
@@ -536,9 +576,10 @@ static void gpu_prepare(const DlGame *g){
     gpu_prepare_begin(g);while(!gpu_prepare_step(g,TICKS_PER_SECOND)){}gpu_prepare_commit(g);
     gpu_initial_prepare=false;
 }
-#ifdef DL_MERIDIAN_WINDOW
-#include "meridian_glass.inc"
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+#include "meridian_watch_light.inc"
 #endif
+
 static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
     DlProfileMark mark=dl_profile_mark();
     const DlModelInstance *model=&g->level->models[index];
@@ -556,13 +597,38 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
         color_t color=night_color(g,model,light);body=(DlLightingColor){color.r,color.g,color.b,color.a};
     }else dl_lighting_scalar_prepare(g,model,0.5f*(dl_visibility(g,lower)+dl_visibility(g,upper)),&scalar);
     gpu_probe_ticks+=animation_elapsed_ticks(mark);mark=dl_profile_mark();
-    DlAnimMatrix normal_palette[DL_ANIMATION_MAX_BONES];
-    for(int b=0;b<mesh->animation->bone_count;++b)
-        dl_render_normal_matrix(&normal_palette[b],model->scale,pose->sine,pose->cosine,pose->door_open,&animation_skin[b]);
-    if(night)dl_lighting_night_groups(body,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
-    else dl_lighting_scalar_groups(&scalar,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
+    DlAnimMatrix normals[DL_ANIMATION_MAX_BONES];
+    const DlAnimMatrix *normal_palette=normals;
+#ifdef DL_MERIDIAN
+    /* The watchman's unit scale equals its inverse. The world joints
+     * just composed for this model have the same 3x3 products in the
+     * same order. Both normal lighting and glass ignore translation. */
+    if(model->role==DL_MODEL_GUARD&&model->scale.x==1&&model->scale.y==1&&model->scale.z==1)
+        normal_palette=gpu_world_palette;
+    else
+#endif
+    {
+        for(int b=0;b<mesh->animation->bone_count;++b)
+            dl_render_normal_matrix(&normals[b],model->scale,pose->sine,pose->cosine,pose->door_open,&animation_skin[b]);
+    }
+#if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
+    GlassPlan *plan=shared->glass;
+    if(plan)plan->prepared=false;
+    if(plan&&night&&!model->double_sided&&normal_palette==gpu_world_palette&&
+       meridian_moon_mode!=0&&glass_in_range(mesh,pose->position)){
+        watch_normals(shared,mesh->animation->bone_count,pose->position,body);
+        watch_project(plan);
+        glass_active=true;
+    }else
+#endif
+    {
+        if(night)dl_lighting_night_groups(body,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
+        else dl_lighting_scalar_groups(&scalar,shared->normal_data,shared->normal_count,normal_palette,mesh->animation->bone_count,model->scale,model->double_sided,gpu_group_colors);
 #ifdef DL_MERIDIAN_WINDOW
-    glass_active=meridian_moon_mode!=0&&glass_pose(mesh,shared,pose->position,normal_palette);
+        glass_active=meridian_moon_mode!=0&&glass_pose(mesh,shared,pose->position,normal_palette);
+#endif
+    }
+#ifdef DL_MERIDIAN_WINDOW
     moon_limb_pose(mesh->animation,model_enemy(g,model));
 #endif
     gpu_normal_ticks+=animation_elapsed_ticks(mark);
@@ -596,6 +662,9 @@ static inline uint32_t gpu_trim_color(const TrimRamp *ramp,const uint8_t *rgba){
            (uint32_t)ramp->b[rgba[2]]<<8|rgba[3];
 }
 #include "meridian_trim.inc"
+
+#include "meridian_trim_patch.inc"
+
 #endif
 static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grouped,float highlight,bool fog,const Camera *camera){
     DlProfileMark mark=dl_profile_mark();
@@ -649,6 +718,16 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
         if(grouped&&highlight==0&&!fog){
 #ifdef DL_MERIDIAN_WINDOW
             if(glass_active){
+#ifdef DL_MERIDIAN_HYBRID
+                GlassPlan *plan=model->mesh->glass;
+                if(plan){
+                    if(!plan->prepared)glass_colors(plan,gpu_colors.words,side);
+                    for(unsigned pair=0;pair<batches->vertex_count/2;++pair){
+                        packed[pair].rgbaA=plan->colors[plan->slot[2*pair]];
+                        packed[pair].rgbaB=plan->colors[plan->slot[2*pair+1]];
+                    }
+                }else
+#endif
                 for(unsigned v=0;v<batches->vertex_count;++v){
                     unsigned src=batches->vertices[v].source_vertex,group=model->mesh->normal_groups[src];
                     uint32_t rgba=glass_highlight(gpu_colors.words[group][side],src,group);
@@ -893,6 +972,11 @@ static void geometry_gpu(const DlGame *g){
         const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         ModelCache *cache=&models[i];GpuModel *model=gpu_models[i];
         bool dynamic=instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation;
+#ifdef DL_MERIDIAN_HYBRID
+        /* Make queued work available while the CPU prepares the next
+         * group of models or evaluates a pose. No wait or draw reorder. */
+        if(!(i&15)||mesh->animation)rspq_flush();
+#endif
         mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
         /* Static poses and their bounds were initialized at scene commit. */
@@ -989,7 +1073,9 @@ static void geometry_gpu(const DlGame *g){
         int uniform_step=archive_uniform_step;
         T3DVertPacked *uniform=model->uniform[g->door_open];
 #ifdef DL_MERIDIAN_HYBRID
-        if(uniform&&(fog||uniform_step<0)){
+        bool sparse_trim=trim_patch_plan&&uniform&&!fog&&uniform_step<0&&!shadow_strength&&
+                         (trim_groups[i].lamps&trim_dimmed)&&trim_patch_eligible(g,i);
+        if(!sparse_trim&&uniform&&(fog||uniform_step<0)){
             if(!fog&&!shadow_strength&&i!=ARCHIVE_FIRE&&!(trim_groups[i].lamps&trim_dimmed))
                 uniform_step=4;
             else if(trim_groups[i].pending[g->door_open]){
@@ -1001,7 +1087,11 @@ static void geometry_gpu(const DlGame *g){
         if(fog||uniform_step<0)uniform=NULL;
         unsigned trim=!mesh->uvs&&instance->role==DL_MODEL_STATIC?shadow_strength:0;
 #ifdef DL_MERIDIAN_HYBRID
-        if(uniform&&brass_offset[i]){
+        if(sparse_trim){
+            trim_patch_upload(g,i,frame,dl_archive.levels,(int)revision);
+            uniform=NULL;
+            refresh=false;
+        }else if(uniform&&brass_offset[i]){
             /* Tag baked rows separately from live trim strengths 0..4.
              * Returning to mixed lighting must refresh even at full exposure. */
             unsigned tag=5+uniform_step;
@@ -1066,15 +1156,28 @@ static void geometry_gpu(const DlGame *g){
         }
 #endif
         if(resident&&texture!=bound_texture){
-            rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
-            if(texture>=0){
-#ifdef DL_MERIDIAN
-                if(dl_archive.transport&&archive_tile[texture])
-                    archive_bind(archive_tile[texture]-1);
-                else
+#ifdef DL_MERIDIAN_HYBRID
+            /* Adjacent archive receivers change the CI8 image and palette
+             * only. The lantern grid restores TEX_SHADE. Detail, sheen,
+             * brass and ordinary sprites end the run via bound_texture. */
+            if(texture>=0&&bound_texture>=0&&dl_archive.transport&&
+               archive_tile[texture]&&archive_tile[bound_texture]){
+                unsigned tile=archive_tile[texture]-1;
+                chamber_upload_ci8(tile,chamber_colors(tile,pier_control[0]));
+                ++texture_uploads;
+            }else
 #endif
-                rdpq_sprite_upload(TILE0,textures[texture],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
-                rdpq_mode_filter(FILTER_BILINEAR);++texture_uploads;
+            {
+                rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
+                if(texture>=0){
+#ifdef DL_MERIDIAN
+                    if(dl_archive.transport&&archive_tile[texture])
+                        archive_bind(archive_tile[texture]-1);
+                    else
+#endif
+                        rdpq_sprite_upload(TILE0,textures[texture],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
+                    rdpq_mode_filter(FILTER_BILINEAR);++texture_uploads;
+                }
             }
             bound_texture=texture;
         }
@@ -1150,6 +1253,9 @@ static void geometry_gpu(const DlGame *g){
     cached_door=revision;
     mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
+#ifdef DL_MERIDIAN_HYBRID
+    rspq_flush(); /* Let the opaque draws run while building effects. */
+#endif
     meridian_draw(g,&camera,frame);
 #endif
     t3d_tri_sync();gpu_fences[frame]=rspq_syncpoint_new();

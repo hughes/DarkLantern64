@@ -63,6 +63,16 @@ static inline bool dl_probe_mix(DlProbeMix *mix,unsigned panel,const DlLight *la
 }
 
 static inline uint32_t dl_probe_color(const DlProbeMix *m,unsigned index){
+#if defined(DL_MERIDIAN_HYBRID) && DL_PROBE_BLACK_AT_ZERO_RED
+    /* The cook verifies zero red implies black for all weighted taps.
+     * The opening contributes its own RGB, including pure blue texels. */
+    unsigned red=index*3;
+    if(!(m->sample[0][red]|m->sample[1][red]|m->sample[2][red]|m->sample[3][red])){
+        if(m->gate==probe_rgb[0])return 255u;
+        const uint8_t *g=m->gate+red;
+        return ((uint32_t)g[0]<<24)|(g[1]<<16)|(g[2]<<8)|255u;
+    }
+#endif
     uint32_t color=0;
     for(unsigned c=0;c<3;++c){
         unsigned p=index*3+c;

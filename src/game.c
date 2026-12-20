@@ -229,15 +229,29 @@ bool dl_game_query_cache_ready(const DlLevel *level){
         cache->indexed_colliders==level->collider_count&&cache->indexed_floors==level->floor_count&&
         cache->collider_count>=0&&cache->collider_count<=DL_QUERY_CACHE_COLLIDERS&&cache->floor_count>=0&&cache->floor_count<=DL_QUERY_CACHE_FLOORS;
 }
-typedef struct { uint32_t bits[DL_QUERY_CACHE_WORDS];bool indexed;int cursor; } DlQueryCandidates;
-static void query_candidates(const DlGame *game,DlVec3 a,DlVec3 b,float radius,DlQueryCandidates *out){
-    out->indexed=false;out->cursor=0;
+typedef struct {
+    uint32_t bits[DL_QUERY_CACHE_WORDS];
+    bool indexed;
+    int cursor;
+    float x,z,radius;
+} DlQueryCandidates;
+static void query_candidates(const DlGame *game,DlVec3 a,float radius,DlQueryCandidates *out){
+    /* A single actor's support, step, clearance and gravity checks share
+     * the same XZ index during an update. Expand the search by one small
+     * neighbourhood. Every actual contact still uses its original radius,
+     * height, door state and source order. A push outside it re-queries. */
+    const float slack=.0625f;
+    out->cursor=0;
+    if(out->indexed&&radius==out->radius&&fabsf(a.x-out->x)<=slack&&fabsf(a.z-out->z)<=slack)return;
+    out->indexed=false;
     if(!dl_game_query_cache_ready(game->level))return;
     const DlQueryCache *cache=game->level->query_cache;
-    float mx=.001f+32*FLT_EPSILON*(fabsf(a.x)+fabsf(b.x)+fabsf(cache->min_x)+fabsf(cache->max_x)+fabsf(radius)+1);
-    float mz=.001f+32*FLT_EPSILON*(fabsf(a.z)+fabsf(b.z)+fabsf(cache->min_z)+fabsf(cache->max_z)+fabsf(radius)+1);
-    float lo_x=(a.x<b.x?a.x:b.x)-radius-mx,hi_x=(a.x>b.x?a.x:b.x)+radius+mx;
-    float lo_z=(a.z<b.z?a.z:b.z)-radius-mz,hi_z=(a.z>b.z?a.z:b.z)+radius+mz;
+    out->x=a.x;out->z=a.z;out->radius=radius;
+    radius+=slack;
+    float mx=.001f+32*FLT_EPSILON*(2*fabsf(a.x)+fabsf(cache->min_x)+fabsf(cache->max_x)+radius+1);
+    float mz=.001f+32*FLT_EPSILON*(2*fabsf(a.z)+fabsf(cache->min_z)+fabsf(cache->max_z)+radius+1);
+    float lo_x=a.x-radius-mx,hi_x=a.x+radius+mx;
+    float lo_z=a.z-radius-mz,hi_z=a.z+radius+mz;
     /* Overflow/nonfinite endpoints retain the scalar path. */
     if(!isfinite(lo_x)||!isfinite(hi_x)||!isfinite(lo_z)||!isfinite(hi_z))return;
     out->indexed=true;memcpy(out->bits,cache->always,sizeof out->bits);
@@ -348,31 +362,37 @@ static bool floor_height(const DlFloorTriangle *floor, const DlFloorQuery *cache
     float margin = 4 * FLT_EPSILON;
     return u >= -margin && v >= -margin && u + v <= 1 + margin;
 }
-static float floor_below(const DlGame *g, DlVec3 feet, float maximum_y) {
+static float floor_below(const DlGame *g, DlVec3 feet, float radius, float maximum_y, DlQueryCandidates *query) {
     float highest = -INFINITY;
-    DlQueryCandidates query;query_candidates(g,feet,feet,0,&query);int count=floor_count(g);
-    for (int i;(i=next_candidate(&query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
+    int count=floor_count(g);
+    if(!count)return highest;
+    query_candidates(g,feet,radius,query);
+    for (int i;(i=next_candidate(query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
         float y;
         if (floor_height(&g->level->floors[i], floor_query(g,i), feet, &y) && y <= maximum_y + EPSILON && y > highest) highest = y;
     }
     return highest;
 }
-bool dl_position_clear(const DlGame *g, DlVec3 feet, float radius, float height) {
+static bool position_clear(const DlGame *g, DlVec3 feet, float radius, float height, DlQueryCandidates *query) {
     if (!g || !g->level || !finite_position(feet) || !isfinite(radius) ||
         !isfinite(height) || radius <= 0 || height <= 0) return false;
-    DlQueryCandidates query;query_candidates(g,feet,feet,radius,&query);int count=collider_count(g);
-    for (int i;(i=next_candidate(&query,count,0))<count;) {
+    query_candidates(g,feet,radius,query);int count=collider_count(g);
+    for (int i;(i=next_candidate(query,count,0))<count;) {
         const DlCollider *box = &g->level->colliders[i];
         if (active(g, box) && vertical_overlap(box, feet, height) &&
             horizontal_overlap(box, box_query(g,i), feet, radius)) return false;
     }
-    query.cursor=0;count=floor_count(g);
-    for (int i;(i=next_candidate(&query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
+    query->cursor=0;count=floor_count(g);
+    for (int i;(i=next_candidate(query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
         float y;
         if (floor_height(&g->level->floors[i], floor_query(g,i), feet, &y) && feet.y < y - EPSILON &&
             feet.y + height > y + EPSILON) return false;
     }
     return true;
+}
+bool dl_position_clear(const DlGame *g, DlVec3 feet, float radius, float height) {
+    DlQueryCandidates query={0};
+    return position_clear(g,feet,radius,height,&query);
 }
 static void diagnostic_begin(const DlGame *g,DlGameQueryDiagnostic *out) {
     memset(out,0,sizeof *out);
@@ -486,28 +506,33 @@ static bool ray_hits_floor(const DlFloorTriangle *floor,const DlFloorQuery *cach
     return false;
 }
 typedef struct {
-    float lo_x,hi_x,lo_z,hi_z,mx,mz,dx,dz,abs_dx,abs_dz;
+    float lo_x,hi_x,lo_z,hi_z,nx,nz,lo_n,hi_n;
 } DlRayBounds;
 static bool ray_bounds(const DlQueryCache *cache,DlVec3 a,DlVec3 b,DlRayBounds *out) {
-    out->mx=.001f+32*FLT_EPSILON*(fabsf(a.x)+fabsf(b.x)+fabsf(cache->min_x)+fabsf(cache->max_x)+1);
-    out->mz=.001f+32*FLT_EPSILON*(fabsf(a.z)+fabsf(b.z)+fabsf(cache->min_z)+fabsf(cache->max_z)+1);
-    out->lo_x=(a.x<b.x?a.x:b.x)-out->mx;out->hi_x=(a.x>b.x?a.x:b.x)+out->mx;
-    out->lo_z=(a.z<b.z?a.z:b.z)-out->mz;out->hi_z=(a.z>b.z?a.z:b.z)+out->mz;
-    out->dx=b.x-a.x;out->dz=b.z-a.z;out->abs_dx=fabsf(out->dx);out->abs_dz=fabsf(out->dz);
-    return isfinite(out->lo_x)&&isfinite(out->hi_x)&&isfinite(out->lo_z)&&isfinite(out->hi_z);
+    float x=fabsf(a.x)+fabsf(b.x)+fabsf(cache->min_x)+fabsf(cache->max_x)+1;
+    float z=fabsf(a.z)+fabsf(b.z)+fabsf(cache->min_z)+fabsf(cache->max_z)+1;
+    float mx=.001f+32*FLT_EPSILON*x,mz=.001f+32*FLT_EPSILON*z;
+    out->lo_x=(a.x<b.x?a.x:b.x)-mx;out->hi_x=(a.x>b.x?a.x:b.x)+mx;
+    out->lo_z=(a.z<b.z?a.z:b.z)-mz;out->hi_z=(a.z>b.z?a.z:b.z)+mz;
+    if(!isfinite(out->lo_x)||!isfinite(out->hi_x)||!isfinite(out->lo_z)||!isfinite(out->hi_z))return false;
+    /* Project once onto the segment normal. The world bounds dominate
+     * every node's coordinates, so a single rounding allowance covers
+     * both endpoints and all projected corners, even under cancellation. */
+    float nx=b.z-a.z,nz=a.x-b.x;
+    float scale=fabsf(nx)*x+fabsf(nz)*z+1;
+    if(!isfinite(scale)||scale>FLT_MAX/2)return false;
+    float center=nx*a.x+nz*a.z;
+    float margin=fabsf(nx)*mx+fabsf(nz)*mz+128*FLT_EPSILON*scale;
+    out->nx=nx;out->nz=nz;out->lo_n=center-margin;out->hi_n=center+margin;
+    return true;
 }
-static bool ray_node_candidate(const DlQueryNode *node,const DlRayBounds *ray,DlVec3 a) {
+static bool ray_node_candidate(const DlQueryNode *node,const DlRayBounds *ray) {
     if(ray->hi_x<node->min_x||ray->lo_x>node->max_x||ray->hi_z<node->min_z||ray->lo_z>node->max_z)return false;
-    /* The endpoint rectangle alone admits a large area for diagonal moon rays.
-     * The segment normal is one more separating axis. Bounds include the same
-     * contact/transform allowance as point queries plus arithmetic ulps; any
-     * overflow retains the original narrow phase. No division is needed here. */
-    float cx=node->min_x*.5f+node->max_x*.5f,cz=node->min_z*.5f+node->max_z*.5f;
-    float px=ray->dz*(a.x-cx),pz=ray->dx*(a.z-cz);
-    float extent=ray->abs_dz*(node->max_x*.5f-node->min_x*.5f+ray->mx)+
-        ray->abs_dx*(node->max_z*.5f-node->min_z*.5f+ray->mz);
-    float margin=32*FLT_EPSILON*(fabsf(px)+fabsf(pz)+fabsf(extent)+1);
-    return !isfinite(px)||!isfinite(pz)||!isfinite(extent)||fabsf(px-pz)<=extent+margin;
+    /* Opposite corners give the extrema along the normal. */
+    float nx=ray->nx,nz=ray->nz;
+    float lo=nx*(nx<0?node->max_x:node->min_x)+nz*(nz<0?node->max_z:node->min_z);
+    float hi=nx*(nx<0?node->min_x:node->max_x)+nz*(nz<0?node->min_z:node->max_z);
+    return lo<=ray->hi_n&&hi>=ray->lo_n;
 }
 static bool ray_contact_occludes(const DlGame *g,const DlQueryCache *cache,unsigned contact,DlVec3 a,DlVec3 b,int object) {
     if(contact<DL_QUERY_CACHE_COLLIDERS){
@@ -528,12 +553,13 @@ static bool line_of_sight_without_door(const DlGame *g, DlVec3 a, DlVec3 b, int 
             /* LOS has no contact ordering or side effects: stop at the first
              * occluder rather than collect and sort an entire candidate set.
              * Movement/support still enumerate their source-order bitsets. */
-            for(unsigned word=0;word<DL_QUERY_CACHE_WORDS;++word){uint32_t bits=cache->always[word];
+            /* Only colliders with invalid cached bounds can enter always. */
+            for(unsigned word=0;word*32<(unsigned)cache->collider_count;++word){uint32_t bits=cache->always[word];
                 while(bits){unsigned bit=lowest_bit(bits);bits&=bits-1;
                     if(ray_contact_occludes(g,cache,word*32+bit,a,b,object))return false;}}
             uint16_t stack[16];unsigned used=0;if(cache->node_count)stack[used++]=0;
             while(used){const DlQueryNode *node=&cache->nodes[stack[--used]];
-                if(!ray_node_candidate(node,&ray,a))continue;
+                if(!ray_node_candidate(node,&ray))continue;
                 if(node->left&UINT16_C(0x8000)){if(ray_contact_occludes(g,cache,node->right,a,b,object))return false;}
                 else{stack[used++]=node->right;stack[used++]=node->left;}
             }
@@ -661,10 +687,10 @@ float dl_visibility(const DlGame *g, DlVec3 p) {
     }
     return clampf(amount, 0, 1);
 }
-static float support_below(const DlGame *g, DlVec3 feet, float radius, float maximum_y) {
-    float highest = floor_below(g, feet, maximum_y);
-    DlQueryCandidates query;query_candidates(g,feet,feet,radius,&query);int count=collider_count(g);
-    for (int i;(i=next_candidate(&query,count,0))<count;) {
+static float support_below(const DlGame *g, DlVec3 feet, float radius, float maximum_y, DlQueryCandidates *query) {
+    float highest = floor_below(g, feet, radius, maximum_y, query);
+    query_candidates(g,feet,radius,query);int count=collider_count(g);
+    for (int i;(i=next_candidate(query,count,0))<count;) {
         const DlCollider *box = &g->level->colliders[i];
         float top = box->center.y + box->half_size.y;
         if (active(g, box) && top <= maximum_y + EPSILON && top > highest &&
@@ -672,16 +698,16 @@ static float support_below(const DlGame *g, DlVec3 feet, float radius, float max
     }
     return highest;
 }
-static bool supported(const DlGame *g, DlVec3 feet, float radius) {
-    float ground = support_below(g, feet, radius, feet.y + EPSILON);
+static bool supported(const DlGame *g, DlVec3 feet, float radius, DlQueryCandidates *query) {
+    float ground = support_below(g, feet, radius, feet.y + EPSILON, query);
     return isfinite(ground) && fabsf(feet.y - ground) < 0.015f;
 }
-static void depenetrate(const DlGame *g, DlVec3 *feet, float radius, float height) {
+static void depenetrate(const DlGame *g, DlVec3 *feet, float radius, float height, DlQueryCandidates *query) {
     /* Actual OBB contact normals produce sliding along arbitrarily angled walls. */
     for (int pass = 0; pass < 6; ++pass) {
         bool changed = false;
-        DlQueryCandidates query;query_candidates(g,*feet,*feet,radius,&query);int count=collider_count(g);
-        for (int i;(i=next_candidate(&query,count,0))<count;) {
+        query_candidates(g,*feet,radius,query);int count=collider_count(g);
+        for (int i;(i=next_candidate(query,count,0))<count;) {
             const DlCollider *box = &g->level->colliders[i];
             if (!active(g, box) || !vertical_overlap(box, *feet, height)) continue;
             const DlBoxQuery *cache=box_query(g,i);
@@ -707,46 +733,46 @@ static void depenetrate(const DlGame *g, DlVec3 *feet, float radius, float heigh
             changed = true;
             /* A push can enter a later collider. Requery immediately, retaining
              * the original scan cursor and its exact order within this pass. */
-            query_candidates(g,*feet,*feet,radius,&query);query.cursor=i+1;
+            query_candidates(g,*feet,radius,query);query->cursor=i+1;
         }
         if (!changed) return;
     }
 }
 static float move_horizontal(const DlGame *g, DlVec3 *feet, float dx, float dz,
-                             float radius, float height, bool can_step) {
+                             float radius, float height, bool can_step, DlQueryCandidates *query) {
     DlVec3 before = *feet, candidate = {feet->x + dx, feet->y, feet->z + dz};
-    float prior_floor = floor_below(g, before, before.y + EPSILON);
-    float next_floor = floor_below(g, candidate, before.y + STEP_HEIGHT);
-    if (can_step && (isfinite(next_floor) || (isfinite(prior_floor) && fabsf(prior_floor - before.y) < .015f))) {
-        float floor = support_below(g, candidate, radius, before.y + STEP_HEIGHT);
+    if (can_step && floor_count(g) &&
+        (isfinite(floor_below(g,candidate,radius,before.y+STEP_HEIGHT,query)) ||
+         fabsf(floor_below(g,before,radius,before.y+EPSILON,query)-before.y)<.015f)) {
+        float floor = support_below(g, candidate, radius, before.y + STEP_HEIGHT, query);
         DlVec3 projected = {candidate.x, floor, candidate.z}, raised_start = {before.x, floor, before.z};
         if (isfinite(floor) && floor >= before.y - STEP_HEIGHT &&
-            dl_position_clear(g, projected, radius, height) &&
-            (floor <= before.y || dl_position_clear(g, raised_start, radius, height))) {
+            position_clear(g, projected, radius, height, query) &&
+            (floor <= before.y || position_clear(g, raised_start, radius, height, query))) {
             *feet = projected;
             return horizontal_distance(before, *feet);
         }
     }
-    if (dl_position_clear(g, candidate, radius, height)) *feet = candidate;
+    if (position_clear(g, candidate, radius, height, query)) *feet = candidate;
     else {
-        float top = support_below(g, candidate, radius, feet->y + STEP_HEIGHT);
+        float top = can_step ? support_below(g, candidate, radius, feet->y + STEP_HEIGHT, query) : -INFINITY;
         DlVec3 raised = {candidate.x, top, candidate.z}, rise_start = {feet->x, top, feet->z};
-        if (can_step && top > feet->y + EPSILON && dl_position_clear(g, raised, radius, height) &&
-            dl_position_clear(g, rise_start, radius, height)) *feet = raised;
+        if (can_step && top > feet->y + EPSILON && position_clear(g, raised, radius, height, query) &&
+            position_clear(g, rise_start, radius, height, query)) *feet = raised;
         else {
-            depenetrate(g, &candidate, radius, height);
-            if (dl_position_clear(g, candidate, radius, height)) *feet = candidate;
+            depenetrate(g, &candidate, radius, height, query);
+            if (position_clear(g, candidate, radius, height, query)) *feet = candidate;
         }
     }
     return horizontal_distance(before, *feet);
 }
 static bool move_vertical(const DlGame *g, DlVec3 *feet, float *velocity,
-                          float radius, float height, float dt) {
+                          float radius, float height, float dt, DlQueryCandidates *query) {
     *velocity = fmaxf(-18, *velocity - 12 * dt);
     float previous = feet->y, next = previous + *velocity * dt;
     bool grounded = false, ceiling = false;
-    DlQueryCandidates query;query_candidates(g,*feet,*feet,radius,&query);int count=collider_count(g);
-    for (int i;(i=next_candidate(&query,count,0))<count;) {
+    query_candidates(g,*feet,radius,query);int count=collider_count(g);
+    for (int i;(i=next_candidate(query,count,0))<count;) {
         const DlCollider *box = &g->level->colliders[i];
         if (!active(g, box)) continue;
         float top = box->center.y + box->half_size.y, bottom = box->center.y - box->half_size.y;
@@ -756,8 +782,8 @@ static bool move_vertical(const DlGame *g, DlVec3 *feet, float *velocity,
         if (floor_crossing) { next = top; grounded = true; }
         else { next = bottom - height; ceiling = true; }
     }
-    query.cursor=0;count=floor_count(g);
-    for (int i;(i=next_candidate(&query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
+    query->cursor=0;count=floor_count(g);
+    for (int i;(i=next_candidate(query,count,DL_QUERY_CACHE_COLLIDERS))<count;) {
         float y;
         if (!floor_height(&g->level->floors[i], floor_query(g,i), *feet, &y)) continue;
         if (*velocity <= 0 && previous >= y - EPSILON && next <= y) { next = y; grounded = true; }
@@ -769,7 +795,7 @@ static bool move_vertical(const DlGame *g, DlVec3 *feet, float *velocity,
     feet->y = next;
     return grounded;
 }
-static void move_guard(DlGame *g, DlEnemy *enemy, DlVec3 target, float speed, float dt) {
+static void move_guard(DlGame *g, DlEnemy *enemy, DlVec3 target, float speed, float dt, DlQueryCandidates *query) {
     float dx = target.x - enemy->position.x, dz = target.z - enemy->position.z;
     float distance = sqrtf(dx * dx + dz * dz);
     if (distance < 0.001f) return;
@@ -785,7 +811,7 @@ static void move_guard(DlGame *g, DlEnemy *enemy, DlVec3 target, float speed, fl
     enemy->yaw = heading;
     float step = fminf(speed * dt, distance);
     move_horizontal(g, &enemy->position, dx / distance * step, dz / distance * step,
-                    GUARD_RADIUS, STAND_HEIGHT, supported(g, enemy->position, GUARD_RADIUS));
+                    GUARD_RADIUS, STAND_HEIGHT, supported(g, enemy->position, GUARD_RADIUS, query), query);
 }
 static void record_event(DlGame *g,DlEvent kind,DlVec3 p,float strength,int actor,int detail) {
     if(g->event_count>=DL_EVENT_CAPACITY){++g->event_overflow;return;}
@@ -816,7 +842,7 @@ static void emit_sound(DlGame *g, DlEvent event, DlVec3 p, float strength) {
                 if(enemy->state!=DL_INVESTIGATE)record_transition(g,i,enemy->state,DL_INVESTIGATE);
                 enemy->state = DL_INVESTIGATE; enemy->investigate_target = p;
                 if (detailed) {
-                    float floor = support_below(g, p, GUARD_RADIUS, p.y);
+                    float floor = support_below(g, p, GUARD_RADIUS, p.y, &(DlQueryCandidates){0});
                     if (isfinite(floor)) enemy->investigate_target.y = floor;
                 }
                 enemy->search_timer = 6;
@@ -844,6 +870,7 @@ static void init_enemy(DlEnemy *enemy, const DlEnemyDef *definition) {
     }
 }
 static void update_guard(DlGame *g, int index, float dt) {
+    DlQueryCandidates query={0};
     const DlEnemyDef *definition = &g->level->enemies[index];
     DlGuardState before=g->enemies[index].state;
     DlEnemy *enemy = &g->enemies[index];
@@ -869,7 +896,7 @@ static void update_guard(DlGame *g, int index, float dt) {
     case DL_PATROL:
         if (definition->behavior == DL_BEHAVIOR_SENTRY) {
             if (horizontal_distance(enemy->position, definition->spawn) > 0.01f)
-                move_guard(g, enemy, definition->spawn, speed, dt);
+                move_guard(g, enemy, definition->spawn, speed, dt, &query);
             else enemy->yaw = wrap_yaw(definition->yaw);
         } else if (definition->patrol && definition->patrol_count > 0) {
             enemy->patrol_index %= definition->patrol_count;
@@ -881,7 +908,7 @@ static void update_guard(DlGame *g, int index, float dt) {
 #ifdef DL_MERIDIAN_LISTEN
             speed *= dl_listen_pace(g->elapsed - .5f*dt);
 #endif
-            move_guard(g, enemy, next, speed, dt);
+            move_guard(g, enemy, next, speed, dt, &query);
         }
         break;
     case DL_INVESTIGATE:
@@ -891,7 +918,7 @@ static void update_guard(DlGame *g, int index, float dt) {
         /* The watchman abandons his careful pace as soon as he is alerted. */
         speed = fmaxf(speed, 1.16f);
 #endif
-        move_guard(g, enemy, enemy->investigate_target, speed * (enemy->state == DL_CHASE ? 1.45f : 1.1f), dt);
+        move_guard(g, enemy, enemy->investigate_target, speed * (enemy->state == DL_CHASE ? 1.45f : 1.1f), dt, &query);
         if (enemy->state == DL_CHASE && distance_between(enemy->position, g->player) < 0.42f &&
             dl_line_of_sight(g, guard_eye(enemy), dl_player_eye(g))) g->caught = true;
         if (!enemy->sees_player && (enemy->search_timer <= 0 || distance_between(enemy->position, enemy->investigate_target) < 0.16f)) {
@@ -904,7 +931,7 @@ static void update_guard(DlGame *g, int index, float dt) {
         if (enemy->search_timer <= 0) { enemy->state = DL_PATROL; nearest_patrol(enemy, definition); }
         break;
     }
-    move_vertical(g, &enemy->position, &enemy->vertical_velocity, GUARD_RADIUS, STAND_HEIGHT, dt);
+    move_vertical(g, &enemy->position, &enemy->vertical_velocity, GUARD_RADIUS, STAND_HEIGHT, dt, &query);
     float travel = horizontal_distance(enemy->position, previous_position);
     float previous_distance=enemy->animation_distance;
     enemy->animation_distance += travel;
@@ -943,7 +970,7 @@ void dl_game_init(DlGame *g, const DlLevel *level) {
     dl_game_set_active_enemies(g, UINT16_MAX);
     for (int i = 0; i < g->enemy_count; ++i) init_enemy(&g->enemies[i], &level->enemies[i]);
     g->sound_age = 10;
-    g->grounded = supported(g, g->player, PLAYER_RADIUS);
+    g->grounded = supported(g, g->player, PLAYER_RADIUS, &(DlQueryCandidates){0});
 #ifdef DL_MERIDIAN
     dl_meridian_lantern_update(g);
 #endif
@@ -967,7 +994,7 @@ bool dl_game_start(DlGame *g, const DlLevel *level, int preset_index) {
         g->door_open = preset->door_open; g->crouched = preset->crouched;
         if(preset->door_open)for(int i=0;level->objects&&i<level->object_count&&i<DL_MAX_OBJECTS;++i)
             if(level->objects[i].kind==DL_OBJECT_DOOR)g->open_objects|=UINT64_C(1)<<i;
-        g->grounded = supported(g, g->player, PLAYER_RADIUS);
+        g->grounded = supported(g, g->player, PLAYER_RADIUS, &(DlQueryCandidates){0});
         g->visibility = dl_visibility(g, dl_player_eye(g)) * (g->crouched ? .55f : 1);
     }
     return true;
@@ -1051,7 +1078,7 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
     if (!isfinite(dt) || dt <= 0 || g->complete || g->caught) return;
     dt = fminf(dt, 0.25f);
     if (input->crouch) g->crouched = true;
-    else if (dl_position_clear(g, g->player, PLAYER_RADIUS, STAND_HEIGHT)) g->crouched = false;
+    else if (g->crouched && dl_position_clear(g, g->player, PLAYER_RADIUS, STAND_HEIGHT)) g->crouched = false;
     if (input->use) use_nearby(g);
     if(g->level->objects)use_objects(g,true);
     if (g->complete) return;
@@ -1065,7 +1092,9 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
     if (magnitude > 1) { forward /= magnitude; strafe /= magnitude; }
     int substeps = (int)ceilf(dt * 120.0f);
     float step_dt = dt / substeps;
+    DlQueryCandidates query={0};
     for (int i = 0; i < substeps && !g->caught; ++i) {
+        DlVec3 previous_player=g->player;
         g->elapsed += step_dt; g->sound_age += step_dt;
         if (g->sound_age > 0.85f)
             for (int enemy = 0; enemy < g->enemy_count; ++enemy)
@@ -1078,8 +1107,8 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
         float height = g->crouched ? CROUCH_HEIGHT : STAND_HEIGHT;
         float moved = move_horizontal(g, &g->player,
             (s * forward - c * strafe) * speed * step_dt,
-            (c * forward + s * strafe) * speed * step_dt, PLAYER_RADIUS, height, g->grounded);
-        g->grounded = move_vertical(g, &g->player, &g->vertical_velocity, PLAYER_RADIUS, height, step_dt);
+            (c * forward + s * strafe) * speed * step_dt, PLAYER_RADIUS, height, g->grounded, &query);
+        g->grounded = move_vertical(g, &g->player, &g->vertical_velocity, PLAYER_RADIUS, height, step_dt, &query);
         if (moved > 0.00001f && g->grounded) {
             g->footstep_timer += step_dt;
             float interval = g->crouched ? 0.55f : 0.36f;
@@ -1089,7 +1118,11 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
                 emit_sound(g, DL_EVENT_STEP, source, g->crouched ? 0.14f : 0.70f);
             }
         } else g->footstep_timer = 0;
-        g->visibility = dl_visibility(g, dl_player_eye(g)) * (g->crouched ? 0.55f : 1);
+        /* Door controls and crouch precede substeps. The carried lamp is
+         * posed after them. A stationary eye therefore sees identical light
+         * until the next update, even when turning or watching a guard. */
+        if (!i || previous_player.x!=g->player.x || previous_player.y!=g->player.y || previous_player.z!=g->player.z)
+            g->visibility = dl_visibility(g, dl_player_eye(g)) * (g->crouched ? 0.55f : 1);
         for (int enemy = 0; enemy < g->enemy_count; ++enemy)
             if (enemy_active(g, enemy)) update_guard(g, enemy, step_dt);
         if (g->player.y < -20) { dl_game_init(g, g->level); return; }

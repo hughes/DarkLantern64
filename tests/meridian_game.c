@@ -558,6 +558,41 @@ static void loot(void) {
     CHECK(game.enemies[0].state == DL_PATROL && game.enemies[0].animation_distance == 0);
 }
 
+static void indexed_routes(void) {
+    /* The ROM prepares this index before play. Compare with scalar contacts
+     * through idle turns, the gallery steps and both sides of the moving gate. */
+    DlQueryCache cache;
+    DlLevel level=dl_demo_level;
+    CHECK(!level.floor_count && dl_game_prepare_query_cache(&cache,&level));
+    level.query_cache=&cache;
+    for(int gate_route=0;gate_route<2;++gate_route){
+        CHECK(dl_game_start(&game,&level,-1));
+        game.player=gate_route?(DlVec3){0,0,-5.9f}:(DlVec3){6.4f,0,7.35f};
+        DlGame scalar=game;
+        scalar.level=&dl_demo_level;
+        for(int i=-60;i<120;++i)for(int tick=0;tick<2;++tick){
+            DlInput input={0};
+            if(i>=0)input=gate_route?
+                (DlInput){.forward=i<64||i>=105,.use=i==33&&!tick,.turn=i>=64&&i<105}:
+                (DlInput){.forward=i<103,.turn=i>=98?-1:0,.look=i>=98?-.51f:0};
+            DlLight lamp=scalar.lantern;
+            dl_game_update(&game,&input,DL_TICK_SECONDS);
+            dl_game_update(&scalar,&input,DL_TICK_SECONDS);
+            CHECK(!game.caught && !game.complete && game.door_open==scalar.door_open);
+            CHECK(!memcmp(&game.player,&scalar.player,sizeof game.player));
+            CHECK(game.grounded==scalar.grounded && game.vertical_velocity==scalar.vertical_velocity);
+            CHECK(!memcmp(&game.enemies[0].position,&scalar.enemies[0].position,sizeof game.player));
+            CHECK(game.visibility==scalar.visibility && game.enemies[0].sees_player==scalar.enemies[0].sees_player);
+            /* Visibility samples the previous lamp pose until the tick ends. */
+            DlLight next=scalar.lantern;
+            scalar.lantern=lamp;
+            CHECK(game.visibility==dl_visibility(&scalar,dl_player_eye(&scalar)));
+            scalar.lantern=next;
+        }
+        CHECK(gate_route?(game.door_open&&game.player.z<-9):game.player.y>3.59f);
+    }
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 2);
     if (!strcmp(argv[1],"patrol")) patrol();
@@ -571,6 +606,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1],"chamber-controls")) chamber_controls();
     else if (!strcmp(argv[1],"gate")) gate();
     else if (!strcmp(argv[1],"loot")) loot();
+    else if (!strcmp(argv[1],"indexed")) indexed_routes();
     else return 2;
     return 0;
 }

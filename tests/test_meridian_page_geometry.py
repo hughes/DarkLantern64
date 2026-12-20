@@ -1,9 +1,95 @@
 """Geometric and shading seams for the actual Meridian page receivers."""
 from collections import Counter
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
-from tools import compile_level, meridian_page_geometry as geometry, meridian_pages
+from tools import compile_level, cook_lighting, meridian_page_geometry as geometry, meridian_pages
+
+
+BATCH_HOST = r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <string.h>
+#include "geometry.h"
+#define DL_MERIDIAN_HYBRID 1
+#define assertf(condition,...) assert(condition)
+enum { N=sizeof detail_batches/sizeof *detail_batches, DETAIL_PAIRS=DETAIL_VERTEX_BUDGET/2 };
+typedef struct {
+    int16_t posA[3],normA,posB[3],normB;
+    uint32_t rgbaA,rgbaB;
+    int16_t stA[2],stB[2];
+} T3DVertPacked;
+typedef struct { uint8_t indices[sizeof detail_indices]; unsigned count,sync; } Block;
+static struct {
+    T3DVertPacked vertices[3][DETAIL_PAIRS];
+    struct { T3DVertPacked *pairs; Block *triangles; } white[N];
+} arena, *detail=&arena;
+static _Alignas(16) T3DVertPacked pool[DETAIL_PAIRS];
+static unsigned detail_used,submitted_triangles,blocks,writes;
+static bool fail;
+static Block commands[N],direct,*record=&direct,*submitted;
+static const T3DVertPacked *loaded;
+static unsigned loaded_count;
+static void *allocate(unsigned alignment,unsigned bytes){
+    assert(alignment==16&&bytes<=sizeof pool);
+    return fail?NULL:pool;
+}
+#define memalign allocate
+static void data_cache_hit_writeback(const void *p,unsigned bytes){assert(p&&bytes);++writes;}
+static void rspq_block_begin(void){assert(blocks<N);record=&commands[blocks++];}
+static Block *rspq_block_end(void){Block *b=record;record=&direct;return b;}
+static void rspq_block_run(Block *block){submitted=block;}
+static void t3d_vert_load(const T3DVertPacked *p,unsigned first,unsigned count){
+    assert(first==0);loaded=p;loaded_count=count;
+}
+static void t3d_tri_draw(unsigned a,unsigned b,unsigned c){
+    record->indices[record->count++]=a;
+    record->indices[record->count++]=b;
+    record->indices[record->count++]=c;
+}
+static void t3d_tri_sync(void){record->sync++;}
+#include "batch.inc"
+
+int main(void){
+    static uint8_t light[4*65536];
+    memset(light,0x33,sizeof light);
+    for(int pass=0;pass<2;++pass){
+        fail=pass==0;
+        writes=0;
+        detail_prepare_white();
+        assert(writes==!fail);
+        unsigned reused=0;
+        for(unsigned i=0;i<N;++i){
+            const DetailBatch *b=&detail_batches[i];
+            for(int lit=0;lit<2;++lit){
+                bool cached=!fail&&!lit&&!b->lamp;
+                writes=detail_used=submitted_triangles=direct.count=direct.sync=0;
+                submitted=&direct;
+                loaded=NULL;
+                detail_batch(2,b,lit?light:NULL);
+                assert(loaded_count==b->vertices);
+                assert(loaded==(cached?detail->white[i].pairs:detail->vertices[2]));
+                assert(writes==!cached && detail_used==(cached?0u:b->vertices/2u));
+                assert(submitted->sync==1&&submitted->count==b->indices);
+                assert(!memcmp(submitted->indices,detail_indices+b->index,b->indices));
+                assert(submitted_triangles==b->indices/3u);
+                if(submitted!=&direct){assert(cached);++reused;}
+                for(unsigned j=0;j<b->vertices;++j){
+                    const T3DVertPacked *p=&loaded[j/2];
+                    const DetailVertex *v=&detail_points[b->vertex+j];
+                    assert(!memcmp(j&1?p->posB:p->posA,v->pos,sizeof v->pos));
+                    assert(!memcmp(j&1?p->stB:p->stA,v->st,sizeof v->st));
+                    assert((j&1?p->rgbaB:p->rgbaA)==(lit?0x333333ffu:0xffffffffu));
+                }
+            }
+        }
+        if(!fail)assert(blocks&&reused>=2*blocks);
+    }
+    return 0;
+}
+"""
 
 
 def faces(batches):
@@ -62,6 +148,23 @@ class ReceiverTests(unittest.TestCase):
         cls.cuts = geometry.layouts(cls.state,meridian_pages.SURFACES)
         meshes = list(cls.state["meshes"])
         cls.pages = {meshes[i]:pages for i,pages in cls.cuts.items()}
+
+    def test_preloaded_batches_match_fenced_submission(self):
+        # Isolate the packed batch functions from the surrounding N64 texture
+        # and display calls. Exercise the actual generated page tables.
+        source = (geometry.CONTENT.parent/"src/meridian_detail.inc").read_text()
+        start = source.index("static T3DVertPacked *detail_alloc(")
+        end = source.index("static T3DVertPacked *detail_grid(", start)
+        cc, env, _ = cook_lighting.host_compiler()
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder/"geometry.h").write_bytes(geometry._header(self.state, self.cuts))
+            (folder/"batch.inc").write_text(source[start:end], encoding="utf-8")
+            code = folder/"batches.c"
+            code.write_text(BATCH_HOST, encoding="ascii")
+            exe = folder/"batches.exe"
+            cook_lighting.run([cc, *cook_lighting.FLAGS, code, "-o", exe], env)
+            cook_lighting.run([exe], env)
 
     def test_shared_texture_and_model_mapping(self):
         gate = {"mesh-"+part+"rose-"+n for part in ("","leaf-") for n in ("00","01","10","11")}

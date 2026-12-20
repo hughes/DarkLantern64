@@ -147,10 +147,14 @@ void dl_lighting_night_groups(DlLightingColor body_color,
     int bone_count,DlVec3 instance_scale,bool double_sided,DlLightingPair *out){
     DlVec3 directions[DL_ANIMATION_MAX_BONES];
     if(local_directions(normal_palette,bone_count,instance_scale,directions)){
+        /* The unlit side gets the same 70% base for every group. Keep the
+         * original floating multiply and truncation even for that base. */
+        DlLightingColor base=night_color(body_color,0);
         for(int group=0;group<count;++group){
             float d=group_direction(&groups[group],directions);
-            out[group].front=night_color(body_color,d);
-            out[group].back=double_sided?night_color(body_color,-d):out[group].front;
+            DlLightingColor front=d>0?night_color(body_color,d):base;
+            out[group].front=front;
+            out[group].back=double_sided?(d<0?night_color(body_color,-d):base):front;
         }
     }else{
         for(int group=0;group<count;++group)

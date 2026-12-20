@@ -62,3 +62,6 @@ class MeridianGameTests(unittest.TestCase):
 
     def test_walk_from_spawn_up_the_gallery_and_collect_all_three_treasures(self):
         self.check_route("loot")
+
+    def test_indexed_stairs_gate_and_visibility_match_scalar_every_tick(self):
+        self.check_route("indexed")

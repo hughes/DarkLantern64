@@ -161,7 +161,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
               meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
-              meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False):
+              meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False):
     if jobs is None:
         jobs = min(8, os.cpu_count() or 1)
     if type(jobs) is not int or jobs < 1:
@@ -174,6 +174,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         meridian_prelit = meridian_hybrid
     if meridian_prelit and not meridian_hybrid:
         raise ValueError("Prelit Tiny3D requires Meridian hybrid rendering")
+    if meridian_one_tick and (not meridian_fixed_ticks or meridian_lamp_capture):
+        raise ValueError("One tick per frame requires a fixed-tick timing sweep without readback")
     if meridian_routes and (not meridian_fixed_ticks or meridian_brass_sweep or meridian_lamp_sweep
                             or meridian_moonlab or meridian_bloom_sweep):
         raise ValueError("Gameplay routes require a dedicated fixed-tick sweep")
@@ -343,6 +345,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-baseline"
     if meridian_fixed_ticks:
         name += "-fixed"
+    if meridian_one_tick:
+        name += "-60hz"
     if meridian_routes:
         name += "-routes"
     if meridian_lamp_capture:
@@ -517,6 +521,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             common += ["-DDL_MERIDIAN_PRELIT=1"]
         if meridian_fixed_ticks:
             common += ["-DDL_MERIDIAN_FIXED_TICKS=1"]
+        if meridian_one_tick:
+            common += ["-DDL_MERIDIAN_ONE_TICK=1"]
         if meridian_routes:
             common += ["-DDL_MERIDIAN_ROUTES=1"]
         grade = MERIDIAN_PALETTES[meridian_palette]
@@ -856,8 +862,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             print("[partial build report] " + str(attempt / "report.json"), flush=True)
             raise
     elf = work / (name + ".elf")
+    # Only Meridian's hybrid records the fixed-address texture fast path.
+    # All other ROMs link the installed RDPQ implementation directly.
+    image_hook = ["-Wl,--wrap=__rdpq_fixup_write8_syncchange"] if meridian_hybrid else []
     artifact_run([tools["mips64-elf-g++"], "-mabi=o64", "-g", "-o", elf, *objects,
          *renderer_libraries, "-L" + str(lib), "-lc", "-ldragon", "-lm", "-ldragonsys",
+         *image_hook,
          "-Wl,-T," + str(lib / "n64.ld"), "-Wl,--gc-sections,--wrap,__do_global_ctors",
          "-Wl,-Map=" + str(work / (name + ".map"))], env=env)
     symbols = work / (name + ".sym")
@@ -914,6 +924,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "meridian_prelit": meridian_prelit,
               "meridian_lamp_capture": meridian_lamp_capture,
               "meridian_routes": meridian_routes,
+              "meridian_one_tick": meridian_one_tick,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
               "meridian_palette": meridian_palette,

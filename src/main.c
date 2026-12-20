@@ -4,6 +4,15 @@
 #include <string.h>
 
 #include "game.h"
+#ifndef DL_MERIDIAN
+#define DL_STATUS_2(x) (x)
+#define DL_STATUS_3(x) (x)
+#define DL_FMT2 "%.2f"
+#define DL_FMT3 "%.3f"
+#else
+#define DL_FMT2 "%s"
+#define DL_FMT3 "%s"
+#endif
 #include "render.h"
 #include "bundle.h"
 #include "launch.h"
@@ -15,6 +24,7 @@
 #ifdef DL_MERIDIAN
 #include "meridian_lantern.h"
 #include "meridian_archive.h"
+#include "dl_status_number.h"
 DlArchive dl_archive;
 #endif
 #ifdef DL_LANTERN_LAB
@@ -48,12 +58,21 @@ _Static_assert(DL_CAMERA_BYTES==((DL_CAPTURE_VIEW_COUNT*56+15)&~15),"Camera trac
 
 enum { SAMPLE_RATE = 32000, VOICE_COUNT = 4, REQUIRED_MEMORY = 8 * 1024 * 1024 };
 #ifdef DL_MERIDIAN_SWEEP
+#ifdef DL_MERIDIAN_ONE_TICK
+enum { MERIDIAN_RATE_SCALE = 2 };
+#else
+enum { MERIDIAN_RATE_SCALE = 1 };
+#endif
 #ifdef DL_MERIDIAN_MOON_SWEEP
 enum { MERIDIAN_WARMUP = 15, MERIDIAN_FRAMES = 120,
        MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = MOON_MODES * MERIDIAN_PASS };
-#elif defined(DL_MERIDIAN_ROUTES)
-enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
-       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 4 * MERIDIAN_PASS };
+#else
+/* Keep each phase at two seconds of warmup and four seconds of action
+ * in simulation time. Each frame still submits the full rendering path. */
+enum { MERIDIAN_WARMUP = 60 * MERIDIAN_RATE_SCALE, MERIDIAN_FRAMES = 120 * MERIDIAN_RATE_SCALE,
+       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES };
+#ifdef DL_MERIDIAN_ROUTES
+enum { MERIDIAN_END = 4 * MERIDIAN_PASS };
 
 /* Spawn once per route. Both timing and readback ROMs then drive the
  * ordinary player, including stairs, collision, perception and door use. */
@@ -66,7 +85,7 @@ static DlInput meridian_route(DlGame *game, unsigned frame) {
         game->pitch=route==0?.28f:0;
     }
     if(phase<MERIDIAN_WARMUP)return (DlInput){0};
-    unsigned i=phase-MERIDIAN_WARMUP;
+    unsigned local=phase-MERIDIAN_WARMUP, i=local/MERIDIAN_RATE_SCALE;
 #ifdef DL_MERIDIAN_LAMP_CAPTURE
     if(i%4==3)dl_render_request_capture((route*MERIDIAN_FRAMES+i+1)/4);
 #endif
@@ -78,12 +97,12 @@ static DlInput meridian_route(DlGame *game, unsigned frame) {
     case 2: /* Pass just east of the plinth, then look back at the brass. */
         return (DlInput){.forward=i<88, .turn=i>=88?-1:0, .look=i>=88?.13f:0};
     default: /* Open the gate, enter the vestibule and turn back. */
-        return (DlInput){.forward=i<64||i>=105, .use=i==33, .turn=i>=64&&i<105};
+        return (DlInput){.forward=i<64||i>=105, .use=local==33*MERIDIAN_RATE_SCALE, .turn=i>=64&&i<105};
     }
 }
 #else
-enum { MERIDIAN_WARMUP = 60, MERIDIAN_FRAMES = 120,
-       MERIDIAN_PASS = MERIDIAN_WARMUP + MERIDIAN_FRAMES, MERIDIAN_END = 2 * MERIDIAN_PASS };
+enum { MERIDIAN_END = 2 * MERIDIAN_PASS };
+#endif
 #endif
 #endif
 
@@ -1138,7 +1157,7 @@ int main(void) {
             next_debug=false;
 #ifdef DL_MERIDIAN_FIXED_TICKS
             /* Hold the simulation and camera path constant in both comparison ROMs. */
-            dt=2*DL_TICK_SECONDS;
+            dt=(2/MERIDIAN_RATE_SCALE)*DL_TICK_SECONDS;
 #endif
 #ifdef DL_MERIDIAN_ROUTES
             dl_meridian_dust_enabled=dl_brass_enabled=true;
@@ -1158,14 +1177,15 @@ int main(void) {
                 unsigned local=phase-MERIDIAN_WARMUP;
                 /* Two gentle strafing passes through the entrance. Advance
                  * controls at regular frame boundaries without GPU readback. */
-                input.strafe=(local/30)%2?.44f:-.44f;
+                input.strafe=(local/(30*MERIDIAN_RATE_SCALE))%2?.44f:-.44f;
                 input.turn=.14f*input.strafe;
                 if(stats.frames>=MERIDIAN_PASS){
-                    unsigned n=local/6;
+                    unsigned n=local/(6*MERIDIAN_RATE_SCALE);
+                    bool change=local%(6*MERIDIAN_RATE_SCALE)==0;
                     dl_archive.selected=n<10||!(n&1)?5:9;
                     bool all=n>=5&&n<10;
-                    dl_chamber_controls(&dl_archive,true,local%6==0&&!all?DL_ARCHIVE_LEFT:0,
-                                        &dl_meridian_dust_enabled,false,false,local%6==0&&all);
+                    dl_chamber_controls(&dl_archive,true,change&&!all?DL_ARCHIVE_LEFT:0,
+                                        &dl_meridian_dust_enabled,false,false,change&&all);
 #ifdef DL_MERIDIAN_LAMP_CAPTURE
                     dl_render_request_capture(local+1);
 #endif
@@ -1418,16 +1438,22 @@ int main(void) {
              * separate ID-tagged rows describe every independent actor. */
             const DlEnemy empty={0};
             const DlEnemy *first=game.enemy_count?&game.enemies[0]:&empty;
-            debugf("DL64 frame n=%lu t=%.2f ms=%.2f cpu_ms=%.2f heap=%d/%d triangles=%d player=%.2f,%.2f,%.2f yaw=%.3f pitch=%.3f grounded=%d guard=%.2f,%.2f,%.2f light=%.3f alert=%.3f state=%s door=%d complete=%d caught=%d\n",
-                (unsigned long)stats.frames, game.elapsed, stats.frame_ms, stats.cpu_ms, heap.used, heap.total,
-                dl_render_triangle_count(), game.player.x, game.player.y, game.player.z, game.yaw, game.pitch,
-                game.grounded, first->position.x,first->position.y,first->position.z,game.visibility,first->awareness,
-                game.enemy_count?dl_guard_state_name(first->state):"none",game.door_open,game.complete,game.caught);
+            debugf("DL64 frame n=%lu t=" DL_FMT2 " ms=" DL_FMT2 " cpu_ms=" DL_FMT2 " heap=%d/%d triangles=%d player=" DL_FMT2 "," DL_FMT2 "," DL_FMT2 " yaw=" DL_FMT3 " pitch=" DL_FMT3 " grounded=%d guard=" DL_FMT2 "," DL_FMT2 "," DL_FMT2 " light=" DL_FMT3 " alert=" DL_FMT3 " state=%s door=%d complete=%d caught=%d\n",
+                (unsigned long)stats.frames,DL_STATUS_2(game.elapsed),DL_STATUS_2(stats.frame_ms),
+                DL_STATUS_2(stats.cpu_ms),heap.used,heap.total,
+                dl_render_triangle_count(),DL_STATUS_2(game.player.x),DL_STATUS_2(game.player.y),
+                DL_STATUS_2(game.player.z),DL_STATUS_3(game.yaw),DL_STATUS_3(game.pitch),
+                game.grounded,DL_STATUS_2(first->position.x),DL_STATUS_2(first->position.y),
+                DL_STATUS_2(first->position.z),DL_STATUS_3(game.visibility),DL_STATUS_3(first->awareness),
+                game.enemy_count?dl_guard_state_name(first->state):"none",game.door_open,game.complete,
+                game.caught);
             for(int i=0;i<game.enemy_count;++i){
                 const DlEnemy *enemy=&game.enemies[i];
-                debugf("DL64 enemy id=%s index=%d position=%.2f,%.2f,%.2f state=%s patrol_index=%d sees=%d hears=%d alert=%.3f\n",
-                    game.level->enemies[i].id,i,enemy->position.x,enemy->position.y,enemy->position.z,
-                    dl_guard_state_name(enemy->state),enemy->patrol_index,enemy->sees_player,enemy->heard_sound,enemy->awareness);
+                debugf("DL64 enemy id=%s index=%d position=" DL_FMT2 "," DL_FMT2 "," DL_FMT2 " state=%s patrol_index=%d sees=%d hears=%d alert=" DL_FMT3 "\n",
+                game.level->enemies[i].id,i,DL_STATUS_2(enemy->position.x),
+                DL_STATUS_2(enemy->position.y),DL_STATUS_2(enemy->position.z),dl_guard_state_name(enemy->state),
+                enemy->patrol_index,enemy->sees_player,enemy->heard_sound,
+                DL_STATUS_3(enemy->awareness));
             }
             debugf("DL64 materials textures=%d uploads=%d\n",game.level->texture_count,dl_render_texture_upload_count());
 #ifdef DL_LANTERN_LAB

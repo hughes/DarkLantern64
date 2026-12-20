@@ -1,4 +1,5 @@
 #include "dl_profile.h"
+#include "dl_status_number.h"
 #include <assert.h>
 #include <math.h>
 #include <stdint.h>
@@ -20,6 +21,22 @@ extern const char *dl_profile_test_decimal(char out[21], uint64_t value);
 static void near(float actual, float expected) { assert(fabsf(actual - expected) < 0.001f); }
 
 int main(void) {
+    /* Preserve the decimal fields consumed by the frame and enemy parsers.
+     * Check ties in both directions, carry, signed zero and the fallback. */
+    /* MinGW printf rounds halfway values away from zero. Specify the
+     * expected nearest-even result explicitly for exact ties. */
+    assert(strcmp(DL_STATUS_2(0.125f),"0.12")==0);
+    assert(strcmp(DL_STATUS_2(-0.375f),"-0.38")==0);
+    assert(strcmp(DL_STATUS_3(0.0625f),"0.062")==0);
+    assert(strcmp(DL_STATUS_3(-0.1875f),"-0.188")==0);
+    const float status[] = {0.0f,-0.0f,
+        -0.0001f,9.9999f,33.33333f,999999.9375f,-1000000.0f,INFINITY,NAN};
+    for(unsigned i=0;i<sizeof(status)/sizeof(status[0]);++i){
+        char expected[100], actual[100];
+        snprintf(expected,sizeof(expected),"%.2f,%.3f",status[i],status[i]);
+        snprintf(actual,sizeof(actual),"%s,%s",DL_STATUS_2(status[i]),DL_STATUS_3(status[i]));
+        assert(strcmp(expected,actual)==0);
+    }
     inject_audio=true;
     DlProfileMark interrupted=dl_profile_mark();
     assert(interrupted.ticks==12 && interrupted.audio_ticks==12 && interrupted.audio_calls==1);

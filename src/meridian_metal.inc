@@ -10,6 +10,7 @@ static bool brass_visible(const Camera *camera){
     return dl_render_sphere_visible(&frustum,center,.90f);
 }
 
+__attribute__((noinline))
 static void brass_uvs(GpuModel *model,const DlMesh *mesh,unsigned index,unsigned frame,DlVec3 eye){
     ++brass_draws;
     if(model->metal_valid[frame]&&!memcmp(&model->metal_eye[frame],&eye,sizeof eye))return;
@@ -60,6 +61,7 @@ static void brass_uvs(GpuModel *model,const DlMesh *mesh,unsigned index,unsigned
     model->metal_valid[frame]=true;
 }
 
+__attribute__((noinline))
 static void brass_bind(void){
     /* The core dominates when lit. In its absence the other fixtures
      * determine how much warm reflection remains in the blue twilight. */

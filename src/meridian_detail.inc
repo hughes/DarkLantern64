@@ -34,6 +34,10 @@ typedef struct {
     const DlMesh *flat_owner[DL_PAGE_SURFACES];
     T3DVertPacked flat[DL_PAGE_SURFACES][2*DL_PAGES_PER_SURFACE] __attribute__((aligned(16)));
     T3DVertPacked vertices[GPU_FRAMES][DETAIL_PAIRS] __attribute__((aligned(16)));
+#ifdef DL_MERIDIAN_HYBRID
+    float fog[MAX_MESH_VERTICES];
+    struct { DlVec3 lo,hi; } bounds[sizeof detail_batches/sizeof detail_batches[0]];
+#endif
 } DetailArena;
 static DetailArena *detail;
 static void detail_prepare(void){
@@ -44,6 +48,24 @@ static void detail_prepare(void){
     assertf(detail,"Cannot allocate chamber streaming buffers");
     memset(detail->banks,0,sizeof detail->banks);
     memset(detail->flat_owner,0,sizeof detail->flat_owner);
+#ifdef DL_MERIDIAN_HYBRID
+    gpu_vertex_fog=detail->fog;
+    /* Clipped receivers have immutable packed positions. Keep the bounds
+     * separate for each pier sharing a texture and page number. */
+    for(unsigned i=0;i<sizeof detail_batches/sizeof detail_batches[0];++i){
+        const DetailBatch *b=&detail_batches[i];
+        int lo[3]={32767,32767,32767},hi[3]={-32768,-32768,-32768};
+        for(unsigned j=0;j<b->vertices;++j){
+            const int16_t *p=detail_points[b->vertex+j].pos;
+            for(unsigned k=0;k<3;++k){
+                if(p[k]<lo[k])lo[k]=p[k];
+                if(p[k]>hi[k])hi[k]=p[k];
+            }
+        }
+        detail->bounds[i].lo=(DlVec3){lo[0]/1024.f,lo[1]/1024.f,lo[2]/1024.f};
+        detail->bounds[i].hi=(DlVec3){hi[0]/1024.f,hi[1]/1024.f,hi[2]/1024.f};
+    }
+#endif
     dl_pages_init(detail->records);
     detail_fades=chamber_preload("/meridian.fades",MERIDIAN_FADE_BYTES,MERIDIAN_FADE_CRC32);
     debugf("DL64 detail_fades bytes=%lu\n",detail_fades?(unsigned long)MERIDIAN_FADE_BYTES:0ul);
@@ -176,6 +198,37 @@ static void detail_quad(T3DVertPacked *pairs){
     submitted_triangles+=2;
 }
 
+#ifdef DL_MERIDIAN_HYBRID
+static unsigned detail_room_pages(const DlMesh *mesh,unsigned shape){
+    unsigned mask=0;
+    if(shape){
+        for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
+            DetailRange r=detail_ranges[shape-1][page];
+            for(int i=r.first;i<r.first+r.count;++i){
+                unsigned lamp=detail_batches[i].lamp;
+                if(lamp&&lamp!=(unsigned)detail_pier)continue;
+                if(hybrid_visible(detail->bounds[i].lo,detail->bounds[i].hi)){
+                    mask|=1u<<page;
+                    break;
+                }
+            }
+        }
+        return mask;
+    }
+    /* Same affine grid as detail_grid. Each cell has the same extent.
+     * The frustum padding covers rounding to 1/1024 m at its corners. */
+    DlVec3 p=mesh->vertices[0],u=mul(sub(mesh->vertices[1],p),.25f),v=mul(sub(mesh->vertices[3],p),.25f);
+    DlVec3 half=mul((DlVec3){fabsf(u.x)+fabsf(v.x),fabsf(u.y)+fabsf(v.y),fabsf(u.z)+fabsf(v.z)},.5f);
+    DlVec3 row=add(p,add(mul(u,.5f),mul(v,3.5f)));
+    for(int y=0;y<4;++y,row=sub(row,v)){
+        DlVec3 center=row;
+        for(int x=0;x<4;++x,center=add(center,u))
+            if(hybrid_visible(sub(center,half),add(center,half)))mask|=1u<<(4*y+x);
+    }
+    return mask;
+}
+#endif
+
 static void detail_other_piers(GpuModel *model,unsigned frame){
     if(dl_archive.transport)archive_bind(PIER_SHADE_TILE);
     else rdpq_sprite_upload(TILE0,textures[FOCUS_SHADE],&(rdpq_texparms_t){
@@ -185,6 +238,9 @@ static void detail_other_piers(GpuModel *model,unsigned frame){
     rdpq_mode_filter(FILTER_BILINEAR);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|T3D_FLAG_CULL_BACK);
     t3d_segment_set(T3D_SEGMENT_1,model->vertices[frame][0]);
+#ifdef DL_MERIDIAN_HYBRID
+    hybrid_draw_piers(model,detail_pier);
+#else
     unsigned last=pier_control[0];
     for(unsigned i=0;i<model->command_count;++i){
         unsigned lamp=pier_control[i];
@@ -194,6 +250,7 @@ static void detail_other_piers(GpuModel *model,unsigned frame){
         rspq_block_run(model->commands[i]);
         last=lamp;
     }
+#endif
 }
 
 static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned frame,int texture,int surface,
@@ -210,12 +267,19 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         assertf(detail_pier>=4&&detail_pier<12,"Missing pier selection");
         if(!blending){
             detail_other_piers(model,frame);
+#ifndef DL_MERIDIAN_HYBRID
             submitted_triangles+=mesh->index_count/3-((detail_pier&3)==3||detail_pier==5?32:64);
+#endif
         }
         slot=detail_pier==4?tile:ARCHIVE_TILES+(unsigned)detail_pier-5;
         levels+=detail_pier;
         count=1;
     }
+#ifdef DL_MERIDIAN_HYBRID
+    /* Moving and state-dependent gate leaves retain their original path. */
+    unsigned visible=model->permanent?detail_room_pages(mesh,shape):0xffffu;
+    if(!visible)return;
+#endif
     if(texture==FOCUS_PIER||texture==FOCUS_SHADE)
         base=inline_lighting(g,index)?instance->baked_colors[g->door_open]:
              (const uint8_t*)&night_colors[g->door_open][models[index].triangle_start];
@@ -260,7 +324,14 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_TEXTURED|T3D_FLAG_DEPTH|
                             (instance->double_sided?0:T3D_FLAG_CULL_BACK));
     T3DVertPacked *grid=shape?NULL:detail_grid(frame,surface,archive_width[tile]==32,mesh,lamp?&mix:NULL);
+#ifdef DL_MERIDIAN_HYBRID
+    bool dense=grid&&model->permanent&&__builtin_popcount(visible)>=8;
+    if(dense)t3d_vert_load(grid,0,4*DL_PAGES_PER_SURFACE);
+#endif
     for(int page=0;page<DL_PAGES_PER_SURFACE;++page){
+#ifdef DL_MERIDIAN_HYBRID
+        if(!(visible&(1u<<page)))continue;
+#endif
         DetailRange r=shape?detail_ranges[shape-1][page]:(DetailRange){0,0};
         if(shape&&!r.count)continue;
         const DlMeridianPage *data=dl_pages_get(surface,page);
@@ -270,6 +341,14 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         chamber_upload_ci8(ARCHIVE_TILES+(data-detail->records),colors);
         ++detail_drawn;
         ++texture_uploads;
+#ifdef DL_MERIDIAN_HYBRID
+        if(dense){
+            unsigned n=4*page;
+            t3d_tri_draw(n,n+1,n+2);t3d_tri_draw(n,n+2,n+3);
+            t3d_tri_sync(); /* Complete this page before the next RDPQ upload. */
+            submitted_triangles+=2;
+        }else
+#endif
         if(grid)detail_quad(grid+2*page);
         for(int i=r.first;i<r.first+r.count;++i){
             const DetailBatch *b=&detail_batches[i];

@@ -12,6 +12,8 @@ You can hide behind the plinth or draw him away with a noise.
 ## Play and capture
 
 Run from the repository root with the [project toolchain](bootstrap.md).
+The [hybrid renderer experiment](meridian-hybrid.md) has a separate build
+and a repeatable comparison against the default Tiny3D path.
 
 ```powershell
 python tools/build.py --meridian

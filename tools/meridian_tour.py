@@ -183,7 +183,7 @@ def verify_listen(views):
                 resumed_distance_m=.05-z)
 
 
-def run(args):
+def run(args, *, meridian_hybrid=False, build_tag=None, output_dir=None):
     if args.resident and not args.procession:
         raise ValueError("--resident requires --procession")
     patrol = getattr(args,"patrol",None)
@@ -232,9 +232,11 @@ def run(args):
                           meridian_nocturne=args.nocturne,meridian_trials=args.trials,
                           meridian_procession=args.procession,meridian_resident=args.resident,
                           meridian_afterglow=args.afterglow,meridian_brass=args.brass,
-                          meridian_palette=args.palette,meridian_vigil=args.vigil,meridian_patrol=patrol)
+                          meridian_palette=args.palette,meridian_vigil=args.vigil,meridian_patrol=patrol,
+                          meridian_hybrid=meridian_hybrid,build_tag=build_tag)
     manifest = json.loads((ROOT/"build"/rom.stem/"build.json").read_bytes())
     if (not manifest["capture"] or not manifest["meridian"] or manifest["meridian_tour"] != args.stride
+            or manifest.get("meridian_hybrid",False)!=meridian_hybrid or manifest.get("build_tag")!=build_tag
             or manifest["meridian_nocturne"]!=args.nocturne or manifest["meridian_trials"]!=args.trials
             or manifest["meridian_procession"]!=args.procession or manifest["meridian_resident"]!=args.resident
             or manifest["meridian_afterglow"]!=args.afterglow
@@ -281,6 +283,8 @@ def run(args):
     if args.vigil:
         with log.open(encoding="ascii",errors="replace") as stream:
             verify_vigil(views,(s for s in stream if s.startswith("DL64 vigil ")))
+    if output_dir is not None:
+        output = Path(output_dir)
     frames = meridian_movie.decode(log,count,output)
     with log.open(encoding="utf-8",errors="replace") as stream:
         poses = [line.strip() for line in stream if line.startswith("DL64 tour frame=")]
@@ -332,6 +336,7 @@ def run(args):
                   measurement="Fixed simulation ticks, offline RDP readback")
     (output/"tour.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     print(f"Verified {count} frames in {output}")
+    return result
 
 
 if __name__ == "__main__":

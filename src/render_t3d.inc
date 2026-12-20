@@ -2,6 +2,13 @@
  * Only current and candidate working views retain packed geometry. */
 enum { GPU_FRAMES=3, GPU_PACK_VERTICES=32, GPU_COPY_BYTES=1024, GPU_COMMAND_INDICES=96 };
 static const float gpu_units=64.0f;
+#ifdef DL_MERIDIAN_HYBRID
+#include "meridian_packets.h"
+typedef struct {
+    DlRoomPacket bounds;
+    int16_t indices[DL_PACKET_INDICES] __attribute__((aligned(16)));
+} HybridPacket;
+#endif
 typedef struct {
     uint64_t stream_key;
     const void *vertices,*indices,*uvs,*normals,*animation;
@@ -29,6 +36,9 @@ typedef struct {
     T3DVertPacked *vertices[GPU_FRAMES][2];
     T3DMat4FP *matrices[GPU_FRAMES];
     rspq_block_t **commands;
+#ifdef DL_MERIDIAN_HYBRID
+    HybridPacket *packets;
+#endif
     unsigned command_count,commands_written;
     int color_state[GPU_FRAMES];
     bool color_fog[GPU_FRAMES];
@@ -46,6 +56,9 @@ typedef struct {
 #endif
     DlRenderPoseCache transform;
 } GpuModel;
+#ifdef DL_MERIDIAN_HYBRID
+#include "meridian_static.inc"
+#endif
 typedef struct {
     GpuModel model;
     GpuKey key;
@@ -89,7 +102,12 @@ static union { DlLightingPair pairs[MAX_MESH_VERTICES];uint32_t words[MAX_MESH_V
 #define gpu_group_colors gpu_colors.pairs
 _Static_assert(sizeof(DlLightingColor)==4&&sizeof(DlLightingPair)==8,"RSP color word layout");
 static DlAnimMatrix gpu_world_palette[DL_ANIMATION_MAX_BONES];
+#ifdef DL_MERIDIAN_HYBRID
+/* Defer scratch until the Expansion Pak check, just like the page cache. */
+static float *gpu_vertex_fog;
+#else
 static float gpu_vertex_fog[MAX_MESH_VERTICES];
+#endif
 static uint64_t gpu_probe_ticks,gpu_normal_ticks,gpu_color_ticks;
 static uint32_t gpu_lighting_frames;
 static void gpu_report(void){
@@ -146,6 +164,9 @@ static void gpu_free_resource(GpuResource *entry){
 #endif
     for(unsigned i=0;i<model->commands_written;++i)rspq_block_free(model->commands[i]);
     free(model->commands);
+#ifdef DL_MERIDIAN_HYBRID
+    free(model->packets);
+#endif
     for(unsigned frame=0;frame<GPU_FRAMES;++frame){
         free(model->matrices[frame]);
         for(unsigned side=0;side<2;++side)free(model->vertices[frame][side]);
@@ -202,6 +223,9 @@ static size_t gpu_data_bytes(void){
             }
         }
         if(model->commands)bytes+=model->command_count*sizeof *model->commands;
+#ifdef DL_MERIDIAN_HYBRID
+        if(model->packets)bytes+=model->command_count*sizeof *model->packets;
+#endif
     }
     return bytes;
 }
@@ -354,11 +378,21 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             memcpy((uint8_t*)model->vertices[frame][side]+gpu_job.copy_offset,(uint8_t*)model->vertices[0][0]+gpu_job.copy_offset,bytes);
             gpu_job.copy_offset+=bytes;if(gpu_job.copy_offset==vertex_bytes){gpu_job.copy_offset=0;++gpu_job.copy_buffer;}return;
         }
+#ifdef DL_MERIDIAN_HYBRID
+        if(hybrid_eligible(&g->level->models[index],mesh)){
+            model->command_count=hybrid_packet_count(mesh,batches);
+            model->packets=memalign(16,model->command_count*sizeof *model->packets);
+            assertf(model->packets,"Cannot allocate Meridian packet list");
+        }else
+#endif
         for(unsigned b=0;b<batches->batch_count;++b)model->command_count+=(batches->batches[b].index_count+GPU_COMMAND_INDICES-1)/GPU_COMMAND_INDICES;
 #ifdef DL_MERIDIAN
         if(!strcmp(g->level->models[index].id,"body-pier-shade")){
             model->command_count+=7;
             assertf(model->command_count<=sizeof pier_control,"Pier command overflow");
+#ifdef DL_MERIDIAN_HYBRID
+            memset(hybrid_piers,0,sizeof hybrid_piers);
+#endif
         }
 #endif
 #if DL_LANTERN_PATCHES == 2
@@ -374,6 +408,13 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
     if(gpu_job.stage==8){
         if(gpu_job.command_batch<batches->batch_count){
             const DlRenderBatch *batch=&batches->batches[gpu_job.command_batch];
+#ifdef DL_MERIDIAN_HYBRID
+            if(model->packets){
+                gpu_job.command_index+=hybrid_record(model,mesh,batch,gpu_job.command_index);
+                if(gpu_job.command_index==batch->index_count){gpu_job.command_index=0;++gpu_job.command_batch;}
+                return;
+            }
+#endif
             unsigned end=gpu_job.command_index+GPU_COMMAND_INDICES;if(end>batch->index_count)end=batch->index_count;
             bool load_group=!gpu_job.command_index;
 #ifdef DL_MERIDIAN
@@ -386,6 +427,9 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
                 pier_control[model->commands_written]=lamp;
                 for(unsigned n=gpu_job.command_index+3;n<end;n+=3)
                     if(pier_fixture(mesh,batch->index_offset+n)!=lamp){end=n;break;}
+#ifdef DL_MERIDIAN_HYBRID
+                hybrid_record_pier(mesh,lamp,batch->index_offset+gpu_job.command_index,end-gpu_job.command_index);
+#endif
             }
 #endif
 #if DL_LANTERN_PATCHES == 2
@@ -464,6 +508,19 @@ static void gpu_prepare_commit(const DlGame *g){
         batches+=gpu_models[i]->mesh->batches.batch_count;loads+=gpu_models[i]->mesh->batches.vertex_count;}
 #ifdef DL_MERIDIAN_GRADE
     prepare_uniform_trim(g);
+#endif
+#ifdef DL_MERIDIAN_HYBRID
+    unsigned packet_models=0,packets=0,faces=0;
+    for(unsigned i=0;i<gpu_model_count;++i){
+        const GpuModel *m=gpu_models[i];
+        if(!m->packets)continue;
+        assertf(m->commands_written==m->command_count&&m->room_pose,"Invalid static packet set");
+        ++packet_models;
+        packets+=m->command_count;
+        faces+=m->mesh->batches.index_count/3;
+    }
+    debugf("DL64 hybrid_ready models=%u packets=%u triangles=%u packet_bytes=%u\n",
+           packet_models,packets,faces,packets*(unsigned)sizeof(HybridPacket));
 #endif
     size_t bytes=gpu_data_bytes();
     debugf("DL64 rsp_cache reused=%u built=%u retired=%u models=%u data_bytes=%lu peak_data_bytes=%lu step_calls=%u max_step_ticks=%lu ticks_per_second=%lu scope=packed_data_excluding_rsp_blocks\n",
@@ -708,7 +765,6 @@ static void gpu_lab_relight(const DlGame *g){
 #ifdef DL_MERIDIAN
 #include "meridian_render.inc"
 #include "meridian_archive_render.inc"
-#include "meridian_detail.inc"
 #ifndef DL_DISABLE_MODEL_CULL
 /* Receiver spheres can reach behind the camera or over the top of a
  * gallery even when the whole textured surface is outside the frustum. */
@@ -719,8 +775,7 @@ static void chamber_planes(ChamberPlane *planes,const Camera *camera){
     planes[2].normal=add(v,camera->up);planes[3].normal=sub(v,camera->up);
     for(int i=0;i<4;++i)planes[i].limit=dot(camera->eye,planes[i].normal)-.06f;
 }
-static bool chamber_visible(const ChamberPlane *planes,const GpuMesh *mesh){
-    DlVec3 lo=mesh->minimum,hi=mesh->maximum;
+static bool chamber_visible(const ChamberPlane *planes,DlVec3 lo,DlVec3 hi){
     for(int i=0;i<4;++i){
         DlVec3 n=planes[i].normal;
         DlVec3 farthest={n.x<0?lo.x:hi.x,n.y<0?lo.y:hi.y,n.z<0?lo.z:hi.z};
@@ -729,6 +784,46 @@ static bool chamber_visible(const ChamberPlane *planes,const GpuMesh *mesh){
     return true;
 }
 #endif
+#ifdef DL_MERIDIAN_HYBRID
+#ifndef DL_DISABLE_MODEL_CULL
+static ChamberPlane hybrid_planes[4];
+#endif
+static bool hybrid_visible(DlVec3 lo,DlVec3 hi){
+#ifdef DL_DISABLE_MODEL_CULL
+    (void)lo;(void)hi;
+    return true;
+#else
+    return chamber_visible(hybrid_planes,lo,hi);
+#endif
+}
+static void hybrid_draw(const GpuModel *model){
+    for(unsigned n=0;n<model->command_count;++n){
+        const DlRoomPacket *run=&model->packets[n].bounds;
+        if(!hybrid_visible(run->lo,run->hi))continue;
+        rspq_block_run(model->commands[n]);
+        submitted_triangles+=(int)run->indices/3;
+    }
+}
+
+/* The first command of every pier reloads its batch, so we can omit all
+ * commands of a culled pier. Track the TLUT of the last submitted pier. */
+static void hybrid_draw_piers(const GpuModel *model,int replaced){
+    unsigned last=pier_control[0];
+    for(unsigned i=0,end;i<model->command_count;i=end){
+        unsigned lamp=pier_control[i];
+        end=i+1;
+        while(end<model->command_count&&pier_control[end]==lamp)++end;
+        const HybridPier *pier=&hybrid_piers[lamp];
+        if((int)lamp==replaced||!hybrid_visible(pier->lo,pier->hi))continue;
+        if(dl_archive.transport&&dl_archive.levels[lamp]!=dl_archive.levels[last])
+            chamber_tlut(PIER_SHADE_TILE,lamp);
+        for(unsigned j=i;j<end;++j)rspq_block_run(model->commands[j]);
+        submitted_triangles+=pier->faces;
+        last=lamp;
+    }
+}
+#endif
+#include "meridian_detail.inc"
 #endif
 static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN_WINDOW
@@ -757,7 +852,11 @@ static void geometry_gpu(const DlGame *g){
     brass_draws=0;
 #endif
 #if defined(DL_MERIDIAN) && !defined(DL_DISABLE_MODEL_CULL)
+#ifdef DL_MERIDIAN_HYBRID
+    ChamberPlane *planes=hybrid_planes;
+#else
     ChamberPlane planes[4];
+#endif
     chamber_planes(planes,&camera);
 #endif
     bool lighting_changed=cached_door!=dl_game_lighting_revision(g);
@@ -802,7 +901,7 @@ static void geometry_gpu(const DlGame *g){
         cache->visible=(model->permanent||dl_game_model_visible(g,instance))&&
                        dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
         if(cache->visible&&model->room_pose&&mesh->uvs)
-            cache->visible=chamber_visible(planes,model->mesh);
+            cache->visible=chamber_visible(planes,model->mesh->minimum,model->mesh->maximum);
 #else
         cache->visible=dl_game_model_visible(g,instance)&&dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
 #endif
@@ -967,8 +1066,16 @@ static void geometry_gpu(const DlGame *g){
                                           (model->mesh->batches.vertex_count/2);
 #endif
                 t3d_segment_set(T3D_SEGMENT_1,vertices);
+#ifdef DL_MERIDIAN_HYBRID
+                if(model->packets){hybrid_draw(model);continue;}
+                if(texture==FOCUS_SHADE){hybrid_draw_piers(model,-1);continue;}
+#endif
+#if defined(DL_MERIDIAN_FIXED_TICKS) || defined(DL_MERIDIAN_HYBRID)
+                /* Count the second submission too, for both sides of the study. */
+                if(side)submitted_triangles+=mesh->index_count/3;
+#endif
                 for(unsigned command=0;command<model->command_count;++command){
-#ifdef DL_MERIDIAN
+#if defined(DL_MERIDIAN) && !defined(DL_MERIDIAN_HYBRID)
                     if(command&&dl_archive.transport&&texture>=0&&archive_tile[texture]==PIER_SHADE_TILE+1&&
                        dl_archive.levels[pier_control[command]]!=dl_archive.levels[pier_control[command-1]])
                         chamber_tlut(PIER_SHADE_TILE,pier_control[command]);
@@ -988,7 +1095,10 @@ static void geometry_gpu(const DlGame *g){
                 rdpq_mode_fog(RDPQ_FOG_STANDARD);
             }
 #endif
-            submitted_triangles+=mesh->index_count/3;
+#ifdef DL_MERIDIAN_HYBRID
+            if(!model->packets&&texture!=FOCUS_SHADE)
+#endif
+                submitted_triangles+=mesh->index_count/3;
             if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;
         }
 #ifdef DL_MERIDIAN

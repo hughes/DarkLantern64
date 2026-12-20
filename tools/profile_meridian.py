@@ -23,7 +23,7 @@ RATE, FPS = 46_875_000, 30
 MOON_MODES=("off","glass","limbs","i4","ci8","soft")
 
 
-def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
+def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_ticks=False):
     """Match each phase marker to its own complete, contiguous profile windows."""
     raw = log.read_bytes()
     lines = raw.decode("utf-8", errors="replace").splitlines()
@@ -81,6 +81,14 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
                         [elapsed[6*i] for i in steps],RATE,FPS)
         start = stop
 
+    if fixed_ticks:
+        totals = [int(line.removeprefix("DL64 hybrid_workload triangles=")) for line in lines
+                  if line.startswith("DL64 hybrid_workload ")]
+        for mode, total in zip(modes.values(), totals, strict=True):
+            workload = mode["workload"]
+            if not workload["triangles_min"]*FRAMES <= total <= workload["triangles_max"]*FRAMES:
+                raise ValueError("Submitted triangle count disagrees with the profile")
+            workload.update(triangles_total=total, triangles_average=total/FRAMES)
     if moonlab:
         atlas_bytes = meridian_shadow_atlas.I4_BYTES + meridian_shadow_atlas.CI8_BYTES
         if f"DL64 moon_atlas bytes={atlas_bytes}" not in lines:
@@ -103,13 +111,15 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False):
                        if lamps else "Ares moving camera, bloom and dust on, polished metal off then on. " if brass else
                        "Ares fixed camera, dust on, bloom off then on. " if bloom else
                        "Ares fixed-camera diagnostic. ")+"Host video and sound disabled. "
-                      "Guest gameplay, audio and the dust clock advance normally. "
+                      + ("Two simulation ticks per rendered frame with normal guest audio. " if fixed_ticks else
+                         "Guest gameplay, audio and the dust clock advance normally. ") +
                       "Work excludes display and fence waits. VI counts observe scanout. "
                       "Differences compare summary statistics across successive windows. "
                       "No RDP completion timing, sustained gameplay or hardware claim.")
 
 
-def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False):
+def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *,
+        meridian_hybrid=False, meridian_fixed_ticks=False, build_tag=None):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -122,10 +132,15 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False):
         prepare_ares.set_value(lines, path, "None")
 
     rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps,
-                          meridian_bloom_sweep=bloom,meridian_brass_sweep=brass,meridian_moonlab=moonlab)
+                          meridian_bloom_sweep=bloom,meridian_brass_sweep=brass,meridian_moonlab=moonlab,
+                          meridian_hybrid=meridian_hybrid,meridian_fixed_ticks=meridian_fixed_ticks,
+                          build_tag=build_tag)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
+            or manifest.get("meridian_hybrid",False)!=meridian_hybrid
+            or manifest.get("meridian_fixed_ticks",False)!=meridian_fixed_ticks
+            or manifest.get("build_tag")!=build_tag
             or manifest["meridian_lamp_sweep"]!=lamps
             or manifest["meridian_bloom_sweep"]!=bloom
             or manifest["meridian_brass_sweep"]!=brass or manifest["meridian_moonlab"]!=moonlab
@@ -142,7 +157,7 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False):
     if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
         raise ValueError("ROM or emulator changed during sweep")
     object_cache.assert_unchanged(manifest["input_hashes"])
-    report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab)
+    report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab,fixed_ticks=meridian_fixed_ticks)
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],

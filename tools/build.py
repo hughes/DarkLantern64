@@ -160,11 +160,15 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
-              meridian_patrol=None, jobs=None):
+              meridian_patrol=None, jobs=None, meridian_hybrid=False, meridian_fixed_ticks=False):
     if jobs is None:
         jobs = min(8, os.cpu_count() or 1)
     if type(jobs) is not int or jobs < 1:
         raise ValueError("jobs must be a positive integer")
+    if meridian_hybrid and not meridian:
+        raise ValueError("--hybrid requires --meridian")
+    if meridian_fixed_ticks and not (meridian and meridian_sweep and (meridian_brass_sweep or meridian_lamp_sweep)):
+        raise ValueError("Fixed ticks require a Meridian brass or lamp timing sweep")
     if meridian_patrol is not None and (meridian_patrol not in ("tracking","fixed","listen") or not meridian_vigil):
         raise ValueError("Patrol requires the Vigil lighting and capture controls")
     if meridian_vigil and (not meridian_procession or meridian_moonlab or meridian_afterglow or meridian_resident
@@ -323,6 +327,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-transport"
     if meridian:
         name += "-dust"
+    if meridian_hybrid:
+        name += "-hybrid"
+    if meridian_fixed_ticks:
+        name += "-fixed"
     if meridian_moonlab:
         name += "-moonlab"
     if meridian_motion:
@@ -478,6 +486,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     extra_headers = []
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
+        if meridian_hybrid:
+            common += ["-DDL_MERIDIAN_HYBRID=1"]
+        if meridian_fixed_ticks:
+            common += ["-DDL_MERIDIAN_FIXED_TICKS=1"]
         grade = MERIDIAN_PALETTES[meridian_palette]
         if grade:
             common += [f"-DDL_MERIDIAN_GRADE={grade}"]
@@ -867,6 +879,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "lantern_patches": lantern_patches if lantern_lab else None,
               "lantern_transitions": lantern_transitions,
               "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
+              "meridian_hybrid": meridian_hybrid, "meridian_fixed_ticks": meridian_fixed_ticks,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
               "meridian_palette": meridian_palette,
@@ -1068,6 +1081,7 @@ def main():
     fixtures = parser.add_mutually_exclusive_group()
     fixtures.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
+    parser.add_argument("--hybrid", action="store_true", help="Use the experimental static architecture renderer with --meridian")
     parser.add_argument("--moonlab", action="store_true", help="Use with --meridian to compare live window lighting and guard shadows")
     parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
                         help="Split the Lantern Lab wall across independently fitted palettes")
@@ -1129,7 +1143,8 @@ def main():
                             bafford_district_performance_test=args.bafford_district_performance_test,
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
                             clean_build=args.clean_build, build_tag=args.build_tag, jobs=args.jobs, lantern_lab=args.lantern_lab,
-                            lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab)
+                            lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab,
+                            meridian_hybrid=args.hybrid)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

@@ -1106,6 +1106,10 @@ int main(void) {
             input=(DlInput){0};
             menu=(DlLaunchInput){0};
             next_debug=false;
+#ifdef DL_MERIDIAN_FIXED_TICKS
+            /* Hold the simulation and camera path constant in both comparison ROMs. */
+            dt=2*DL_TICK_SECONDS;
+#endif
 #ifdef DL_MERIDIAN_MOON_SWEEP
             /* Match the entire patrol across modes without framebuffer dumps.
              * Keep the normal game, animation, audio and streaming work. */
@@ -1490,8 +1494,16 @@ int main(void) {
 #ifdef DL_MERIDIAN_SWEEP
         if(stats.frames <= MERIDIAN_END){
             unsigned phase=stats.frames % MERIDIAN_PASS;
+#ifdef DL_MERIDIAN_FIXED_TICKS
+            static unsigned phase_triangles;
+            if(phase==MERIDIAN_WARMUP)phase_triangles=0;
+            if(phase>MERIDIAN_WARMUP||!phase)phase_triangles+=dl_render_triangle_count();
+#endif
             if(phase==MERIDIAN_WARMUP || phase==0){
                 dl_profile_report();
+#ifdef DL_MERIDIAN_FIXED_TICKS
+                if(!phase)debugf("DL64 hybrid_workload triangles=%u\n",phase_triangles);
+#endif
 #ifdef DL_MERIDIAN_MOON_SWEEP
                 debugf("DL64 meridian_phase moon=%u phase=%s frames=%d\n",meridian_moon_mode,
 #elif defined(DL_MERIDIAN_LAMP_SWEEP)

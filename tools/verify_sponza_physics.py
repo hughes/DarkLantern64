@@ -13,23 +13,107 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools import compile_level
+from tools.asset_pack import content_path, resolve_asset_packs
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def fitted_proxies(data, scene, content, inputs):
+    """Reconstruct reviewed Fit Bounds edits from the exact exported OBJ files."""
+    owners = [e for e in scene["entities"] if e.get("collision_authoring", {}).get("mode") == "bounds"]
+    if not owners:
+        return {}
+    resolved, _, packs = resolve_asset_packs(scene, content)
+    inputs.update({path.relative_to(ROOT).as_posix(): digest(path) for _, path in packs})
+    assets = {a["id"]: a["uri"] for a in resolved["assets"]}
+    original = {a["id"]: a["uri"] for a in data["assets"]}
+    instances = {row["id"]: row for row in data["instances"]}
+    proxies = {row["id"]: row for row in data["colliders"]}
+    fitted = {}
+    for owner in owners:
+        ident, model, transform = owner["id"], owner["model"], owner["transform"]
+        spec = owner["collision_authoring"]
+        links = spec.get("colliders", [])
+        if (owner["kind"] != "static" or spec.get("version") != 1 or len(links) != 1 or
+                links[0] not in proxies or links[0] in fitted or ident not in instances or
+                model != instances[ident]["model"] or transform != instances[ident]["transform"] or
+                transform["rotation"] != [0, 0, 0] or transform["scale"] != [1, 1, 1] or
+                model not in original or assets.get(model) != original[model]):
+            raise ValueError("Invalid Sponza bounds owner: " + ident)
+        box = proxies[links[0]]
+        # Fit Bounds retains the original prism settings in Blender axes.
+        # Check the generator box as well as the fitted replacement.
+        f32 = compile_level.floor_float32
+        old = box["collider"]
+        sx, sy, sz = old["half_size"]
+        size = spec.get("parameters", {}).get("size", [])
+        if (old["shape"] != "box" or old["center"] != [0, 0, 0] or
+                spec.get("parameters", {}).get("center") != old["center"] or
+                box["transform"]["rotation"] != transform["rotation"] or
+                box["transform"]["scale"] != transform["scale"] or
+                list(map(f32, size)) != list(map(f32, (2*sx, 2*sz, 2*sy)))):
+            raise ValueError("Original Sponza prism differs from geometry: " + ident)
+        imports = [s for s in scene.get("blender_imports", {}).values() if ident in s["entities"]]
+        if len(imports) != 1 or imports[0]["revision"] < 1:
+            raise ValueError("Missing or ambiguous Blender bounds import: " + ident)
+        state = imports[0]
+        path = content_path(assets[model], content, {".obj"})
+        sha = inputs[path.relative_to(ROOT).as_posix()] = digest(path)
+        if (state["meshes"].get(model) != dict(source_sha256=sha, baseline_export_sha256=sha) or
+                state["entities"][ident] != {k: v for k, v in owner.items() if k not in ("id", "kind")}):
+            raise ValueError("Stale Blender bounds source: " + ident)
+
+        # collision_tools.fit_bounds works in float32. scene_bridge.collect
+        # transforms the parented box back to local coordinates and exports
+        # seven decimals. Reproduce that round trip, including cancellation.
+        vertices = compile_level.read_obj(path, textured=True)["vertices"]
+        center, half = [], []
+        for axis, values in enumerate(zip(*vertices)):
+            lo, hi = f32(min(values)), f32(max(values))
+            parent = f32(transform["position"][axis])
+            if parent != f32(box["transform"]["position"][axis]) or hi <= lo:
+                raise ValueError("Invalid Sponza bounds origin or extent: " + ident)
+            center.append(f32(f32(parent + f32(lo + hi) * .5) - parent))
+            half.append(f32(hi - lo) * .5)
+        x, y, z = center
+        a, b, c = half
+        # The review matrix uses Blender XYZ, whereas the game uses X,Z,-Y.
+        review = [a, 0, 0, x, 0, c, 0, -z, 0, 0, b, y, 0, 0, 0, 1]
+        local = dict(shape="box", center=[round(v, 7) for v in center], half_size=[round(v, 7) for v in half])
+        if (spec.get("review_boxes") != [[round(v, 5) for v in review]] or
+                state["entities"].get(box["id"]) != dict(transform=box["transform"], collider=local)):
+            raise ValueError("Blender proxy differs from fitted mesh: " + box["id"])
+        fitted[box["id"]] = local
+    return fitted
+
+
+def check_scene_colliders(data, scene, content, inputs):
+    entities = {row["id"]: row for row in scene["entities"]}
+    fitted = fitted_proxies(data, scene, content, inputs)
+    for row in data["colliders"]:
+        ident = row["id"]
+        if ident in fitted:
+            if entities.get(ident) != dict(row, kind="static", collider=fitted[ident]):
+                raise ValueError("Level collision differs from fitted mesh: " + ident)
+        elif (ident not in entities or
+              compile_level.collider(dict(row, kind="static")) != compile_level.collider(entities[ident])):
+            raise ValueError("Level collision differs from geometry: " + ident)
+    return sorted(fitted)
+
+
 def fixture(output, geometry=None, level=None):
     geometry = geometry or ROOT / "content/assets/sponza/geometry.json"
     data = json.loads(geometry.read_text())
-    authored = [dict(row, kind="static") for row in data["colliders"]]
     inputs = {geometry.relative_to(ROOT).as_posix(): digest(geometry)}
-    if level is not None:
+    fitted = []
+    if level is None:
+        authored = [dict(row, kind="static") for row in data["colliders"]]
+    else:
         scene = json.loads(level.read_text())
         entities = {row["id"]: row for row in scene["entities"]}
-        for row in authored:
-            if compile_level.collider(row) != compile_level.collider(entities[row["id"]]):
-                raise ValueError("Level collision differs from geometry: " + row["id"])
+        fitted = check_scene_colliders(data, scene, level.parent, inputs)
         authored = [row for row in scene["entities"] if "collider" in row]
         inputs[level.relative_to(ROOT).as_posix()] = digest(level)
     boxes = [compile_level.collider(row) for row in authored]
@@ -83,7 +167,7 @@ def fixture(output, geometry=None, level=None):
             ",.environment={.enabled=true," + environment + "}}; }")
     output.mkdir(parents=True, exist_ok=True)
     (output / "sponza_physics_fixture.h").write_text("\n".join(lines) + "\n")
-    return {"colliders": len(boxes), "input_sha256": inputs,
+    return {"colliders": len(boxes), "input_sha256": inputs, "fitted_proxies": fitted,
             "collision_and_routes_sha256": hashlib.sha256(json.dumps(
                 [boxes, data["stair_routes"]], sort_keys=True).encode()).hexdigest(),
             "routes": data["stair_routes"], "level_colliders_included": level is not None}
@@ -108,7 +192,8 @@ def verify(output, level=None):
         raise RuntimeError("Sponza actual-core traversal failed:\n" + result.stdout + result.stderr)
     report.update(json.loads(result.stdout))
     report["input_sha256"].update({p.relative_to(ROOT).as_posix(): digest(p) for p in
-                                   [*sources, ROOT / "src/game.h", ROOT / "src/enemy_types.def", Path(__file__)]})
+                                   [*sources, ROOT / "src/game.h", ROOT / "src/enemy_types.def", Path(__file__),
+                                    ROOT / "tools/compile_level.py", ROOT / "tools/asset_pack.py"]})
     report["compiler"] = subprocess.run([compiler, "--version"], env=env, check=True,
                                          capture_output=True, text=True).stdout.splitlines()[0]
     report["scope"] = "Actual dl_game_update and public collision/LOS APIs; host behavior proof, not N64 performance."

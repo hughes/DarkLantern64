@@ -1053,7 +1053,7 @@ int main(void) {
 #ifdef DL_RENDER_T3D
     /* One scanning, one queued, one being prepared. This lets the CPU prepare
      * poses while RSP/RDP finish the preceding frame (153,600 extra bytes). */
-#ifdef DL_MERIDIAN
+#if defined(DL_MERIDIAN) || defined(DL_RENDER_AA)
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE_ANTIALIAS);
 #else
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);

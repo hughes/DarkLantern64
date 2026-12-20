@@ -46,8 +46,7 @@ class RunnerTests(unittest.TestCase):
         manifest = json.loads(path.read_bytes())
         expected = next(row for row in manifest["checks"] if row["id"] == "portable-python")
         self.assertEqual(spec, expected)
-        self.assertEqual(len(spec["known_failures"]), 1)
-        self.assertIn("sponza-collision-parapet-north", spec["known_failures"][0]["message_pattern"])
+        self.assertEqual(spec["known_failures"], [])
 
     def test_temp_utf8_and_canonical_import_namespace_with_retained_input_identity(self):
         self.cases("""    def test_environment(self):

@@ -145,6 +145,15 @@ def build_runtime_debug_map(catalog, build_id, rom_sha256, render_options=None):
     return dict(schema_version=1, build_id=build_id, rom_sha256=rom_sha256, levels=levels)
 
 
+def default_scene_hybrid(renderer, *, bundle, meridian, lantern_lab):
+    """Only resident scenes use the shared path by default.
+
+    Meridian selects its own packet renderer. Bundle builds also have to
+    budget for two live working sets during streamed level transitions.
+    """
+    return renderer == "t3d" and bundle is None and not (meridian or lantern_lab)
+
+
 def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=False,
               scale_bench=False, disable_model_cull=False, *, bundle=None,
               start_level=None, start_preset=None, menu_test=False, renderer="t3d",
@@ -161,7 +170,17 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
               meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
-              meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False):
+              meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False,
+              scene_hybrid=None, hardware_aa=False, scene_detail=False):
+    scene_default = default_scene_hybrid(renderer, bundle=bundle, meridian=meridian, lantern_lab=lantern_lab)
+    if scene_hybrid is None:
+        scene_hybrid = scene_default
+    if (scene_hybrid or hardware_aa or scene_detail) and renderer != "t3d":
+        raise ValueError("Hybrid rendering, hardware AA and detail pages require the Tiny3D renderer")
+    if meridian and (scene_hybrid or scene_detail):
+        raise ValueError("Use Meridian's dedicated hybrid and detail path for --meridian")
+    if scene_detail and lantern_lab:
+        raise ValueError("Lantern Lab controls its own texture bindings")
     if jobs is None:
         jobs = min(8, os.cpu_count() or 1)
     if type(jobs) is not int or jobs < 1:
@@ -343,6 +362,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-dust"
     if meridian and not meridian_hybrid:
         name += "-baseline"
+    if scene_hybrid != scene_default:
+        name += "-hybrid" if scene_hybrid else "-baseline"
+    if hardware_aa and not meridian:
+        name += "-aa"
+    if scene_detail:
+        name += "-detail"
     if meridian_fixed_ticks:
         name += "-fixed"
     if meridian_one_tick:
@@ -427,8 +452,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         except ModuleNotFoundError:
             from tools.build_tiny3d import build_library, BUILD_SOURCE as t3d_source, REVISION as t3d_revision, patch_inputs
         # The frozen stock dependency facade supports the original API.
-        tiny3d_options = {"prelit": True} if meridian_prelit else {}
-        if meridian_prelit:
+        tiny3d_options = {"prelit": True} if meridian_prelit or scene_hybrid else {}
+        if meridian_prelit or scene_hybrid:
             try:
                 from build_tiny3d import build_source
             except ModuleNotFoundError:
@@ -447,6 +472,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         if renderer == "t3d":
             t3d_library = build_library(sdk, **tiny3d_options)
     content = catalog["levels"][0]["content"]
+    detail_report = None
+    if scene_detail:
+        try:
+            from detail_pages import prepare as prepare_pages
+        except ModuleNotFoundError:
+            from tools.detail_pages import prepare as prepare_pages
+        detail_header, detail_report = prepare_pages(catalog, bundle_output, work)
+        if detail_report["page_count"]:
+            catalog["rom_assets"].append(dict(kind="detail", **{
+                key: detail_report[key] for key in ("path", "bytes", "sha256")}))
     texture_report = catalog["textures"] if bundle is not None else catalog["levels"][0]["textures"]
     bins = sdk / "bin"
     lib = sdk / "mips64-elf/lib"
@@ -513,6 +548,14 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if disable_render_diagnostics:
         common += ["-DDL_DISABLE_RENDER_DIAGNOSTICS=1"]
     extra_headers = []
+    if scene_hybrid:
+        common += ["-DDL_RENDER_HYBRID=1", "-DDL_RENDER_PRELIT=1"]
+    if hardware_aa and not meridian:
+        common += ["-DDL_RENDER_AA=1"]
+    if scene_detail:
+        extra_headers.append(detail_header)
+        if detail_report["page_count"]:
+            common += ["-DDL_RENDER_DETAIL=1"]
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
         if meridian_hybrid:
@@ -910,6 +953,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         {"bake_enabled": not disable_lighting_bake, "renderer": renderer, "reporting_enabled": not disable_render_diagnostics}), indent=2) + "\n", encoding="utf-8")
     report = {"signature": signature, "compiler": compiler_version, "sdk": str(sdk),
               "renderer": renderer, "renderer_dependency": renderer_dependency, "kernel_flags": kernel_flags,
+              "scene_hybrid": scene_hybrid, "hardware_aa": hardware_aa or meridian,
+              "scene_detail": scene_detail, "detail_pages": detail_report,
               "source_sha256": source_sha256, "rom": str(rom.relative_to(ROOT)),
               "rom_bytes": rom.stat().st_size, "rom_sha256": rom_sha256,
               "runtime_trace": runtime_trace, "runtime_debug_map": str(debug_map_path.relative_to(ROOT)),
@@ -1127,7 +1172,11 @@ def main():
     fixtures.add_argument("--lantern-lab", action="store_true", help="Build the standalone two-lamp Tiny3D experiment")
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
     parser.add_argument("--hybrid", action=argparse.BooleanOptionalAction,
-                        help="Use hybrid rendering for --meridian (default). Use --no-hybrid for the Tiny3D baseline")
+                        help="Use static packets and the prelit overlay (default for standalone Tiny3D levels and Meridian)")
+    parser.add_argument("--hardware-aa", action="store_true",
+                        help="Use RDP coverage and VI antialiasing on Tiny3D scenes (already on for Meridian)")
+    parser.add_argument("--detail-pages", action="store_true",
+                        help="Cook and stream extra texture detail for eligible scene materials")
     parser.add_argument("--moonlab", action="store_true", help="Use with --meridian to compare live window lighting and guard shadows")
     parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
                         help="Split the Lantern Lab wall across independently fitted palettes")
@@ -1190,7 +1239,9 @@ def main():
                             runtime_trace=args.runtime_trace, disable_render_diagnostics=args.disable_render_diagnostics,
                             clean_build=args.clean_build, build_tag=args.build_tag, jobs=args.jobs, lantern_lab=args.lantern_lab,
                             lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab,
-                            meridian_hybrid=args.hybrid)
+                            meridian_hybrid=args.hybrid if args.meridian else None,
+                            scene_hybrid=None if args.meridian else args.hybrid,
+                            hardware_aa=args.hardware_aa, scene_detail=args.detail_pages)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

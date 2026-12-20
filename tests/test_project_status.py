@@ -12,8 +12,6 @@ from tools.project_status import (Inspector, canonical_sha256, collect_status,
                                   sessions_status, validation_status)
 
 ROOT = Path(__file__).resolve().parents[1]
-KNOWN = "test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors"
-MESSAGE = "ValueError: Level collision differs from geometry: sponza-collision-parapet-north"
 
 
 class ProjectStatusTests(unittest.TestCase):
@@ -139,16 +137,30 @@ class ProjectStatusTests(unittest.TestCase):
         rom.unlink()
         self.assertEqual(self.status()["scenes"][0]["rom"]["status"], "incomplete")
 
+    def test_retired_sponza_error_is_a_failure_even_in_an_old_report(self):
+        failure = dict(id="test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors",
+                       message="ValueError: Level collision differs from geometry: sponza-collision-parapet-north")
+        report = dict(tests_run=1, failures=[failure], skipped_tests=[], status="known_failure", accepted=True)
+        row = validation_status(Inspector(self.root), self.root / "summary.json", report)
+        self.assertEqual(row["outcome"], "failing")
+        self.assertFalse(row["known_fixture_failures"])
+
     def test_validation_reclassifies_exact_known_failure_without_hiding_new_error(self):
+        known, message = "fixture.Cases.test_expected_error", "ValueError: fixture mismatch"
+        path = "tools/acceptance_manifest.json"
+        manifest = json.loads((self.root / path).read_bytes())
+        spec = next(check for check in manifest["checks"] if check["id"] == "portable-python")
+        spec["known_failures"] = [dict(id=known, message_pattern=message)]
+        self.write(path, manifest)
         inspector = Inspector(self.root)
         files = inspector.inventory()
-        result = dict(tests_run=2, failures=[dict(id=KNOWN, message=MESSAGE)], skipped_tests=[])
+        result = dict(tests_run=2, failures=[dict(id=known, message=message)], skipped_tests=[])
         report = dict(inputs=dict(files=files, source_sha256=canonical_sha256(files)),
                       results=[dict(id="portable-python", required=True, status="known_failure", result=result)])
         row = validation_status(inspector, self.root / "summary.json", report)
         self.assertEqual(row["outcome"], "known_failure")
-        self.assertEqual(row["known_fixture_failures"][0]["id"], KNOWN)
-        result["failures"].append(dict(id=KNOWN, message=MESSAGE + "\nPermissionError: new regression"))
+        self.assertEqual(row["known_fixture_failures"][0]["id"], known)
+        result["failures"].append(dict(id=known, message=message + "\nPermissionError: new regression"))
         row = validation_status(inspector, self.root / "summary.json", report)
         self.assertEqual(row["outcome"], "failing")
         self.assertEqual(len(row["known_fixture_failures"]), 1)

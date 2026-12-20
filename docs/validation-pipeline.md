@@ -113,11 +113,10 @@ and `--skip-editor` / `--skip-rom` produce explicit required skips, rather than
 silently claiming a full pass. Capture-only and fixed-dt results never certify
 strict timing.
 
-The manifest permits one existing Sponza fixture error by exact unittest ID
-and terminal exception text. The report retains the entire traceback and calls
-it `known_failure`, with `passed:false`; a new error in that testcase, a chained
-new exception, or the same error in another testcase fails. Two optional
-installed-asset skips and one Windows symlink-capability skip are declared by
+The current manifest accepts no fixture failures. The Sponza physics check
+verifies the original collision boxes and reconstructs the four reviewed
+Blender fits from their exported meshes. A mismatch fails acceptance.
+Two optional installed-asset skips and one Windows symlink-capability skip are declared by
 exact testcase and skip reason. The symlink allowance matches only WinError
 1314, the expected privilege message and that testcase's paired paths; another
 error or another testcase remains incomplete. Other skips, including a missing

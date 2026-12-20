@@ -80,9 +80,8 @@ and removes that temporary tree. It retains each structured report under
 source-file inventory/hash and acceptance-manifest identity. Inputs changed
 during execution produce a stale result. Failure and skip classification comes
 from the same [acceptance manifest](../tools/acceptance_manifest.json) used by
-the project pipeline: only its exact Sponza test ID and terminal exception are
-an accepted `known_failure`; the failure remains visible and is not a pure
-pass. Declared absent local assets and OS capabilities have separate lists.
+the project pipeline. The current manifest accepts no fixture failures.
+Declared absent local assets and OS capabilities have separate lists.
 Any new failure, undeclared skip or zero-test discovery returns nonzero.
 
 `python tools/build.py --test` runs this Python entry point followed by portable

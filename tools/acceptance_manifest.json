@@ -18,10 +18,7 @@
       "id": "portable-python", "kind": "python_unittest", "required": true,
       "profiles": ["portable", "host", "all"], "dependencies": [],
       "start_directory": "tests", "pattern": "test_*.py", "classification": "portable",
-      "known_failures": [{
-        "id": "test_sponza_physics.AuthoredSponzaPhysics.test_actual_core_traverses_authored_stairs_and_respects_stacked_floors",
-        "message_pattern": "ValueError: Level collision differs from geometry: sponza-collision-parapet-north"
-      }],
+      "known_failures": [],
       "allowed_skips": [
         {"id": "test_character_assets.CharacterAssetTests.test_blender_guard_generated_c_matches_cooked_reference", "message_pattern": "Blender guard example is not installed"},
         {"id": "test_thief_objects.InstalledThiefObjectsTests.test_bafford_placements_and_loot_total", "message_pattern": "Set DL_THIEF_GOLD to verify locally installed source assets"},

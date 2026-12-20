@@ -2,8 +2,15 @@
  * Only current and candidate working views retain packed geometry. */
 enum { GPU_FRAMES=3, GPU_PACK_VERTICES=32, GPU_COPY_BYTES=1024, GPU_COMMAND_INDICES=96 };
 static const float gpu_units=64.0f;
-#ifdef DL_MERIDIAN_HYBRID
-#include "meridian_packets.h"
+#if defined(DL_MERIDIAN_HYBRID) || defined(DL_RENDER_HYBRID)
+#define DL_GPU_PACKETS
+#include "render_packets.h"
+#endif
+#if defined(DL_MERIDIAN_PRELIT) || defined(DL_RENDER_PRELIT)
+#define DL_GPU_PRELIT
+#endif
+#ifdef DL_RENDER_HYBRID
+#include "render_packet_view.h"
 #endif
 typedef struct {
     uint64_t stream_key;
@@ -15,6 +22,9 @@ typedef struct {
     GpuMeshKey mesh;
     int texture_width,texture_height;
     bool double_sided;
+#ifdef DL_RENDER_HYBRID
+    bool packet_draw;
+#endif
 } GpuKey;
 typedef struct {
     DlRenderBatches batches;
@@ -35,13 +45,16 @@ typedef struct {
     T3DVertPacked *vertices[GPU_FRAMES][2];
     T3DMat4FP *matrices[GPU_FRAMES];
     rspq_block_t **commands;
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
     DlRoomPacket *packets;
     unsigned packet_bytes;
 #endif
     unsigned command_count,commands_written;
     int color_state[GPU_FRAMES];
     bool color_fog[GPU_FRAMES];
+#ifdef DL_RENDER_HYBRID
+    bool packet_translation;
+#endif
 #ifdef DL_MERIDIAN
     bool color_highlight[GPU_FRAMES];
     uint8_t lantern_lift[GPU_FRAMES];
@@ -56,6 +69,9 @@ typedef struct {
 #endif
     DlRenderPoseCache transform;
 } GpuModel;
+#ifdef DL_GPU_PACKETS
+#include "render_packets.inc"
+#endif
 #ifdef DL_MERIDIAN_HYBRID
 #include "meridian_static.inc"
 #endif
@@ -83,7 +99,7 @@ static const DlLevel *gpu_pending_level;
 static bool gpu_preparing,gpu_initial_prepare;
 static unsigned gpu_prepare_index,gpu_reused,gpu_built,gpu_step_calls;
 static uint32_t gpu_step_max;
-static size_t gpu_peak_bytes;
+static size_t gpu_peak_bytes,gpu_staged_union_bytes,gpu_staged_view_bytes;
 static T3DViewport gpu_viewports[GPU_FRAMES];
 static rspq_syncpoint_t gpu_fences[GPU_FRAMES];
 static unsigned gpu_frame;
@@ -117,7 +133,16 @@ static float gpu_vertex_fog[MAX_MESH_VERTICES];
 #endif
 static uint64_t gpu_probe_ticks,gpu_normal_ticks,gpu_color_ticks;
 static uint32_t gpu_lighting_frames;
+#ifdef DL_RENDER_HYBRID
+static uint32_t gpu_packets_tested,gpu_packets_drawn,gpu_packet_triangles;
+#endif
 static void gpu_report(void){
+#ifdef DL_RENDER_HYBRID
+    debugf("DL64 hybrid_packets frames=%lu tested=%lu drawn=%lu triangles=%lu\n",
+        (unsigned long)gpu_lighting_frames,(unsigned long)gpu_packets_tested,
+        (unsigned long)gpu_packets_drawn,(unsigned long)gpu_packet_triangles);
+    gpu_packets_tested=gpu_packets_drawn=gpu_packet_triangles=0;
+#endif
     debugf("DL64 rsp_lighting frames=%lu probe_ticks=%llu normal_ticks=%llu color_upload_ticks=%llu ticks_per_second=%lu\n",
         (unsigned long)gpu_lighting_frames,(unsigned long long)gpu_probe_ticks,
         (unsigned long long)gpu_normal_ticks,(unsigned long long)gpu_color_ticks,(unsigned long)TICKS_PER_SECOND);
@@ -150,6 +175,12 @@ static GpuKey gpu_key(const DlGame *g,unsigned index){
         key.texture_width=g->level->textures[instance->texture].width;
         key.texture_height=g->level->textures[instance->texture].height;
     }
+#ifdef DL_RENDER_HYBRID
+    key.packet_draw=dl_packet_candidate(instance,mesh);
+#if DL_LANTERN_PATCHES == 2
+    if(key.texture_width)key.packet_draw=false; /* Preserve the lab's mid-mesh binding. */
+#endif
+#endif
     return key;
 }
 static bool gpu_mesh_key_equal(const GpuMeshKey *a,const GpuMeshKey *b){
@@ -158,6 +189,10 @@ static bool gpu_mesh_key_equal(const GpuMeshKey *a,const GpuMeshKey *b){
         a->index_count==b->index_count&&a->has_uvs==b->has_uvs&&a->has_normals==b->has_normals;
 }
 static bool gpu_key_equal(const GpuKey *a,const GpuKey *b){
+#ifdef DL_RENDER_HYBRID
+    /* A static and a moving copy can share mesh data, never draw commands. */
+    if(a->packet_draw!=b->packet_draw)return false;
+#endif
     return gpu_mesh_key_equal(&a->mesh,&b->mesh)&&a->texture_width==b->texture_width&&
         a->texture_height==b->texture_height&&a->double_sided==b->double_sided;
 }
@@ -171,7 +206,7 @@ static void gpu_free_resource(GpuResource *entry){
 #endif
     for(unsigned i=0;i<model->commands_written;++i)rspq_block_free(model->commands[i]);
     free(model->commands);
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
     free(model->packets);
 #endif
     for(unsigned frame=0;frame<GPU_FRAMES;++frame){
@@ -192,8 +227,11 @@ static void gpu_free_resource(GpuResource *entry){
  * The current scene's CPU model/lighting arrays are never touched by these jobs. */
 static struct {
     unsigned stage,extent_vertex,uv_batch,allocation,pack_vertex,copy_buffer,copy_offset,command_batch,command_index;
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
     unsigned packet_cursor;
+#endif
+#ifdef DL_RENDER_HYBRID
+    DlPacketPlan plan;
 #endif
     float extent;
     int16_t *uvs;
@@ -221,11 +259,11 @@ static void gpu_release(void){
     memset(gpu_models,0,sizeof gpu_models);gpu_model_count=0;
     memset(gpu_fences,0,sizeof gpu_fences);gpu_frame=0;gpu_peak_bytes=0;
 }
-static size_t gpu_data_bytes(void){
+static size_t gpu_data_bytes(bool pending_only){
     size_t bytes=0;
     for(unsigned i=0;i<MAX_MODELS;++i)if(gpu_resources[i].model.mesh)gpu_resources[i].model.mesh->accounted=false;
     for(unsigned i=0;i<MAX_MODELS;++i){
-        const GpuResource *entry=&gpu_resources[i];if(!entry->allocated)continue;
+        const GpuResource *entry=&gpu_resources[i];if(!entry->allocated||(pending_only&&!entry->pending))continue;
         const GpuModel *model=&entry->model;GpuMesh *shared=model->mesh;
         if(shared){
             if(!shared->accounted)bytes+=sizeof *shared+shared->batches.allocated_bytes+
@@ -242,7 +280,7 @@ static size_t gpu_data_bytes(void){
             }
         }
         if(model->commands)bytes+=model->command_count*sizeof *model->commands;
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
         bytes+=model->packet_bytes;
 #endif
     }
@@ -271,9 +309,11 @@ static void gpu_prepare_begin(const DlGame *g){
     assertf(union_vertices<=MAX_VERTICES,"RSP current/candidate vertex union exceeds %d",MAX_VERTICES);
 }
 static GpuResource *gpu_pending_resource(unsigned index){
-    GpuModel *model=gpu_pending_models[index];
-    for(unsigned i=0;i<MAX_MODELS;++i)if(&gpu_resources[i].model==model)return &gpu_resources[i];
-    assertf(false,"Invalid pending RSP resource");return NULL;
+    /* Every candidate points to the first member of a live pool entry. */
+    _Static_assert(offsetof(GpuResource,model)==0,"GpuModel must lead its resource");
+    GpuResource *entry=(GpuResource *)gpu_pending_models[index];
+    assertf(entry&&entry->pending,"Invalid pending RSP resource");
+    return entry;
 }
 static bool gpu_pending_bounds(unsigned index,DlVec3 *minimum,DlVec3 *maximum){
     if(index>=gpu_pending_count)return false;
@@ -410,9 +450,25 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
 #ifdef DL_MERIDIAN_HYBRID
         if(hybrid_eligible(&g->level->models[index],mesh)){
             gpu_job.packet_cursor=hybrid_allocate(model,mesh,batches);
-        }else
+        }
+#elif defined(DL_RENDER_HYBRID)
+        if(entry->key.packet_draw){
+            DlPacketPlan *plan=&gpu_job.plan;
+            if(!dl_packet_plan_step(plan,mesh,batches))return;
+            unsigned headers=dl_packet_headers(plan->count);
+            if(dl_packet_budget(plan->count,batches,GPU_COMMAND_INDICES))
+                model->packets=memalign(16,headers+plan->bytes);
+            if(model->packets){
+                model->command_count=plan->count;
+                model->packet_bytes=headers+plan->bytes;
+                gpu_job.packet_cursor=headers;
+            }
+        }
 #endif
-        for(unsigned b=0;b<batches->batch_count;++b)model->command_count+=(batches->batches[b].index_count+GPU_COMMAND_INDICES-1)/GPU_COMMAND_INDICES;
+#ifdef DL_GPU_PACKETS
+        if(!model->packets)
+#endif
+            for(unsigned b=0;b<batches->batch_count;++b)model->command_count+=(batches->batches[b].index_count+GPU_COMMAND_INDICES-1)/GPU_COMMAND_INDICES;
 #ifdef DL_MERIDIAN
         if(!strcmp(g->level->models[index].id,"body-pier-shade")){
             model->command_count+=7;
@@ -435,7 +491,7 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
     if(gpu_job.stage==8){
         if(gpu_job.command_batch<batches->batch_count){
             const DlRenderBatch *batch=&batches->batches[gpu_job.command_batch];
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
             if(model->packets){
                 gpu_job.command_index+=hybrid_record(model,mesh,batch,gpu_job.command_index,&gpu_job.packet_cursor);
                 if(gpu_job.command_index==batch->index_count){gpu_job.command_index=0;++gpu_job.command_batch;}
@@ -478,7 +534,7 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
                     t3d_matrix_set(t3d_segment_address(T3D_SEGMENT_2,(void*)(group->bone*sizeof(T3DMat4FP))),false);
                 t3d_vert_load(t3d_segment_address(T3D_SEGMENT_1,(void*)((batch->vertex_offset+group->vertex_start)/2*sizeof(T3DVertPacked))),group->vertex_start,group->vertex_count);
             }
-#ifdef DL_MERIDIAN_PRELIT
+#ifdef DL_GPU_PRELIT
             t3d_tri_draw_inline(batches->indices+batch->index_offset+gpu_job.command_index,
                                 end-gpu_job.command_index);
 #else
@@ -497,8 +553,8 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         if(!strcmp(g->level->models[index].id,"body-pier-shade"))
             model->command_count=model->commands_written;
 #endif
-#ifdef DL_MERIDIAN_HYBRID
-        assertf(gpu_job.packet_cursor==model->packet_bytes,"Incomplete Meridian strip storage");
+#ifdef DL_GPU_PACKETS
+        assertf(gpu_job.packet_cursor==model->packet_bytes,"Incomplete static packet storage");
 #endif
         free(gpu_job.uvs);memset(&gpu_job,0,sizeof gpu_job);entry->ready=true;
     }
@@ -515,14 +571,27 @@ static bool gpu_prepare_step(const DlGame *g,uint32_t tick_budget){
         gpu_job_quantum(g,gpu_pending_resource(gpu_prepare_index),gpu_prepare_index);
     }while((uint32_t)(TICKS_READ()-start)<tick_budget);
     while(gpu_prepare_index<gpu_pending_count&&gpu_pending_resource(gpu_prepare_index)->ready)++gpu_prepare_index;
+    bool ready=gpu_prepare_index==gpu_pending_count;
+    if(ready&&!gpu_initial_prepare){
+        /* Count the union and next view while the candidate is immutable.
+         * Leave a tail of the preparation slice for both scans. A cancelled
+         * candidate never updates the published peak. Shared meshes are
+         * counted once per view, even if their first owner is retiring. */
+        if(tick_budget>=TICKS_PER_SECOND/1000&&
+           (uint32_t)(TICKS_READ()-start)>tick_budget-tick_budget/4)ready=false;
+        else{
+            gpu_staged_union_bytes=gpu_data_bytes(false);
+            gpu_staged_view_bytes=gpu_data_bytes(true);
+        }
+    }
     uint32_t elapsed=TICKS_READ()-start;if(elapsed>gpu_step_max)gpu_step_max=elapsed;++gpu_step_calls;
-    return gpu_prepare_index==gpu_pending_count;
+    return ready;
 }
 static void gpu_prepare_commit(const DlGame *g){
     assertf(gpu_preparing&&g->level==gpu_pending_level&&gpu_prepare_index==gpu_pending_count,"Incomplete staged RSP publication");
-    size_t union_bytes=gpu_data_bytes();if(union_bytes>gpu_peak_bytes)gpu_peak_bytes=union_bytes;
+    size_t union_bytes=gpu_initial_prepare?gpu_data_bytes(false):gpu_staged_union_bytes;
+    if(union_bytes>gpu_peak_bytes)gpu_peak_bytes=union_bytes;
     gpu_wait_fences();
-    for(unsigned i=0;i<MAX_MODELS;++i)gpu_resources[i].current=false;
     memcpy(gpu_models,gpu_pending_models,sizeof gpu_models);gpu_model_count=gpu_pending_count;
     unsigned retired=0,batches=0,loads=0;
     for(unsigned i=0;i<MAX_MODELS;++i){GpuResource *entry=&gpu_resources[i];
@@ -532,6 +601,11 @@ static void gpu_prepare_commit(const DlGame *g){
     }
     for(unsigned i=0;i<gpu_model_count;++i){const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         gpu_update_pose(g,(int)i,instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation);
+#ifdef DL_RENDER_HYBRID
+        /* A reused stream resource may have a different placement this time. */
+        GpuModel *packet_model=gpu_models[i];
+        packet_model->packet_translation=packet_model->packets&&dl_packet_translation(instance,packet_model->mesh->packed_units);
+#endif
 #ifdef DL_MERIDIAN
         GpuModel *model=gpu_models[i];
         model->room_pose=instance->role==DL_MODEL_STATIC&&!mesh->animation&&model->mesh->packed_units==1024&&
@@ -550,12 +624,15 @@ static void gpu_prepare_commit(const DlGame *g){
     trim_patch_prepare(g);
 #endif
 #endif
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
     unsigned packet_models=0,packets=0,faces=0,packet_bytes=0;
     for(unsigned i=0;i<gpu_model_count;++i){
         const GpuModel *m=gpu_models[i];
         if(!m->packets)continue;
-        assertf(m->commands_written==m->command_count&&m->room_pose,"Invalid static packet set");
+        assertf(m->commands_written==m->command_count,"Incomplete static packet set");
+#ifdef DL_MERIDIAN_HYBRID
+        assertf(m->room_pose,"Invalid static packet pose");
+#endif
         ++packet_models;
         packets+=m->command_count;
         packet_bytes+=m->packet_bytes;
@@ -564,7 +641,7 @@ static void gpu_prepare_commit(const DlGame *g){
     debugf("DL64 hybrid_ready models=%u packets=%u triangles=%u packet_bytes=%u\n",
            packet_models,packets,faces,packet_bytes);
 #endif
-    size_t bytes=gpu_data_bytes();
+    size_t bytes=gpu_initial_prepare?gpu_data_bytes(false):gpu_staged_view_bytes;
     debugf("DL64 rsp_cache reused=%u built=%u retired=%u models=%u data_bytes=%lu peak_data_bytes=%lu step_calls=%u max_step_ticks=%lu ticks_per_second=%lu scope=packed_data_excluding_rsp_blocks\n",
         gpu_reused,gpu_built,retired,gpu_model_count,(unsigned long)bytes,(unsigned long)gpu_peak_bytes,gpu_step_calls,(unsigned long)gpu_step_max,(unsigned long)TICKS_PER_SECOND);
     debugf("DL64 rsp_ready backend=tiny3d buffers=%d cache_vertices=70 batches=%u vertex_loads=%u data_bytes=%lu units_per_meter=64 pose_cache_bytes=%u\n",
@@ -911,6 +988,22 @@ static void hybrid_draw_piers(const GpuModel *model,int replaced){
 #endif
 #include "meridian_detail.inc"
 #endif
+#ifdef DL_RENDER_HYBRID
+static void gpu_draw_packets(const GpuModel *model,const DlModelInstance *instance,
+                             const DlPacketView *view,DlVec3 eye){
+    DlVec3 local_eye=sub(eye,instance->position);
+    bool cull=view&&model->packet_translation&&dl_packet_in_range(local_eye);
+    gpu_packets_tested+=model->command_count;
+    for(unsigned n=0;n<model->command_count;++n){
+        const DlRoomPacket *run=&model->packets[n];
+        if(cull&&!dl_packet_visible(view,local_eye,run))continue;
+        rspq_block_run(model->commands[n]);
+        ++gpu_packets_drawn;
+        gpu_packet_triangles+=run->indices/3;
+        submitted_triangles+=run->indices/3;
+    }
+}
+#endif
 static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN_WINDOW
     glass_active=false;
@@ -945,6 +1038,15 @@ static void geometry_gpu(const DlGame *g){
 #endif
     chamber_planes(planes,&camera);
 #endif
+#ifdef DL_RENDER_HYBRID
+    const GpuModel *bound_packet=NULL;
+#ifdef DL_DISABLE_MODEL_CULL
+    const DlPacketView *packet_view=NULL;
+#else
+    DlPacketView packet_planes=dl_packet_view(camera.right,camera.up,camera.forward,&frustum);
+    const DlPacketView *packet_view=&packet_planes;
+#endif
+#endif
     uint32_t revision=dl_game_lighting_revision(g);
     bool lighting_changed=cached_door!=revision;
     ++animation_frames;visible_models=transformed_vertices=0;submitted_triangles=texture_uploads=0;
@@ -952,7 +1054,7 @@ static void geometry_gpu(const DlGame *g){
     unsigned animated=0,drawn=0,full=0,overlays=0;int bound_texture=-2;
     mark=dl_profile_mark();
     t3d_frame_start();t3d_viewport_attach(&gpu_viewports[frame]);
-#ifdef DL_MERIDIAN
+#if defined(DL_MERIDIAN) || defined(DL_RENDER_AA)
     rdpq_mode_antialias(AA_STANDARD);
 #else
     rdpq_mode_antialias(AA_NONE);
@@ -972,7 +1074,7 @@ static void geometry_gpu(const DlGame *g){
         const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         ModelCache *cache=&models[i];GpuModel *model=gpu_models[i];
         bool dynamic=instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation;
-#ifdef DL_MERIDIAN_HYBRID
+#ifdef DL_GPU_PACKETS
         /* Make queued work available while the CPU prepares the next
          * group of models or evaluates a pose. No wait or draw reorder. */
         if(!(i&15)||mesh->animation)rspq_flush();
@@ -981,6 +1083,9 @@ static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN
         /* Static poses and their bounds were initialized at scene commit. */
         if(dynamic||instance->role==DL_MODEL_DOOR)
+#elif defined(DL_RENDER_HYBRID)
+        bool fixed=instance->role==DL_MODEL_STATIC&&!mesh->animation;
+        if(!fixed)
 #endif
             gpu_update_pose(g,i,dynamic);
         const ModelPose *pose=&model->transform.pose;
@@ -994,9 +1099,24 @@ static void geometry_gpu(const DlGame *g){
                        dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
         if(cache->visible&&model->room_pose&&mesh->uvs)
             cache->visible=chamber_visible(planes,model->mesh->minimum,model->mesh->maximum);
+#elif defined(DL_RENDER_HYBRID)
+        cache->visible=(fixed||dl_game_model_visible(g,instance))&&
+                       dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
 #else
         cache->visible=dl_game_model_visible(g,instance)&&dl_render_sphere_visible(&frustum,center,cache->bounds_radius);
 #endif
+#endif
+#ifdef DL_RENDER_HYBRID
+        /* A single packet covers the entire model. Test it once, before
+         * matrix packing, color uploads or texture binds for either side. */
+        if(cache->visible&&model->packets&&model->command_count==1){
+            gpu_packets_tested+=1+instance->double_sided;
+            if(packet_view&&model->packet_translation){
+                DlVec3 eye=sub(camera.eye,instance->position);
+                if(dl_packet_in_range(eye))cache->visible=dl_packet_visible(packet_view,eye,model->packets);
+            }
+        }
+        bool reuse_matrix=false;
 #endif
         bool grouped=mesh->animation&&mesh->normals&&instance->role==DL_MODEL_GUARD;
         if(cache->visible){
@@ -1017,6 +1137,15 @@ static void geometry_gpu(const DlGame *g){
             if(model->room_pose){
                 if(room_matrix)count=0;
                 else room_matrix=model->matrices[frame];
+            }
+#elif defined(DL_RENDER_HYBRID)
+            /* Consecutive streamed material groups can share an origin.
+             * Any draw with another transform invalidates that binding. */
+            if(model->packet_translation&&bound_packet&&
+               dl_packet_same_matrix(pose->position,model->mesh->packed_units,
+                                     bound_packet->transform.pose.position,bound_packet->mesh->packed_units)){
+                count=0;
+                reuse_matrix=true;
             }
 #endif
             for(int b=0;b<count;++b){
@@ -1155,7 +1284,22 @@ static void geometry_gpu(const DlGame *g){
             }
         }
 #endif
-        if(resident&&texture!=bound_texture){
+        int binding=texture;
+#ifdef DL_RENDER_DETAIL
+        /* Rank visible static materials by apparent size. A sprite shared
+         * across several instances occupies just one position in the cache.
+         * Animated objects sharing that sprite still bind their resident tile. */
+        bool detail_material=scene_detail.storage&&texture>=0&&scene_detail.page[texture]>=0&&
+                             instance->role==DL_MODEL_STATIC&&!mesh->animation;
+        if(detail_material){
+            binding+=DL_DETAIL_TEXTURES;
+            float r2=cache->bounds_radius*cache->bounds_radius;
+            float score=r2/(1.f+dot(rel,rel)+center.x*center.x+center.y*center.y);
+            if(center.z<0)score*=.25f;
+            if(score>.01f&&score>scene_detail.score[texture])scene_detail.score[texture]=score;
+        }
+#endif
+        if(resident&&binding!=bound_texture){
 #ifdef DL_MERIDIAN_HYBRID
             /* Adjacent archive receivers change the CI8 image and palette
              * only. The lantern grid restores TEX_SHADE. Detail, sheen,
@@ -1174,12 +1318,14 @@ static void geometry_gpu(const DlGame *g){
                     if(dl_archive.transport&&archive_tile[texture])
                         archive_bind(archive_tile[texture]-1);
                     else
+#elif defined(DL_RENDER_DETAIL)
+                    if(!detail_material||!scene_detail_bind(texture))
 #endif
                         rdpq_sprite_upload(TILE0,textures[texture],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
                     rdpq_mode_filter(FILTER_BILINEAR);++texture_uploads;
                 }
             }
-            bound_texture=texture;
+            bound_texture=binding;
         }
 #ifdef DL_MERIDIAN
         if(resident&&!lamp_floor(g,instance,mesh,model,frame,texture))
@@ -1187,6 +1333,14 @@ static void geometry_gpu(const DlGame *g){
         {
 #ifdef DL_MERIDIAN
             if(mesh->animation)
+#elif defined(DL_RENDER_HYBRID)
+            /* Static packet blocks contain no matrix commands. Bind once,
+             * even if the first packet is culled, for both winding orders. */
+            bound_packet=model->packet_translation?model:NULL;
+            if(model->packets){
+                if(!reuse_matrix)t3d_matrix_set(model->matrices[frame],false);
+            }
+            else
 #endif
                 t3d_segment_set(T3D_SEGMENT_2,model->matrices[frame]);
 #ifdef DL_MERIDIAN_WINDOW
@@ -1209,8 +1363,18 @@ static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN_HYBRID
                 if(model->packets){hybrid_draw(model);continue;}
                 if(texture==FOCUS_SHADE){hybrid_draw_piers(model,-1);continue;}
+#elif defined(DL_RENDER_HYBRID)
+                if(model->packets){
+                    if(model->command_count==1){
+                        rspq_block_run(model->commands[0]);
+                        ++gpu_packets_drawn;
+                        gpu_packet_triangles+=mesh->index_count/3;
+                        submitted_triangles+=mesh->index_count/3;
+                    }else gpu_draw_packets(model,instance,packet_view,camera.eye);
+                    continue;
+                }
 #endif
-#if defined(DL_MERIDIAN_FIXED_TICKS) || defined(DL_MERIDIAN_HYBRID)
+#if defined(DL_MERIDIAN_FIXED_TICKS) || defined(DL_GPU_PACKETS)
                 /* Count the second submission too, for both sides of the study. */
                 if(side)submitted_triangles+=mesh->index_count/3;
 #endif
@@ -1237,6 +1401,8 @@ static void geometry_gpu(const DlGame *g){
 #endif
 #ifdef DL_MERIDIAN_HYBRID
             if(!model->packets&&texture!=FOCUS_SHADE)
+#elif defined(DL_RENDER_HYBRID)
+            if(!model->packets)
 #endif
                 submitted_triangles+=mesh->index_count/3;
             if(mesh->animation&&instance->role==DL_MODEL_GUARD)++drawn;

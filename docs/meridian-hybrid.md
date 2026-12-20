@@ -2,8 +2,9 @@
 
 The [Meridian Chamber](meridian-chamber.md) uses the hybrid path for play,
 captures and profiling. It culls and batches static architecture on the
-CPU and runs a prelit Tiny3D overlay on the RSP. Other levels keep their
-existing renderer. Both Meridian variants require 8 MiB.
+CPU and runs a prelit Tiny3D overlay on the RSP. The [shared renderer](scene-renderers.md)
+uses the same packet recorder and overlay for other levels. Both Meridian
+variants require 8 MiB.
 
 ## Run the comparison
 

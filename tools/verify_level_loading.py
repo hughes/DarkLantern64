@@ -277,7 +277,10 @@ def measure(args, level, mode, *, root=ROOT, unconfigured=False, zero_textures=F
     from smoke_ares import exercise
     inputs, target_inputs = frozen_inputs(), frozen_inputs(root)
     dependency_hashes = None
-    options = dict(level=level, renderer="t3d", lighting_bake_verify=mode == "verify", disable_lighting_bake=mode == "bypass")
+    # The private fixture freezes the stock dependency. Measure the same
+    # geometry path for the source tree and its CRC/asset counterfactuals.
+    options = dict(level=level, renderer="t3d", scene_hybrid=False,
+                   lighting_bake_verify=mode == "verify", disable_lighting_bake=mode == "bypass")
     if root == ROOT:
         rom = build.build_rom(args.sdk, **options)
     else:

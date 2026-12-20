@@ -51,7 +51,7 @@ class ManifestTests(unittest.TestCase):
     def test_failure_allowance_requires_id_and_message(self):
         data = manifest()
         python_check = next(row for row in data["checks"] if row["id"] == "portable-python")
-        del python_check["known_failures"][0]["message_pattern"]
+        python_check["known_failures"] = [dict(id="fixture.Cases.test_expected_error")]
         with self.assertRaisesRegex(ValueError, "exact ID and message"):
             validation.validate_manifest(data)
 
@@ -72,7 +72,8 @@ class ManifestTests(unittest.TestCase):
 class StructuredTests(unittest.TestCase):
     def setUp(self):
         self.spec = next(row for row in manifest()["checks"] if row["id"] == "portable-python")
-        self.known = self.spec["known_failures"][0]
+        self.known = dict(id="fixture.Cases.test_expected_error", message_pattern="ValueError: fixture mismatch")
+        self.spec["known_failures"] = [self.known]
 
     def test_exact_known_fixture_is_retained_without_pure_pass(self):
         row = dict(id=self.known["id"], message="Traceback...\n" + self.known["message_pattern"] + "\n")

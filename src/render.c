@@ -541,9 +541,15 @@ static void verify_baked_lighting(const DlGame *g){
     assertf(lighting_verify.mismatches==0,"Baked lighting differs from original target lighting");
 }
 #endif
+#ifdef DL_RENDER_DETAIL
+#include "render_detail.inc"
+#endif
 static void load_textures(const DlGame *g){
     if(texture_level&&texture_assets==g->level->textures&&texture_asset_count==g->level->texture_count){texture_level=g->level;return;}
     rspq_wait();
+#ifdef DL_RENDER_DETAIL
+    scene_detail_release();
+#endif
     for(int i=0;i<64;++i){if(textures[i])sprite_free(textures[i]);textures[i]=NULL;}
     assertf(g->level->texture_count<=64,"Too many scene textures");
     for(int i=0;i<g->level->texture_count;++i){
@@ -553,6 +559,9 @@ static void load_textures(const DlGame *g){
     }
     texture_level=g->level;
     texture_assets=g->level->textures;texture_asset_count=g->level->texture_count;
+#ifdef DL_RENDER_DETAIL
+    scene_detail_prepare(g->level);
+#endif
 }
 static uint32_t scene_load_lap(uint32_t *previous){
     uint32_t now=TICKS_READ(),elapsed=now-*previous;
@@ -561,7 +570,7 @@ static uint32_t scene_load_lap(uint32_t *previous){
 static void build_cache(const DlGame *g){
     int previous_count=cached_level&&cached_level->stream==g->level->stream?cached_level->model_count:0;
     if(previous_count){
-        memcpy(previous_models,models,sizeof models);
+        memcpy(previous_models,models,previous_count*sizeof *models);
         for(int i=0;i<previous_count;++i)
             previous_stream_keys[i]=cached_level->meshes[cached_level->models[i].mesh].stream_key;
     }
@@ -768,6 +777,9 @@ void dl_render_release_scene(void){
     gpu_release();
 #endif
     hud_cache_release();
+#ifdef DL_RENDER_DETAIL
+    scene_detail_release();
+#endif
     for(int i=0;i<64;++i){if(textures[i])sprite_free(textures[i]);textures[i]=NULL;}
     for(int i=0;i<2;++i){free(night_colors[i]);night_colors[i]=NULL;}
     free(smooth_colors);smooth_colors=NULL;smooth_vertex_count=0;
@@ -782,6 +794,9 @@ void dl_render_report_animation(void){
     if(!animation_frames)return;
 #ifdef DL_RENDER_T3D
     gpu_report();
+#ifdef DL_RENDER_DETAIL
+    scene_detail_report();
+#endif
 #endif
     if(animation_model_count)debugf("DL64 animation_profile frames=%lu poses=%lu sample_ticks=%llu per_pose_sample_max_ticks=%lu skin_ticks=%llu per_pose_skin_max_ticks=%lu ticks_per_second=%lu nested_in=transforms skin_scope=deform_normals_instance\n",
         (unsigned long)animation_frames,(unsigned long)animation_poses,(unsigned long long)animation_sample_ticks,
@@ -1464,6 +1479,9 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
 #if defined(DL_MERIDIAN_AFTERGLOW) || defined(DL_MERIDIAN_MOON_TOUR)
     }
 #endif
+#endif
+#ifdef DL_RENDER_DETAIL
+    scene_detail_begin(display->buffer);
 #endif
     rdpq_attach(display,&depth_buffer);rdpq_clear(rgb(12,15,22));rdpq_clear_z(0xffff);
     background(game);

@@ -27,6 +27,15 @@ _Static_assert(DL_PAGE_SURFACES <= 64 && DL_PAGE_SLOTS <= UINT8_MAX, "Page direc
 /* DMA never shares a cache line with our tags or pins. Each nonempty tag
  * has a matching slot number in the directory. Both use zero for absent. */
 static DlMeridianPage *records;
+#ifdef DL_MERIDIAN_HYBRID
+static const uint8_t *resident_indices[DL_PAGE_SURFACES];
+void dl_pages_materials(const uint8_t tiles[64],const uint8_t indices[][2048]){
+    for(unsigned i=0;i<DL_PAGE_SURFACES;++i){
+        unsigned tile=tiles[page_surfaces[i].texture];
+        resident_indices[i]=tile?indices[tile-1]:NULL;
+    }
+}
+#endif
 typedef struct {
     unsigned tag, pins, last_use;
 } PageSlot;
@@ -272,6 +281,11 @@ static bool read_page(unsigned index, DlMeridianPage *page) {
         page->palette[i] = __builtin_bswap16(page->palette[i]);
         page->texel[i] = __builtin_bswap16(page->texel[i]);
     }
+#endif
+#ifdef DL_MERIDIAN_HYBRID
+    const uint8_t *indices=resident_indices[index/DL_PAGES_PER_SURFACE];
+    if(!indices)return false;
+    dl_detail_map(&page->map,page->palette,page->texel,indices);
 #endif
     return true;
 }

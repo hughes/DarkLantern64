@@ -24,7 +24,11 @@ typedef struct {
     int surface;
     unsigned pins;
     bool original;
+#ifdef DL_MERIDIAN_HYBRID
+    uint16_t ready,relit,initialized;
+#else
     uint16_t prefix[DL_PAGES_PER_SURFACE];
+#endif
     uint16_t colors[DL_PAGES_PER_SURFACE][256] __attribute__((aligned(16)));
 } DetailBank;
 enum { DETAIL_PAIRS=(DETAIL_VERTEX_BUDGET+64*DL_PAGE_ACTIVE)/2 };
@@ -50,6 +54,7 @@ static void detail_prepare(void){
     memset(detail->flat_owner,0,sizeof detail->flat_owner);
 #ifdef DL_MERIDIAN_HYBRID
     gpu_vertex_fog=detail->fog;
+    dl_pages_materials(archive_tile,archive_indices);
     /* Clipped receivers have immutable packed positions. Keep the bounds
      * separate for each pier sharing a texture and page number. */
     for(unsigned i=0;i<sizeof detail_batches/sizeof detail_batches[0];++i){
@@ -97,12 +102,45 @@ static DetailBank *detail_bank(int surface,uint32_t key){
             (bank->key&&bank->surface!=surface&&b->surface==surface)))bank=b;
     }
     assertf(bank,"Too many active CI8 detail palettes");
-    if(bank->surface!=surface)bank->key=0;
+    if(bank->surface!=surface){
+        bank->key=0;
+#ifdef DL_MERIDIAN_HYBRID
+        bank->initialized=0;
+#endif
+    }
     bank->surface=surface;
     bank->pins|=1u<<archive_slot;
     return bank;
 }
 
+#ifdef DL_MERIDIAN_HYBRID
+static void detail_colors(int surface,unsigned tile,const uint16_t *lit,DetailBank *bank,unsigned visible){
+    DlDetailGain gains[256];
+    uint32_t changed[8]={0};
+    bank->original=lit==archive_full[tile]||!dl_detail_changes(gains,archive_full[tile],lit,changed);
+    if(bank->original){bank->ready=0xffff;return;}
+    /* A later view can expose more pages while the display owns earlier
+     * rows. Only write newly needed, independently aligned TLUTs. */
+    unsigned missing=visible&~bank->ready;
+    for(unsigned page=0;page<DL_PAGES_PER_SURFACE;++page){
+        unsigned bit=1u<<page;
+        if(!(missing&bit))continue;
+        const DlMeridianPage *data=dl_pages_get(surface,page);
+        if(!dl_detail_affected(&data->map,changed))continue;
+        uint16_t *out=bank->colors[page];
+        unsigned count=data->map.count;
+        if(!(bank->initialized&bit)){
+            memcpy(out+count,data->palette+count,(256-count)*sizeof *out);
+            bank->initialized|=bit;
+            count=256;
+        }
+        dl_detail_relight(out,data->palette,NULL,data->map.index,gains,data->map.count);
+        data_cache_hit_writeback(out,count*sizeof *out);
+        bank->relit|=bit;
+    }
+    bank->ready|=missing;
+}
+#else
 static void detail_colors(int surface,unsigned tile,const uint16_t *lit,DetailBank *bank){
     DlDetailGain gains[256];
     bool fresh=!bank->key||bank->original;
@@ -118,6 +156,7 @@ static void detail_colors(int surface,unsigned tile,const uint16_t *lit,DetailBa
     }
     data_cache_hit_writeback(bank->colors,sizeof bank->colors);
 }
+#endif
 
 static T3DVertPacked *detail_alloc(unsigned frame,unsigned vertices){
     unsigned first=detail_used;
@@ -292,10 +331,19 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
     uint32_t display_key=chamber_display_key(key);
     bool cooked=relit&&detail_fades&&archive_uniform_step>=0&&tile!=PIER_SHADE_TILE;
     DetailBank *bank=relit&&!cooked?detail_bank(surface,display_key):NULL;
+#ifdef DL_MERIDIAN_HYBRID
+    if(bank&&bank->key!=display_key)bank->ready=bank->relit=0;
+    if(bank&&(visible&~bank->ready)){
+#else
     if(bank&&bank->key!=display_key){
+#endif
         DlProfileMark begin=dl_profile_mark();
         const uint16_t *lit=chamber_display_palette(slot,tile,levels,count,key);
+#ifdef DL_MERIDIAN_HYBRID
+        detail_colors(surface,tile,lit,bank,visible);
+#else
         detail_colors(surface,tile,lit,bank);
+#endif
         bank->key=display_key;
         archive_ticks+=animation_elapsed_ticks(begin);
     }
@@ -337,7 +385,11 @@ static void detail_panel(const DlGame *g,int index,GpuModel *model,unsigned fram
         const DlMeridianPage *data=dl_pages_get(surface,page);
         assertf(data,"Partial detail receiver");
         const uint16_t *colors=cooked?detail_fade_row(surface,page,archive_uniform_step):
+#ifdef DL_MERIDIAN_HYBRID
+                               bank&&(bank->relit&(1u<<page))?bank->colors[page]:data->palette;
+#else
                                bank?bank->colors[page]:data->palette;
+#endif
         chamber_upload_ci8(ARCHIVE_TILES+(data-detail->records),colors);
         ++detail_drawn;
         ++texture_uploads;

@@ -93,6 +93,31 @@ class HybridTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "packet setup"):
             study.check_submission(result, True)
 
+    def test_lamp_views_verify_each_step_and_the_five_following_frames(self):
+        keys = list(study.lamp_keys())
+        self.assertEqual(len(keys), 120)
+        self.assertEqual(keys[30:36], [1]*6)
+        self.assertEqual(keys[66:72], [int("444440444044",5)+1]*6)
+        self.assertEqual(keys[-1], 5**12)
+        with self.assertRaisesRegex(ValueError, "Lamp readback"):
+            study.build.build_rom(None, meridian_lamp_capture=True)
+        lines = [f"DL64 lamp_view id={i} key={key} reads=64 errors=0\n"
+                 for i, key in enumerate(keys, 1)]
+        log = self.root / "lamps.log"
+        log.write_text("".join(lines))
+        result = dict(log=log, source_settings_sha256="matched")
+        same, changed = self.root/"a", self.root/"b"
+        same.write_bytes(b"a")
+        changed.write_bytes(b"b")
+        with patch.object(study.meridian_movie, "decode", side_effect=[
+                [same]*120, [same]*67+[changed]+[same]*52]):
+            views = study.compare_lamps(self.root, result, result)
+        self.assertEqual(views["different_frames"], [68])
+        self.assertEqual(views["identical_frames"], 119)
+        log.write_text("".join(lines).replace("errors=0","errors=1",1))
+        with self.assertRaisesRegex(ValueError, "streaming error"):
+            study.compare_lamps(self.root, result, result)
+
     def test_provenance_binds_build_flags_and_exact_input_list(self):
         tag = "hybrid-orbit-static"
         inputs = self.root / "inputs.json"

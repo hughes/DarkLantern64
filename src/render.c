@@ -1305,11 +1305,11 @@ static void background(const DlGame *game){
         }
     }
 }
-#if defined(DL_CAPTURE) || defined(DL_MENU_TEST) || defined(DL_STREAM_TEST) || defined(DL_BAFFORD_STREAM_TEST) || defined(DL_BAFFORD_EXPANDED_TEST) || defined(DL_BAFFORD_DISTRICT_TEST)
+#if defined(DL_CAPTURE) || defined(DL_MERIDIAN_LAMP_CAPTURE) || defined(DL_MENU_TEST) || defined(DL_STREAM_TEST) || defined(DL_BAFFORD_STREAM_TEST) || defined(DL_BAFFORD_EXPANDED_TEST) || defined(DL_BAFFORD_DISTRICT_TEST)
 /* Diagnostic builds only: export the actual completed RGBA5551 framebuffer.
  * The explicit GPU wait and dump are outside normal performance captures. */
 static int capture_id;
-#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE)
+#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE) || defined(DL_MERIDIAN_LAMP_CAPTURE)
 #include "meridian_movie.inc"
 #endif
 void dl_render_request_capture(int id){capture_id=id;}
@@ -1348,7 +1348,11 @@ static void capture_frame(surface_t *display){
         capture_id,dl_archive.desk,dl_archive.pier,dl_archive.transport,archive_binds,archive_evals,
         (unsigned long)archive_ticks,archive_visibility);
 #endif
-#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE)
+#ifdef DL_MERIDIAN_LAMP_CAPTURE
+    debugf("DL64 lamp_view id=%d key=%lu reads=%lu errors=%lu\n",capture_id,(unsigned long)archive_key,
+           (unsigned long)dl_pages_stats()->reads,(unsigned long)dl_pages_stats()->errors);
+#endif
+#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE) || defined(DL_MERIDIAN_LAMP_CAPTURE)
     meridian_movie_frame(display,capture_id);
     capture_id=0;
     return;
@@ -1466,7 +1470,7 @@ float dl_render_frame(const DlGame *game,const DlRenderStats *stats){
     dl_profile_record(DL_PROFILE_RENDER_SETUP,mark);
     geometry(game);hud(game,stats);
     mark=dl_profile_mark();
-#if defined(DL_CAPTURE) || defined(DL_STREAM_TEST) || defined(DL_BAFFORD_STREAM_TEST) || defined(DL_BAFFORD_EXPANDED_TEST) || defined(DL_BAFFORD_DISTRICT_TEST)
+#if defined(DL_CAPTURE) || defined(DL_MERIDIAN_LAMP_CAPTURE) || defined(DL_STREAM_TEST) || defined(DL_BAFFORD_STREAM_TEST) || defined(DL_BAFFORD_EXPANDED_TEST) || defined(DL_BAFFORD_DISTRICT_TEST)
     if(capture_id){
         rdpq_detach();capture_frame(display);display_show(display);
         if(stats->streaming){

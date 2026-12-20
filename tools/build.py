@@ -160,13 +160,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_procession=False, meridian_resident=False, meridian_afterglow=False,
               meridian_bloom_sweep=False, meridian_brass=False, meridian_brass_sweep=False,
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
-              meridian_patrol=None, jobs=None, meridian_hybrid=False, meridian_fixed_ticks=False):
+              meridian_patrol=None, jobs=None, meridian_hybrid=False, meridian_fixed_ticks=False,
+              meridian_lamp_capture=False):
     if jobs is None:
         jobs = min(8, os.cpu_count() or 1)
     if type(jobs) is not int or jobs < 1:
         raise ValueError("jobs must be a positive integer")
     if meridian_hybrid and not meridian:
         raise ValueError("--hybrid requires --meridian")
+    if meridian_lamp_capture and not (meridian_fixed_ticks and meridian_lamp_sweep):
+        raise ValueError("Lamp readback requires a fixed-tick lamp sweep")
     if meridian_fixed_ticks and not (meridian and meridian_sweep and (meridian_brass_sweep or meridian_lamp_sweep)):
         raise ValueError("Fixed ticks require a Meridian brass or lamp timing sweep")
     if meridian_patrol is not None and (meridian_patrol not in ("tracking","fixed","listen") or not meridian_vigil):
@@ -331,6 +334,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-hybrid"
     if meridian_fixed_ticks:
         name += "-fixed"
+    if meridian_lamp_capture:
+        name += "-readback"
     if meridian_moonlab:
         name += "-moonlab"
     if meridian_motion:
@@ -517,6 +522,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
             common += ["-DDL_MERIDIAN_SWEEP=1"]
         if meridian_lamp_sweep:
             common += ["-DDL_MERIDIAN_LAMP_SWEEP=1"]
+        if meridian_lamp_capture:
+            common += ["-DDL_MERIDIAN_LAMP_CAPTURE=1"]
         if meridian_bloom_sweep:
             common += ["-DDL_MERIDIAN_BLOOM_SWEEP=1"]
         if meridian_brass_sweep:
@@ -880,6 +887,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "lantern_transitions": lantern_transitions,
               "meridian": meridian, "meridian_sweep": meridian_sweep, "meridian_motion": meridian_motion,
               "meridian_hybrid": meridian_hybrid, "meridian_fixed_ticks": meridian_fixed_ticks,
+              "meridian_lamp_capture": meridian_lamp_capture,
               "meridian_tour": meridian_tour,
               "meridian_nocturne": meridian_nocturne,
               "meridian_palette": meridian_palette,

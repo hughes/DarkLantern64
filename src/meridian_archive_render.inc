@@ -29,6 +29,10 @@ static DlChamberPalette chamber_cache[CHAMBER_SLOTS];
 static struct {
     void *buffer;
     uint32_t key[CHAMBER_SLOTS];
+#ifdef DL_MERIDIAN_HYBRID
+    uint8_t pins[CHAMBER_SLOTS];
+    bool used;
+#endif
     uint16_t palette[CHAMBER_SLOTS][256] __attribute__((aligned(16)));
 } archive_buffers[GPU_FRAMES];
 static unsigned archive_slot,archive_binds,archive_evals;
@@ -61,6 +65,15 @@ static void archive_target(const surface_t *display){
         if(!archive_buffers[i].buffer||archive_buffers[i].buffer==display->buffer){
             archive_buffers[i].buffer=display->buffer;
             archive_slot=i;
+#ifdef DL_MERIDIAN_HYBRID
+            /* A row may be shared by several outstanding displays. */
+            if(archive_buffers[i].used){
+                for(unsigned row=0;row<GPU_FRAMES;++row)
+                    for(unsigned slot=0;slot<CHAMBER_SLOTS;++slot)
+                        archive_buffers[row].pins[slot]&=~(1u<<i);
+                archive_buffers[i].used=false;
+            }
+#endif
             return;
         }
     }
@@ -153,8 +166,39 @@ static const uint16_t *chamber_colors(unsigned tile,unsigned pier_lamp){
         count=1;
         key=chamber_key(levels,count);
     }
-    uint16_t *palette=archive_buffers[archive_slot].palette[slot];
     uint32_t display_key=chamber_display_key(key);
+#ifdef DL_MERIDIAN_HYBRID
+    archive_buffers[archive_slot].used=true;
+    unsigned row=GPU_FRAMES;
+    for(unsigned i=0;i<GPU_FRAMES;++i){
+        if(archive_buffers[i].key[slot]==display_key){
+            archive_buffers[i].pins[slot]|=1u<<archive_slot;
+            return archive_buffers[i].palette[slot];
+        }
+        if(!archive_buffers[i].pins[slot])row=i;
+    }
+    assertf(row<GPU_FRAMES,"Missing free palette slot");
+    uint16_t *palette=archive_buffers[row].palette[slot];
+    DlProfileMark begin=dl_profile_mark();
+    if(edit_count&&tile!=PIER_SHADE_TILE){
+        /* Apply sparse edits directly to the final DMA address. An empty
+         * edit leaves its previous contents and matching key intact. */
+        if(!dl_sparse_apply(archive_edits,tile,edit_states,edit_count,palette)){
+            archive_ticks+=animation_elapsed_ticks(begin);
+            return archive_full[tile];
+        }
+    }else{
+        const uint16_t *source=chamber_display_palette(slot,tile,levels,count,key);
+        if(source==archive_full[tile]||source==archive_dark[tile])return source;
+        memcpy(palette,source,512);
+    }
+    data_cache_hit_writeback(palette,512);
+    archive_buffers[row].key[slot]=display_key;
+    archive_buffers[row].pins[slot]=1u<<archive_slot;
+    archive_ticks+=animation_elapsed_ticks(begin);
+    ++archive_evals;
+#else
+    uint16_t *palette=archive_buffers[archive_slot].palette[slot];
     if(archive_buffers[archive_slot].key[slot]!=display_key){
         DlProfileMark begin=dl_profile_mark();
         const uint16_t *source=chamber_display_palette(slot,tile,levels,count,key);
@@ -164,6 +208,7 @@ static const uint16_t *chamber_colors(unsigned tile,unsigned pier_lamp){
         archive_ticks+=animation_elapsed_ticks(begin);
         ++archive_evals;
     }
+#endif
     return palette;
 }
 

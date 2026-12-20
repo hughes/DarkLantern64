@@ -10,9 +10,9 @@ import uuid
 from PIL import Image, ImageChops
 
 if __package__:
-    from . import build, meridian_tour, meridian_vigil, object_cache, profile_meridian
+    from . import build, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
 else:
-    import build, meridian_tour, meridian_vigil, object_cache, profile_meridian
+    import build, meridian_movie, meridian_tour, meridian_vigil, object_cache, profile_meridian
 
 
 ROOT = build.ROOT
@@ -115,13 +115,51 @@ def compare_views(output, base, static):
                 measurement="Lossless 320x165 RDP viewports before VI filtering, excluding the HUD.")
 
 
-def run(sdk, ares, timeout, output, *, timing=True, capture=True):
+def lamp_keys():
+    """Match the entrance control sequence, including the intervening frames."""
+    levels = [4]*12
+    for step in range(20):
+        if 5 <= step < 10:
+            levels = [step-5]*12
+        else:
+            lamp = 5 if step < 5 or step % 2 == 0 else 9
+            levels[lamp] = (levels[lamp]+1) % 5
+        key = int("".join(map(str, levels)), 5)+1
+        yield from [key]*6
+
+
+def compare_lamps(output, base, static):
+    if base["source_settings_sha256"] != static["source_settings_sha256"]:
+        raise ValueError("Different lamp readback settings")
+    keys = list(lamp_keys())
+    images, reads = {}, {}
+    for variant, result in (("base", base), ("static", static)):
+        log = ROOT / result["log"]
+        with log.open("rb") as stream:
+            cues = [line.strip() for line in stream if line.startswith(b"DL64 lamp_view ")]
+        reads[variant] = []
+        for i, (line, key) in enumerate(zip(cues, keys, strict=True), 1):
+            match = re.fullmatch(rb"DL64 lamp_view id=(\d+) key=(\d+) reads=(\d+) errors=0", line)
+            if not match or tuple(map(int, match.groups()[:2])) != (i, key):
+                raise ValueError(f"Unexpected lighting or streaming error in {variant} view {i}")
+            reads[variant].append(int(match[3]))
+        paths = meridian_movie.decode(log, len(keys), output / ("lamps-" + variant))
+        images[variant] = [object_cache.digest(path) for path in paths]
+    if reads["base"] != reads["static"]:
+        raise ValueError("Streaming reads changed during lamp sweep")
+    different = [i for i, (a,b) in enumerate(zip(images["base"], images["static"], strict=True), 1) if a != b]
+    return dict(frames=len(keys), identical_frames=len(keys)-len(different), different_frames=different,
+                frame_list_sha256={k: hashlib.sha256("".join(v).encode()).hexdigest() for k,v in images.items()},
+                measurement="20 light changes over 120 RDP viewports, including five follow-up frames per change.")
+
+
+def run(sdk, ares, timeout, output, *, timing=True, capture=True, lamps=False):
     output.mkdir(parents=True, exist_ok=False)
     print(f"Study directory {output}", flush=True)
     report = dict(schema_version=1, builds={}, timing={},
                   scope="Guest elapsed time in Ares, two simulation ticks per rendered timing frame. "
                         "30 fps budget. Heap samples cover each whole sweep. Captures are separate from timing.")
-    for route in [*(ROUTES if timing else ()), *(("vigil",) if capture else ())]:
+    for route in [*(ROUTES if timing else ()), *(("vigil",) if capture else ()), *(("lamps",) if lamps else ())]:
         pair = {}
         for variant, hybrid in VARIANTS.items():
             tag = f"hybrid-{route}-{variant}"
@@ -134,7 +172,8 @@ def run(sdk, ares, timeout, output, *, timing=True, capture=True):
                 result = meridian_tour.run(args, meridian_hybrid=hybrid, build_tag=tag,
                                            output_dir=output / ("vigil-" + variant))
             else:
-                result = profile_meridian.run(sdk, ares, timeout, lamps=route=="entrance", brass=route=="orbit",
+                result = profile_meridian.run(sdk, ares, timeout, lamps=route in ("entrance","lamps"), brass=route=="orbit",
+                                              lamp_capture=route=="lamps",
                                               meridian_hybrid=hybrid, meridian_fixed_ticks=True, build_tag=tag)
                 object_cache.write_json(output / (tag + ".json"), result)
             current = evidence(output, tag, result, hybrid, route != "vigil")
@@ -147,6 +186,8 @@ def run(sdk, ares, timeout, output, *, timing=True, capture=True):
             pair[variant] = result
         if route == "vigil":
             summary = report["vigil"] = compare_views(output, **pair)
+        elif route == "lamps":
+            summary = report["lamps"] = compare_lamps(output, **pair)
         else:
             summary = report["timing"][route] = compare_phases(route, **pair)
         object_cache.write_json(output / "report.json", report)
@@ -164,10 +205,12 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--timing-only", action="store_true")
     modes.add_argument("--capture-only", action="store_true")
+    modes.add_argument("--lamp-views", action="store_true", help="Only compare the 120 entrance lamp readbacks")
     args = parser.parse_args()
     output = args.output or ROOT / "build/lantern-study/meridian/hybrid" / uuid.uuid4().hex[:12]
     run(args.sdk.resolve(), args.ares.resolve(), args.timeout, output.resolve(),
-        timing=not args.capture_only, capture=not args.timing_only)
+        timing=not (args.capture_only or args.lamp_views), capture=not (args.timing_only or args.lamp_views),
+        lamps=args.lamp_views)
     print(output / "report.json")
 
 

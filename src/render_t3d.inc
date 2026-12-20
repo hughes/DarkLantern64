@@ -621,6 +621,11 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
             /* Model-local corners are immutable. Only the source RGBA words
              * change, and the frame fence protects this DMA destination. */
             const uint8_t *base=(const uint8_t*)&night_colors[g->door_open][cache->triangle_start]+12*side;
+#ifdef DL_MERIDIAN_HYBRID
+            /* The night cache is malloc-aligned, with a 24-byte triangle
+             * stride and four-byte corners. Keep RGBA transfers word-wide. */
+            base=__builtin_assume_aligned(base,4);
+#endif
 #ifdef DL_MERIDIAN_GRADE
             if(model->trim_strength[frame]){
                 const TrimRamp *ramp=gpu_trim_ramp(model->trim_strength[frame]);
@@ -859,7 +864,8 @@ static void geometry_gpu(const DlGame *g){
 #endif
     chamber_planes(planes,&camera);
 #endif
-    bool lighting_changed=cached_door!=dl_game_lighting_revision(g);
+    uint32_t revision=dl_game_lighting_revision(g);
+    bool lighting_changed=cached_door!=revision;
     ++animation_frames;visible_models=transformed_vertices=0;submitted_triangles=texture_uploads=0;
     ++gpu_lighting_frames;
     unsigned animated=0,drawn=0,full=0,overlays=0;int bound_texture=-2;
@@ -976,9 +982,21 @@ static void geometry_gpu(const DlGame *g){
         }
 #endif
         bool refresh=dynamic||update_loot||fog||model->color_fog[frame]||
-                     model->color_state[frame]!=(int)dl_game_lighting_revision(g);
+                     model->color_state[frame]!=(int)revision;
 #ifdef DL_MERIDIAN_GRADE
-        T3DVertPacked *uniform=(!fog&&archive_uniform_step>=0)?model->uniform[g->door_open]:NULL;
+        int uniform_step=archive_uniform_step;
+        T3DVertPacked *uniform=model->uniform[g->door_open];
+#ifdef DL_MERIDIAN_HYBRID
+        if(uniform&&(fog||uniform_step<0)){
+            if(!fog&&!shadow_strength&&i!=ARCHIVE_FIRE&&!(trim_groups[i].lamps&trim_dimmed))
+                uniform_step=4;
+            else if(trim_groups[i].pending[g->door_open]){
+                archive_sync_trim(i,g->door_open,dl_archive.levels);
+                refresh=true;
+            }
+        }
+#endif
+        if(fog||uniform_step<0)uniform=NULL;
         unsigned trim=!mesh->uvs&&instance->role==DL_MODEL_STATIC?shadow_strength:0;
         refresh|=trim!=model->trim_strength[frame];
         if(uniform)refresh=false;
@@ -1062,7 +1080,7 @@ static void geometry_gpu(const DlGame *g){
                 t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
                 T3DVertPacked *vertices=model->vertices[frame][side];
 #ifdef DL_MERIDIAN_GRADE
-                if(uniform)vertices=uniform+((instance->double_sided?2:1)*archive_uniform_step+side)*
+                if(uniform)vertices=uniform+((instance->double_sided?2:1)*uniform_step+side)*
                                           (model->mesh->batches.vertex_count/2);
 #endif
                 t3d_segment_set(T3D_SEGMENT_1,vertices);
@@ -1110,7 +1128,7 @@ static void geometry_gpu(const DlGame *g){
         dl_profile_record(DL_PROFILE_TRIANGLES,mark);
     }
     if(lighting_changed)report_lighting_policy(g,true);
-    cached_door=dl_game_lighting_revision(g);
+    cached_door=revision;
     mark=dl_profile_mark();
 #ifdef DL_MERIDIAN
     meridian_draw(g,&camera,frame);

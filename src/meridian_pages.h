@@ -2,6 +2,9 @@
 #define DL_MERIDIAN_PAGES_H
 
 #include "game.h"
+#ifdef DL_MERIDIAN_HYBRID
+#include "meridian_detail_palette.h"
+#endif
 
 enum {
     DL_PAGE_SURFACES = 44, DL_PAGES_PER_SURFACE = 16,
@@ -15,8 +18,18 @@ enum {
 typedef struct {
     uint8_t indices[2048];
     uint16_t palette[256];
-    uint16_t texel[256];
+    union {
+        uint16_t texel[256];
+#ifdef DL_MERIDIAN_HYBRID
+        DlDetailMap map;
+#endif
+    };
 } DlMeridianPage;
+
+#ifdef DL_MERIDIAN_HYBRID
+/* Resolve the read-only archive index table before the first page load. */
+void dl_pages_materials(const uint8_t tiles[64],const uint8_t indices[][2048]);
+#endif
 
 typedef struct {
     uint32_t reads, bytes, hits, misses, evictions, fallback_frames, errors, resident, reloads;

@@ -1133,6 +1133,9 @@ int main(void) {
                     bool all=n>=5&&n<10;
                     dl_chamber_controls(&dl_archive,true,local%6==0&&!all?DL_ARCHIVE_LEFT:0,
                                         &dl_meridian_dust_enabled,false,false,local%6==0&&all);
+#ifdef DL_MERIDIAN_LAMP_CAPTURE
+                    dl_render_request_capture(local+1);
+#endif
                 }
                 assertf(!game.caught,"Interrupted Meridian lamp timing route");
             }

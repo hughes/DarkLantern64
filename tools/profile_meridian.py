@@ -119,7 +119,7 @@ def analyze(log, lamps=False,bloom=False,brass=False,moonlab=False, *, fixed_tic
 
 
 def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *,
-        meridian_hybrid=False, meridian_fixed_ticks=False, build_tag=None):
+        meridian_hybrid=False, meridian_fixed_ticks=False, build_tag=None, lamp_capture=False):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Timeout must be positive and finite")
     exe_hash = object_cache.digest(ares)
@@ -134,12 +134,14 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *
     rom = build.build_rom(sdk, meridian=True, meridian_sweep=True,meridian_lamp_sweep=lamps,
                           meridian_bloom_sweep=bloom,meridian_brass_sweep=brass,meridian_moonlab=moonlab,
                           meridian_hybrid=meridian_hybrid,meridian_fixed_ticks=meridian_fixed_ticks,
+                          meridian_lamp_capture=lamp_capture,
                           build_tag=build_tag)
     raw = (ROOT / "build" / rom.stem / "build.json").read_bytes()
     manifest = json.loads(raw)
     if (manifest.get("meridian") is not True or manifest.get("meridian_sweep") is not True
             or manifest.get("meridian_hybrid",False)!=meridian_hybrid
             or manifest.get("meridian_fixed_ticks",False)!=meridian_fixed_ticks
+            or manifest.get("meridian_lamp_capture",False)!=lamp_capture
             or manifest.get("build_tag")!=build_tag
             or manifest["meridian_lamp_sweep"]!=lamps
             or manifest["meridian_bloom_sweep"]!=bloom
@@ -157,7 +159,11 @@ def run(sdk, ares, timeout, lamps=False,bloom=False,brass=False,moonlab=False, *
     if result["rom_sha256"] != manifest["rom_sha256"] or object_cache.digest(ares) != exe_hash:
         raise ValueError("ROM or emulator changed during sweep")
     object_cache.assert_unchanged(manifest["input_hashes"])
-    report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab,fixed_ticks=meridian_fixed_ticks)
+    if lamp_capture:
+        # Synchronous RDP readbacks stall the guest. Never publish their timings.
+        report = dict(log_sha256=object_cache.digest(ROOT / result["log"]), scope="Lamp sweep readback only")
+    else:
+        report = analyze(ROOT / result["log"],lamps,bloom,brass,moonlab,fixed_ticks=meridian_fixed_ticks)
     report.update(build_id=manifest["signature"], source_sha256=manifest["source_sha256"],
                   scene_sha256=object_cache.digest(ROOT / LEVEL), build_manifest_sha256=hashlib.sha256(raw).hexdigest(),
                   rom_bytes=manifest["rom_bytes"], static_image_bytes=manifest["static_image_bytes"],

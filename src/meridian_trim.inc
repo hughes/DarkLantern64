@@ -4,6 +4,18 @@
  * fog, loot, and independent dimmers keep the regular fenced upload path. */
 static void prepare_uniform_trim(const DlGame *g){
     unsigned bytes=0;
+#ifdef DL_MERIDIAN_HYBRID
+    memset(trim_groups,0,sizeof trim_groups);
+    for(unsigned n=0;n<sizeof archive_groups/sizeof *archive_groups;++n){
+        const ArchiveGroup *group=&archive_groups[n];
+        unsigned i=group->model;
+        if(!trim_groups[i].end)trim_groups[i].first=n;
+        trim_groups[i].end=n+1;
+        /* A union of both door states conservatively covers either bake. */
+        trim_groups[i].lamps|=1u<<group->a;
+        if(group->b!=DL_CHAMBER_LAMPS)trim_groups[i].lamps|=1u<<group->b;
+    }
+#endif
     for(unsigned i=0;i<gpu_model_count;++i){
         GpuModel *model=gpu_models[i];
         free_uniform_trim(model);

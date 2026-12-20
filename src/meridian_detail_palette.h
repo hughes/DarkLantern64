@@ -7,6 +7,33 @@
 
 typedef struct { uint16_t r,g,b,changed; } DlDetailGain;
 
+/* Once the page CRC has been checked its lighting references can be
+ * resolved in place. The compact form fits in the original texel array. */
+typedef struct {
+    uint8_t index[256];
+    uint32_t used[8];
+    unsigned count;
+} DlDetailMap;
+
+static inline void dl_detail_map(DlDetailMap *out,const uint16_t palette[256],
+                                 const uint16_t texel[256],const uint8_t *indices){
+    DlDetailMap map={0};
+    unsigned n=256;
+    while(n&&palette[n-1]==1)--n;
+    map.count=n;
+    for(unsigned i=0;i<n;++i){
+        unsigned k=indices[texel[i]];
+        map.index[i]=k;
+        map.used[k>>5]|=1u<<(k&31);
+    }
+    *out=map;
+}
+
+static inline bool dl_detail_affected(const DlDetailMap *map,const uint32_t changed[8]){
+    for(unsigned i=0;i<8;++i)if(map->used[i]&changed[i])return true;
+    return false;
+}
+
 /* Return ceil(current * 2048 / base). Rounding the reciprocal down
  * loses at most 31/1024 of one Q11 unit, less than the smallest nonzero
  * remainder (1/31). The final ceiling therefore remains exact. */
@@ -23,18 +50,24 @@ static inline unsigned dl_detail_gain(unsigned base,unsigned current){
     return base?((current&31)*inverse[base]+1023)>>10:2048;
 }
 
-static inline bool dl_detail_gains(DlDetailGain gains[256],const uint16_t *full,const uint16_t *lit){
+static inline bool dl_detail_changes(DlDetailGain gains[256],const uint16_t *full,const uint16_t *lit,
+                                     uint32_t *mask){
     bool changed=false;
     for(unsigned i=0;i<256;++i){
         unsigned old=full[i],now=lit[i];
         gains[i].changed=old!=now;
         if(old==now)continue;
         changed=true;
+        if(mask)mask[i>>5]|=1u<<(i&31);
         gains[i].r=dl_detail_gain(old>>11,now>>11);
         gains[i].g=dl_detail_gain(old>>6,now>>6);
         gains[i].b=dl_detail_gain(old>>1,now>>1);
     }
     return changed;
+}
+
+static inline bool dl_detail_gains(DlDetailGain gains[256],const uint16_t *full,const uint16_t *lit){
+    return dl_detail_changes(gains,full,lit,NULL);
 }
 
 /* The page cooker pads with opaque black. Actual black entries are
@@ -50,7 +83,7 @@ static inline unsigned dl_detail_prefix(uint16_t *out,const uint16_t *source){
 static inline void dl_detail_relight(uint16_t *out,const uint16_t *source,const uint16_t *texel,
                                     const uint8_t *indices,const DlDetailGain *gains,unsigned n){
     for(unsigned i=0;i<n;++i){
-        const DlDetailGain *k=&gains[indices[texel[i]]];
+        const DlDetailGain *k=&gains[indices[texel?texel[i]:i]];
         unsigned code=source[i];
         if(k->changed){
             /* The upward error is <31/2048 of a channel step, below

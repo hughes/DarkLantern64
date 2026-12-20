@@ -246,7 +246,8 @@ def write_header(generated_dir, path, metal_path=None):
              "static const uint8_t archive_wick_lamp[] = {" + ",".join(map(str,wicks)) + "};"]
     for kind, name, rows in (("ArchiveGroup", "groups", groups), ("ArchiveCorner", "corners", corners),
                              ("color_t", "colors", colors)):
-        lines.append(f"static const {kind} archive_{name}[] = {{")
+        alignment = "_Alignas(4) " if name == "colors" else ""
+        lines.append(f"{alignment}static const {kind} archive_{name}[] = {{")
         lines.extend("    {" + ",".join(map(str, row)) + "}," for row in rows)
         lines.append("};")
     cook_lighting.atomic(Path(path), ("\n".join(lines) + "\n").encode("ascii"))

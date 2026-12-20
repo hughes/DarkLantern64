@@ -1,194 +1,148 @@
 {
   "schema_version": 1,
-  "scope": "Guest elapsed time in Ares, two simulation ticks per rendered timing frame. 30 fps budget. Heap samples cover each whole sweep. Captures are separate from timing.",
-  "timing": {
-    "orbit": {
-      "phases": {
-        "matte": {
-          "base": {
-            "frames": 120,
-            "work_ms": 25.747822755555553,
-            "wait_ms": 0.05846791111111111,
-            "presented_fps": 38.80610376066399,
-            "average_ms": 25.806290666666666,
-            "p95_ms": 28.901184,
-            "max_ms": 30.081834666666666,
-            "over_budget_frames": 0,
-            "triangles_min": 4405,
-            "triangles_max": 4717,
-            "triangles_total": 549592,
-            "triangles_average": 4579.933333333333
-          },
-          "static": {
-            "frames": 120,
-            "work_ms": 22.76782702222222,
-            "wait_ms": 0.04628995555555556,
-            "presented_fps": 43.6767385228963,
-            "average_ms": 22.814116977777775,
-            "p95_ms": 25.261290666666667,
-            "max_ms": 27.149354666666667,
-            "over_budget_frames": 0,
-            "triangles_min": 3121,
-            "triangles_max": 3473,
-            "triangles_total": 398526,
-            "triangles_average": 3321.05
-          },
-          "static_minus_base": {
-            "work_ms": -2.9799957333333325,
-            "wait_ms": -0.01217795555555555,
-            "presented_fps": 4.870634762232314,
-            "average_ms": -2.99217368888889,
-            "p95_ms": -3.639893333333333,
-            "max_ms": -2.932479999999998,
-            "over_budget_frames": 0,
-            "triangles_min": -1284,
-            "triangles_max": -1244,
-            "triangles_total": -151066,
-            "triangles_average": -1258.8833333333332
-          }
-        },
-        "polished": {
-          "base": {
-            "frames": 120,
-            "work_ms": 25.615797333333333,
-            "wait_ms": 0.058702755555555555,
-            "presented_fps": 38.903368061378345,
-            "average_ms": 25.674500088888887,
-            "p95_ms": 28.250368,
-            "max_ms": 30.594837333333334,
-            "over_budget_frames": 0,
-            "triangles_min": 4405,
-            "triangles_max": 4717,
-            "triangles_total": 549742,
-            "triangles_average": 4581.183333333333
-          },
-          "static": {
-            "frames": 120,
-            "work_ms": 23.907574577777776,
-            "wait_ms": 0.046163022222222225,
-            "presented_fps": 41.63351037652808,
-            "average_ms": 23.9537376,
-            "p95_ms": 25.816042666666668,
-            "max_ms": 26.583616,
-            "over_budget_frames": 0,
-            "triangles_min": 3121,
-            "triangles_max": 3473,
-            "triangles_total": 398676,
-            "triangles_average": 3322.3
-          },
-          "static_minus_base": {
-            "work_ms": -1.708222755555557,
-            "wait_ms": -0.01253973333333333,
-            "presented_fps": 2.7301423151497346,
-            "average_ms": -1.7207624888888873,
-            "p95_ms": -2.4343253333333337,
-            "max_ms": -4.011221333333335,
-            "over_budget_frames": 0,
-            "triangles_min": -1284,
-            "triangles_max": -1244,
-            "triangles_total": -151066,
-            "triangles_average": -1258.8833333333332
-          }
-        }
-      },
-      "peak_sampled_heap_bytes": {
-        "base": 4152512,
-        "static": 4192072
+  "scope": "Ares guest timings with the simulation advancing two ticks per frame. Frame readbacks use separate ROMs.",
+  "builds": {
+    "hybrid-orbit-base": {
+      "rom_sha256": "157a15d7a24de435e4f562fba5270de9024aa57c3178d160c76e8e0c8203717d",
+      "log_sha256": "69d38c514165f0c3c53d72a173bb28fb345b746f054c177599cd4aad07931ce8",
+      "build_id": "d32b0fec093872d12b1b22a158a74f7808c239b3c9dcecc2f936212584d47b03",
+      "build_manifest_sha256": "0034a6a93696b1ae5b3102b74387f8d91e557e2af6a3a0135d6f8d9f7d1c8c01",
+      "rom_bytes": 5292032,
+      "static_image_bytes": 3134664
+    },
+    "hybrid-orbit-static": {
+      "rom_sha256": "11c0793ba553bd8e753d50796d7227a729cd3a35911a18269862899be10eb197",
+      "log_sha256": "a7299c98eba2046d44e2774f19d13e7c384db3604fc4ab1e472dc7fbd55c94d4",
+      "build_id": "bbfc44ae8a660de95b9d01ff37ba9088310544725ab779cd212563b423b470d7",
+      "build_manifest_sha256": "ff6658d272b597500313f4ea4c5afa5ad9f1d16f82b96f1c8eb8a7a5080ea725",
+      "rom_bytes": 5308416,
+      "static_image_bytes": 3133032
+    },
+    "hybrid-entrance-base": {
+      "rom_sha256": "226bc8b259c47850da08231ad965e64e54f71fb9a6d57ae6a8bfff93e907d5bf",
+      "log_sha256": "4b8b6cacd8c14eee31eb0c5a71ecd42b6efcfbdd90d2ec77e14f0718132a5db7",
+      "build_id": "ae33d4018e00e97b773288ac23f62fd7a0dd142ede9319b7df5c52ac7826dffa",
+      "build_manifest_sha256": "1b6932a1d8c01e481c63c5eb1f5d13e8a10160d87ab19f92caab3e151e754ff2",
+      "rom_bytes": 5292032,
+      "static_image_bytes": 3132280,
+      "switching": {
+        "change_frames_ms": [
+          36.83072,
+          32.97265066666667,
+          32.317717333333334,
+          28.963562666666668,
+          31.851669333333334,
+          30.370026666666668,
+          33.236736,
+          32.728149333333334,
+          32.652565333333335,
+          33.83306666666667,
+          33.620181333333335,
+          43.125034666666664,
+          40.633045333333335,
+          37.187904,
+          35.255786666666665,
+          32.681493333333336,
+          31.904042666666665,
+          31.494634666666666,
+          31.3792,
+          31.975786666666668
+        ],
+        "mean_change_ms": 33.75069866666667,
+        "over_budget_on_change": 7,
+        "over_budget_indices_zero_based": [
+          0,
+          4,
+          54,
+          60,
+          62,
+          66,
+          72,
+          78,
+          84,
+          94,
+          98
+        ],
+        "total_overrun_ms": 31.880149333333314
       }
     },
-    "entrance": {
-      "phases": {
-        "steady": {
-          "base": {
-            "frames": 120,
-            "work_ms": 30.841502400000003,
-            "wait_ms": 0.04940942222222222,
-            "presented_fps": 32.464596131478324,
-            "average_ms": 30.890911822222222,
-            "p95_ms": 33.56866133333333,
-            "max_ms": 37.243072,
-            "over_budget_frames": 9,
-            "triangles_min": 5055,
-            "triangles_max": 5263,
-            "triangles_total": 619134,
-            "triangles_average": 5159.45
-          },
-          "static": {
-            "frames": 120,
-            "work_ms": 29.45326008888889,
-            "wait_ms": 0.05107608888888889,
-            "presented_fps": 34.02451015623462,
-            "average_ms": 29.504336177777777,
-            "p95_ms": 32.44040533333333,
-            "max_ms": 34.6352,
-            "over_budget_frames": 2,
-            "triangles_min": 4443,
-            "triangles_max": 4649,
-            "triangles_total": 545262,
-            "triangles_average": 4543.85
-          },
-          "static_minus_base": {
-            "work_ms": -1.3882423111111137,
-            "wait_ms": 0.0016666666666666705,
-            "presented_fps": 1.5599140247562957,
-            "average_ms": -1.386575644444445,
-            "p95_ms": -1.1282560000000004,
-            "max_ms": -2.6078720000000004,
-            "over_budget_frames": -7,
-            "triangles_min": -612,
-            "triangles_max": -614,
-            "triangles_total": -73872,
-            "triangles_average": -615.5999999999995
-          }
-        },
-        "switching": {
-          "base": {
-            "frames": 120,
-            "work_ms": 31.008652622222222,
-            "wait_ms": 0.05159804444444445,
-            "presented_fps": 32.07295113877038,
-            "average_ms": 31.060250666666665,
-            "p95_ms": 34.21732266666667,
-            "max_ms": 43.110976,
-            "over_budget_frames": 9,
-            "triangles_min": 5055,
-            "triangles_max": 5249,
-            "triangles_total": 614518,
-            "triangles_average": 5120.983333333334
-          },
-          "static": {
-            "frames": 120,
-            "work_ms": 29.68976071111111,
-            "wait_ms": 0.055041066666666666,
-            "presented_fps": 33.58312141712684,
-            "average_ms": 29.744801777777777,
-            "p95_ms": 33.63042133333333,
-            "max_ms": 41.428544,
-            "over_budget_frames": 9,
-            "triangles_min": 4377,
-            "triangles_max": 4603,
-            "triangles_total": 540646,
-            "triangles_average": 4505.383333333333
-          },
-          "static_minus_base": {
-            "work_ms": -1.3188919111111126,
-            "wait_ms": 0.0034430222222222168,
-            "presented_fps": 1.510170278356462,
-            "average_ms": -1.3154488888888878,
-            "p95_ms": -0.586901333333337,
-            "max_ms": -1.6824319999999986,
-            "over_budget_frames": 0,
-            "triangles_min": -678,
-            "triangles_max": -646,
-            "triangles_total": -73872,
-            "triangles_average": -615.6000000000004
-          }
-        }
-      },
-      "peak_sampled_heap_bytes": {
-        "base": 4152504,
-        "static": 4192080
+    "hybrid-entrance-static": {
+      "rom_sha256": "5e180d681e47a82f580de231dfad2cc56b61bc8b930dc6488abea74045c16015",
+      "log_sha256": "af09380d3b4bb4e90bc3845c7e57c2a7ab3b7ab6afe3c1140de1934ab47ae782",
+      "build_id": "721551743d26ba7ca570913f48e708c0050b87cc2448f78044b005b9e4417815",
+      "build_manifest_sha256": "f028b81f5659d02281ef8ae27e41c83c2cc82232e3040f5548092c98d15ab7b4",
+      "rom_bytes": 5308416,
+      "static_image_bytes": 3130648,
+      "switching": {
+        "change_frames_ms": [
+          30.59744,
+          27.93344,
+          30.610773333333334,
+          29.982784,
+          27.39709866666667,
+          29.502144,
+          34.434048,
+          32.111914666666664,
+          30.176362666666666,
+          34.589781333333335,
+          29.814122666666666,
+          39.60098133333333,
+          34.29442133333333,
+          35.52488533333333,
+          32.379285333333335,
+          31.561493333333335,
+          29.155072,
+          31.066922666666667,
+          31.055253333333333,
+          28.588906666666666
+        ],
+        "mean_change_ms": 31.518856533333327,
+        "over_budget_on_change": 5,
+        "over_budget_indices_zero_based": [
+          36,
+          54,
+          66,
+          72,
+          78
+        ],
+        "total_overrun_ms": 11.777450666666645
       }
+    },
+    "hybrid-vigil-base": {
+      "rom_sha256": "d988c2c9838b98159349d6a60c53bdbd9eda97cececd64bb01718686dbe03749",
+      "log_sha256": "6568b6416b04afc871f923519df39bebd91277f87362b573281cfa4a7bb55e34",
+      "build_id": "267e0b7013836e582a811ceb6c28397bc01dbb937380f7597eda46983941fa62",
+      "build_manifest_sha256": "75763ebce6e3943204526546f6baddd01c5626f6e98e62adff7b8094c61aef31",
+      "rom_bytes": 5308416,
+      "static_image_bytes": 3143216,
+      "tour_sha256": "8e16f5bed641d1cfc770d34ee058736afc79a2b164f7f94455d8c5e7501c8012",
+      "frame_list_sha256": "93ea438064c1f790131f2833dc1f1d8cc0059c7d40b7f95f658cef51276ba4a4"
+    },
+    "hybrid-vigil-static": {
+      "rom_sha256": "27e48a78b5fb5ca945aa46d22b317e82188fe4f5b164efae0dcd8a312af81aa9",
+      "log_sha256": "636c970bca7f1e6f21bd783f9c4158894752fcfc001bf8e77f60d847a72a26af",
+      "build_id": "2a23485b6c9e6b555b9b9bd5b85a7324a33b695f5d52b9efb0e567fa61eaa92b",
+      "build_manifest_sha256": "8359a1c6e4645203c080c9c750b2a1015af6c588b212a2473544b84b7f13c8ae",
+      "rom_bytes": 5308416,
+      "static_image_bytes": 3141808,
+      "tour_sha256": "5f522acb9204eb9ccbb99a8232722fdbd292101ac9e11db68c14b70a13ba69eb",
+      "frame_list_sha256": "93ea438064c1f790131f2833dc1f1d8cc0059c7d40b7f95f658cef51276ba4a4"
+    },
+    "hybrid-lamps-base": {
+      "rom_sha256": "ed1730450483058d2c7cd4328d6a05cd5d890ffc73eaa6b9f8ebb7afdbb387a1",
+      "log_sha256": "fbe91c529551c51745a0a1ba3bcdf640c778021cba27d9111f7ec76a9d50ac27",
+      "build_id": "e358522078aad9874bf2253a4b0dcc488df8ac8f67992f461a19f364531113f1",
+      "build_manifest_sha256": "86104724efe306458ea564e945175ce80c7009a78ec1c878d11e9c86f77a0173",
+      "rom_bytes": 5292032,
+      "static_image_bytes": 3139856
+    },
+    "hybrid-lamps-static": {
+      "rom_sha256": "cf0436e0078d17021820ecf6a87e2850ef786514ecb225cffc079260009134bf",
+      "log_sha256": "877d2df631804334dfc7b2227d1cf36f1d64309a9301371cb4bc354280db4125",
+      "build_id": "a527d4c9422bd97197627a70bb8323301ff781f81a50edcfa47aff113775cfb3",
+      "build_manifest_sha256": "652870ef0b5fd9a317238b31f1d91d374c205a68ab4890f300703d4ec5cbd747",
+      "rom_bytes": 5308416,
+      "static_image_bytes": 3138224
     }
   },
   "vigil": {
@@ -199,7 +153,197 @@
     "differences": [],
     "measurement": "Lossless 320x165 RDP viewports before VI filtering, excluding the HUD."
   },
-  "project_inputs_sha256": "a739d897f12f9fe8f04d66d3909f7bee1d491ac6889f025038df67a45f5e9e45",
+  "timing": {
+    "orbit": {
+      "phases": {
+        "matte": {
+          "base": {
+            "frames": 120,
+            "work_ms": 25.723964444444444,
+            "wait_ms": 0.05927626666666667,
+            "presented_fps": 38.80620522604718,
+            "average_ms": 25.78324071111111,
+            "p95_ms": 28.975274666666667,
+            "max_ms": 30.161834666666667,
+            "over_budget_frames": 0,
+            "triangles_min": 4405,
+            "triangles_max": 4717,
+            "triangles_total": 549592,
+            "triangles_average": 4579.933333333333
+          },
+          "static": {
+            "frames": 120,
+            "work_ms": 22.944638933333334,
+            "wait_ms": 0.056329955555555554,
+            "presented_fps": 43.41051209077073,
+            "average_ms": 23.00096888888889,
+            "p95_ms": 25.540778666666668,
+            "max_ms": 27.422229333333334,
+            "over_budget_frames": 0,
+            "triangles_min": 3121,
+            "triangles_max": 3473,
+            "triangles_total": 398526,
+            "triangles_average": 3321.05
+          },
+          "static_minus_base": {
+            "work_ms": -2.779325511111111,
+            "wait_ms": -0.0029463111111111134,
+            "presented_fps": 4.604306864723547,
+            "average_ms": -2.782271822222217,
+            "p95_ms": -3.4344959999999993,
+            "max_ms": -2.7396053333333334,
+            "over_budget_frames": 0,
+            "triangles_min": -1284,
+            "triangles_max": -1244,
+            "triangles_total": -151066,
+            "triangles_average": -1258.8833333333332
+          }
+        },
+        "polished": {
+          "base": {
+            "frames": 120,
+            "work_ms": 25.607487288888887,
+            "wait_ms": 0.059767288888888895,
+            "presented_fps": 39.017065169513785,
+            "average_ms": 25.66725457777778,
+            "p95_ms": 27.569002666666666,
+            "max_ms": 29.550741333333335,
+            "over_budget_frames": 0,
+            "triangles_min": 4405,
+            "triangles_max": 4717,
+            "triangles_total": 549742,
+            "triangles_average": 4581.183333333333
+          },
+          "static": {
+            "frames": 120,
+            "work_ms": 24.06085831111111,
+            "wait_ms": 0.05644213333333334,
+            "presented_fps": 41.49745541292071,
+            "average_ms": 24.117300444444442,
+            "p95_ms": 26.136128,
+            "max_ms": 26.593024,
+            "over_budget_frames": 0,
+            "triangles_min": 3121,
+            "triangles_max": 3473,
+            "triangles_total": 398676,
+            "triangles_average": 3322.3
+          },
+          "static_minus_base": {
+            "work_ms": -1.5466289777777753,
+            "wait_ms": -0.003325155555555556,
+            "presented_fps": 2.480390243406923,
+            "average_ms": -1.5499541333333369,
+            "p95_ms": -1.4328746666666667,
+            "max_ms": -2.957717333333335,
+            "over_budget_frames": 0,
+            "triangles_min": -1284,
+            "triangles_max": -1244,
+            "triangles_total": -151066,
+            "triangles_average": -1258.8833333333332
+          }
+        }
+      },
+      "peak_sampled_heap_bytes": {
+        "base": 4152512,
+        "static": 4191880
+      }
+    },
+    "entrance": {
+      "phases": {
+        "steady": {
+          "base": {
+            "frames": 120,
+            "work_ms": 30.872910222222224,
+            "wait_ms": 0.04836071111111111,
+            "presented_fps": 32.484835400263044,
+            "average_ms": 30.921270933333336,
+            "p95_ms": 33.580202666666665,
+            "max_ms": 37.336064,
+            "over_budget_frames": 10,
+            "triangles_min": 5055,
+            "triangles_max": 5263,
+            "triangles_total": 619134,
+            "triangles_average": 5159.45
+          },
+          "static": {
+            "frames": 120,
+            "work_ms": 29.864431466666666,
+            "wait_ms": 0.04992853333333334,
+            "presented_fps": 33.547440353858754,
+            "average_ms": 29.91436,
+            "p95_ms": 32.889493333333334,
+            "max_ms": 34.977749333333335,
+            "over_budget_frames": 3,
+            "triangles_min": 4443,
+            "triangles_max": 4649,
+            "triangles_total": 545262,
+            "triangles_average": 4543.85
+          },
+          "static_minus_base": {
+            "work_ms": -1.0084787555555579,
+            "wait_ms": 0.0015678222222222302,
+            "presented_fps": 1.0626049535957094,
+            "average_ms": -1.0069109333333373,
+            "p95_ms": -0.6907093333333307,
+            "max_ms": -2.358314666666665,
+            "over_budget_frames": -7,
+            "triangles_min": -612,
+            "triangles_max": -614,
+            "triangles_total": -73872,
+            "triangles_average": -615.5999999999995
+          }
+        },
+        "switching": {
+          "base": {
+            "frames": 120,
+            "work_ms": 31.08613991111111,
+            "wait_ms": 0.049893155555555554,
+            "presented_fps": 32.193475772646714,
+            "average_ms": 31.136033066666666,
+            "p95_ms": 35.18372266666667,
+            "max_ms": 43.125034666666664,
+            "over_budget_frames": 11,
+            "triangles_min": 5055,
+            "triangles_max": 5249,
+            "triangles_total": 614518,
+            "triangles_average": 5120.983333333334
+          },
+          "static": {
+            "frames": 120,
+            "work_ms": 29.67636248888889,
+            "wait_ms": 0.06422844444444445,
+            "presented_fps": 33.70495871547017,
+            "average_ms": 29.740590933333333,
+            "p95_ms": 32.36913066666666,
+            "max_ms": 39.60098133333333,
+            "over_budget_frames": 5,
+            "triangles_min": 4377,
+            "triangles_max": 4603,
+            "triangles_total": 540646,
+            "triangles_average": 4505.383333333333
+          },
+          "static_minus_base": {
+            "work_ms": -1.40977742222222,
+            "wait_ms": 0.014335288888888895,
+            "presented_fps": 1.5114829428234557,
+            "average_ms": -1.395442133333333,
+            "p95_ms": -2.8145920000000046,
+            "max_ms": -3.5240533333333346,
+            "over_budget_frames": -6,
+            "triangles_min": -678,
+            "triangles_max": -646,
+            "triangles_total": -73872,
+            "triangles_average": -615.6000000000004
+          }
+        }
+      },
+      "peak_sampled_heap_bytes": {
+        "base": 4152504,
+        "static": 4191888
+      }
+    }
+  },
+  "project_inputs_sha256": "fcf3688530c1d51268fb9a17d27bd9f080e406dd2aa57ff821f75205c76adfc9",
   "source_sha256": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
   "tiny3d_sha256": "df33d2e57efdd0476d6a533d225cc1c1576f8645121d39a8620696d9f109281f",
   "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
@@ -209,68 +353,33 @@
     "triangles": 1486,
     "packet_bytes": 23744
   },
-  "builds": {
-    "hybrid-orbit-base": {
-      "rom_sha256": "fdcbefc783c445d3c15f82930ab272b01a70bed7998ba8bed50f43c5633f3dca",
-      "build_id": "b1684687dba7d9fc064f1c95f5099290df0db362b973957934465c097ce8b2c3",
-      "log_sha256": "ad94f451faf63cfd146dd4db5c85786b5ff6aaaeee8c4edbda8c6830fa5088cf",
-      "build_manifest_sha256": "a6df6a13d233584e4bc72acb754220e2719b8c249eef5d53216ee4c5d760527b",
-      "static_image_bytes": 3134792,
-      "rom_bytes": 5292032
+  "lamps": {
+    "frames": 120,
+    "identical_frames": 120,
+    "different_frames": [],
+    "frame_list_sha256": {
+      "base": "ee66e23624fc5b8ac1ef6909c7b8bde61d17da1b858ebef03da35c273956adb3",
+      "static": "ee66e23624fc5b8ac1ef6909c7b8bde61d17da1b858ebef03da35c273956adb3"
     },
-    "hybrid-orbit-static": {
-      "rom_sha256": "049a1a7b6b5442001ece427a77f925c0d73d093389d52ef817ce2ea52a96aabe",
-      "build_id": "ae014facfc1f5952c745c916fccc0f2d1a52da70d6faacb7efb24f0b4c5de662",
-      "log_sha256": "531133bb9a001bbe70cb902799d1f5da11e3ede09c455b00d14d97837abb68a3",
-      "build_manifest_sha256": "8f85d3d7354f2c292ba0f59cdadb4f3f2e5308be939df337f14c1445b619b4e8",
-      "static_image_bytes": 3129192,
-      "rom_bytes": 5308416
-    },
-    "hybrid-entrance-base": {
-      "rom_sha256": "0e1c05171396e673179621b3571b8daf4eb7368bc35b70112dac40075d3c092a",
-      "build_id": "5ff8d387c631d3bdfd56c9da5411edadc6941c597e5aae5df216859bbb03613b",
-      "log_sha256": "10b43863a738cc5f45bac6ddcf75cbafacc503113341f7165f6ca66c0ffa06e6",
-      "build_manifest_sha256": "f5e4d06806351cd05e4b7a14bb146334e989f790eb0097db22580ea7a2b1221e",
-      "static_image_bytes": 3132408,
-      "rom_bytes": 5292032
-    },
-    "hybrid-entrance-static": {
-      "rom_sha256": "14a8d1722c0fb31dc3ce766bbc9913bb6befb77e1fa089b958e05c45fedc7365",
-      "build_id": "b14ad4cb2f3628f492e4ecc8e7004391cabcba1668a10130efd7569a07d262d3",
-      "log_sha256": "d84643e688114751d5430565c7dbfbc516f0238939f259c8ac28428e66ce7538",
-      "build_manifest_sha256": "c1a89c4e7f45f1c8463a5b776a7719cbdd354b6fcb3582e393318fa501eba5c7",
-      "static_image_bytes": 3126808,
-      "rom_bytes": 5308416
-    },
-    "hybrid-vigil-base": {
-      "rom_sha256": "92efb30ad8a4440ac351f53a7db0f6cec43ee2a8c8f508fde159ff20c977f7eb",
-      "build_id": "423ba4b4d5e82fbfb86f191418369d027c7b7e233aac9f7db29cddc1b271fba8",
-      "log_sha256": "91c3a5bf5588e6f69eaa8bd8cf716bb4de0acc6e7048e06188d2ca31fbb0e320",
-      "build_manifest_sha256": "37a983fd063a8f88e124c831e5464e6e6249475e5c8e9069766f8094f36d0a40",
-      "static_image_bytes": 3143344,
-      "rom_bytes": 5308416,
-      "tour_sha256": "5747e913159e48b5a410b41ff02ff1909f17e13ac9397548772bf878a597e124",
-      "frame_list_sha256": "93ea438064c1f790131f2833dc1f1d8cc0059c7d40b7f95f658cef51276ba4a4"
-    },
-    "hybrid-vigil-static": {
-      "rom_sha256": "f74edaa6b707a9adad8cf96403f55f1836cbd5612e11224d50025981cc391736",
-      "build_id": "8f39d113678034cdd781acb957b3873c96da0db2209a90ffd293aa59ad540622",
-      "log_sha256": "9de7cfd30cfaff49a8557c02189a8abca26db7aedbd345077da155ce19936d8f",
-      "build_manifest_sha256": "d2e87b1d5f320189088f151f82d4e6aca00f156c34585a97cb9a09db4af80809",
-      "static_image_bytes": 3137968,
-      "rom_bytes": 5308416,
-      "tour_sha256": "584d53b67219d947bf9cfb8cdeb558f0b86a3bbb27f0cbda2b0c5ac7fcb3d3c0",
-      "frame_list_sha256": "93ea438064c1f790131f2833dc1f1d8cc0059c7d40b7f95f658cef51276ba4a4"
-    }
+    "measurement": "20 light changes over 120 RDP viewports, including five follow-up frames per change."
+  },
+  "earlier_hybrid": {
+    "commit": "677b6e87dd56f3a04587fa10ce955d182d16f320",
+    "project_inputs_sha256": "a739d897f12f9fe8f04d66d3909f7bee1d491ac6889f025038df67a45f5e9e45",
+    "entrance_rom_sha256": "14a8d1722c0fb31dc3ce766bbc9913bb6befb77e1fa089b958e05c45fedc7365",
+    "entrance_log_sha256": "d84643e688114751d5430565c7dbfbc516f0238939f259c8ac28428e66ce7538",
+    "switching_total_overrun_ms": 20.705343999999982,
+    "mean_change_ms": 32.550017066666676,
+    "over_budget_on_change": 8
   },
   "playable_hybrid": {
     "rom": "DarkLantern64-meridian-dust-hybrid-t3d.z64",
-    "rom_sha256": "117bcef346e5a631329facf3127264020c321870349ae6bcdbd869963f4816b3",
-    "build_id": "e5c98e0122303722a920c1c479d55bb4103d028536ce90a80c5a9d6c77f31f7f",
+    "rom_sha256": "f5fd0a96bc8eec5e68f79b642446a1dfc9fddfd6514deae899ed0581502114c8",
+    "build_id": "38be1d28df55ce03c03ec05a8f54d7d433ee1fa8de91154136fbc6d948632aef",
     "rom_bytes": 5308416,
-    "static_image_bytes": 3126224,
+    "static_image_bytes": 3130064,
     "boot": "DL64 boot_ok memory=8388608 scene=\"DarkLantern64 - Meridian Chamber\" meshes=70 models=73 colliders=73 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
-    "log_sha256": "b5768b14b088b9037f2f58c685ac5621551985401503658cac2217a6a62c7ad5",
+    "log_sha256": "d08fb2ad29069e9f6399db93f6d5d70a377199ff5f3b681379f13aa317cbfe15",
     "ready": "DL64 hybrid_ready models=9 packets=106 triangles=1486 packet_bytes=23744"
   }
 }

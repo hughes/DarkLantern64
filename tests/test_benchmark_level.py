@@ -73,6 +73,8 @@ class EditorBenchmarkTests(unittest.TestCase):
             record = rom.with_suffix("") / "build.json"
             meta = json.loads(record.read_bytes())
             meta.update(scene_hybrid=not kwargs["meridian"], meridian_hybrid=kwargs["meridian"], hardware_aa=True,
+                        display_mode="512x240-dedither", display_width=512, display_height=240,
+                        display_bpp=16, display_dedither=True,
                         scene_detail=True, scene_metals=True, scene_projectors=True, level_catalog=dict(levels=[
                             dict(id=level, content=dict(source_sha256=meta["source_sha256"], dependencies=[]))]))
             bench.object_cache.write_json(record, meta)
@@ -107,6 +109,8 @@ class EditorBenchmarkTests(unittest.TestCase):
         self.assertEqual([row["start"] for row in report["runs"]], ["default", "courtyard"])
         self.assertEqual(report["phase"], "Complete")
         self.assertTrue(report["renderer"]["hardware_aa"])
+        self.assertEqual(report["renderer"]["display_mode"], "512x240-dedither")
+        self.assertTrue(report["renderer"]["display_dedither"])
         for i, call in enumerate(fixture.build.call_args_list, 1):
             self.assertEqual(set(call.kwargs), {"level", "renderer", "build_tag", "start_preset", "meridian"})
             self.assertFalse(call.kwargs["meridian"])

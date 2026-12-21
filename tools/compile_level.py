@@ -458,7 +458,7 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
     settings = data.get("render_settings", {})
     require(isinstance(settings, dict) and set(settings) <= {"hardware_aa"},
             "render_settings: expected an object with optional hardware_aa")
-    require(type(settings.get("hardware_aa", False)) is bool, "render_settings.hardware_aa: expected a boolean")
+    require(type(settings.get("hardware_aa", True)) is bool, "render_settings.hardware_aa: expected a boolean")
     # Several linked packs can supply one mesh per placed model. The render
     # instance and vertex limits below still bound actual scene memory/work.
     require(isinstance(assets,list) and 1<=len(assets)<=limits["models"],
@@ -1143,7 +1143,7 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
     if detail_advice:
         report["detail_advice"] = detail_advice
     report["render_settings"] = {
-        "hardware_aa": data.get("render_settings", {}).get("hardware_aa", False),
+        "hardware_aa": data.get("render_settings", {}).get("hardware_aa", True),
         "projectors": len(data.get("projectors", [])),
         "detail": [m["id"] for m in data["materials"] if m.get("detail")],
         "metals": [m["id"] for m in data["materials"] if m.get("finish", "matte") != "matte"],

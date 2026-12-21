@@ -217,6 +217,10 @@ std::string BenchmarkSummary()
     out << (current ? "Level, assets and runtime sources match"
         : benchmarkCheck_.valid() && !dirty_ ? "Checking sources..." : "STALE   Draft, assets or runtime changed");
     const auto& renderer = benchmark_.at("renderer");
+    if (renderer.contains("display_width"))
+        out << "\n" << renderer.at("display_width").get<int>() << "x" << renderer.at("display_height").get<int>()
+            << "   " << renderer.at("display_bpp").get<int>() << "-bit"
+            << (renderer.at("display_dedither") == true ? "   VI dedither" : "");
     out << "\n" << (renderer.at("scene_hybrid") == true || renderer.at("meridian_hybrid") == true ? "Hybrid" : "Tiny3D")
         << (renderer.at("hardware_aa") == true ? "   AA on" : "   AA off")
         << (renderer.at("scene_detail") == true || renderer.at("meridian_hybrid") == true ? "   Detail on" : "")

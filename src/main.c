@@ -41,6 +41,21 @@ static DlRenderStats *replay_stats;
 #endif
 #ifdef DL_CAPTURE
 #include "capture_views.h"
+#ifdef DL_DISPLAY_VIEW
+#if defined(DL_MERIDIAN_TOUR) || defined(DL_MERIDIAN_COMPARE)
+#error "Display stills require an ordinary capture view"
+#endif
+_Static_assert(DL_DISPLAY_VIEW >= 0 && DL_DISPLAY_VIEW < DL_CAPTURE_VIEW_COUNT,
+               "DL_DISPLAY_VIEW must be a zero-based capture view index");
+/* A static Meridian view can need a full bank of pages before its fade begins. */
+#ifdef DL_MERIDIAN
+#include "meridian_pages.h"
+enum { DISPLAY_CAPTURE_FRAMES = (DL_PAGE_ACTIVE*DL_PAGES_PER_SURFACE+DL_PAGE_READS_PER_FRAME-1)/
+                                 DL_PAGE_READS_PER_FRAME+DL_DETAIL_STEPS };
+#else
+enum { DISPLAY_CAPTURE_FRAMES = DL_CAPTURE_STRIDE };
+#endif
+#endif
 #ifdef DL_MERIDIAN_TOUR
 #include "meridian_preload.h"
 /* Big-endian DFS rows from tools/meridian_cameras.py. */
@@ -1090,12 +1105,22 @@ int main(void) {
     require_expansion_pak(memory);
 #ifdef DL_RENDER_T3D
     /* One scanning, one queued, one being prepared. This lets the CPU prepare
-     * poses while RSP/RDP finish the preceding frame (153,600 extra bytes). */
-#if defined(DL_MERIDIAN) || defined(DL_RENDER_AA)
-    display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE_ANTIALIAS);
+     * poses while RSP/RDP finish the preceding frame. */
+    const resolution_t resolution = {DL_DISPLAY_WIDTH, DL_DISPLAY_HEIGHT, DL_DISPLAY_HEIGHT == 480};
+    /* At 480i the third color buffer alone would cost 600 KiB. */
+    const int buffers = resolution.interlaced ? 2 : 3;
+#if defined(DL_DISPLAY_DEDITHER)
+    const filter_options_t filters = FILTERS_RESAMPLE_ANTIALIAS_DEDITHER;
+#elif defined(DL_MERIDIAN) || defined(DL_RENDER_AA)
+    const filter_options_t filters = FILTERS_RESAMPLE_ANTIALIAS;
 #else
-    display_init(RESOLUTION_320x240, DEPTH_16_BPP, 3, GAMMA_NONE, FILTERS_RESAMPLE);
+    const filter_options_t filters = FILTERS_RESAMPLE;
 #endif
+    display_init(resolution, DEPTH_16_BPP, buffers, GAMMA_NONE, filters);
+    debugf("DL64 display width=%lu height=%lu bpp=%lu buffers=%d aa=%d dedither=%d\n",
+           (unsigned long)display_get_width(), (unsigned long)display_get_height(),
+           (unsigned long)display_get_bitdepth()*8, buffers, filters!=FILTERS_RESAMPLE,
+           filters==FILTERS_RESAMPLE_ANTIALIAS_DEDITHER);
 #else
     display_init(RESOLUTION_320x240, DEPTH_16_BPP, 2, GAMMA_NONE, FILTERS_RESAMPLE);
 #endif
@@ -1363,8 +1388,12 @@ int main(void) {
         dl_lab_sweep(&game,stats.frames);
 #endif
 #ifdef DL_CAPTURE
+#ifdef DL_DISPLAY_VIEW
+        unsigned view=DL_DISPLAY_VIEW;
+#else
         unsigned view=stats.frames/DL_CAPTURE_STRIDE;
         if(view>=DL_CAPTURE_VIEW_COUNT)view=DL_CAPTURE_VIEW_COUNT-1;
+#endif
 #ifdef DL_LANTERN_LAB
         dl_lab_capture(view);
 #endif
@@ -1402,7 +1431,7 @@ int main(void) {
         dl_meridian_dust_enabled=true;
         assertf(dl_archive_set(&dl_archive,archive_settings[view][0],archive_settings[view][1],
                                archive_settings[view][2]),"Invalid archive comparison settings");
-#elif defined(DL_MERIDIAN)
+#elif defined(DL_MERIDIAN) && !defined(DL_DISPLAY_VIEW)
         dl_meridian_dust_enabled = view != 0;
 #endif
         game.player=dl_capture_views[view].position;
@@ -1418,6 +1447,11 @@ int main(void) {
         game.visibility=dl_visibility(&game,dl_player_eye(&game));
 #endif
         input=(DlInput){0};dt=0;
+#ifdef DL_DISPLAY_VIEW
+#ifndef DL_DISPLAY_STILL
+        if(stats.frames+1==DISPLAY_CAPTURE_FRAMES)dl_render_request_capture(1);
+#endif
+#else
         if(stats.frames<DL_CAPTURE_VIEW_COUNT*DL_CAPTURE_STRIDE&&(stats.frames+1)%DL_CAPTURE_STRIDE==0){
 #ifdef DL_MERIDIAN_MOON_TOUR
             dl_render_request_capture(MOON_MODES*(int)view+1);
@@ -1427,6 +1461,7 @@ int main(void) {
             dl_render_request_capture((int)view+1);
 #endif
         }
+#endif
 #endif
         uint32_t old_sound = game.sound_serial;
         float old_elapsed = game.elapsed;
@@ -1685,7 +1720,20 @@ int main(void) {
 #endif
         stats.debug = next_debug;
 #ifdef DL_CAPTURE
-#ifdef DL_MERIDIAN_MOON_TOUR
+#ifdef DL_DISPLAY_VIEW
+        if(stats.frames==DISPLAY_CAPTURE_FRAMES){
+            /* Drain queued flips and both fields of an interlaced image before
+             * the host takes its VI screenshot. Leave VI interrupts running. */
+            rspq_wait();
+            wait_ms(150);
+            debugf("DL64 display_still_ready view=%u width=%lu height=%lu\n",view,
+                   (unsigned long)display_get_width(),(unsigned long)display_get_height());
+#ifndef DL_DISPLAY_STILL
+            debugf("DL64 capture_complete views=1\n");
+#endif
+            while(1)wait_ms(1000);
+        }
+#elif defined(DL_MERIDIAN_MOON_TOUR)
         if(stats.frames==DL_CAPTURE_VIEW_COUNT)debugf("DL64 capture_complete views=%d\n",MOON_MODES*DL_CAPTURE_VIEW_COUNT);
 #elif defined(DL_MERIDIAN_AFTERGLOW)
         if(stats.frames==DL_CAPTURE_VIEW_COUNT)debugf("DL64 capture_complete views=%d\n",2*DL_CAPTURE_VIEW_COUNT);

@@ -6,6 +6,23 @@ from tools import build, cook_lighting
 
 
 class RenderPacketTests(unittest.TestCase):
+    def test_gameplay_display_defaults_and_overrides(self):
+        expected = ("512x240-dedither", True)
+        for levels in ([], [{}], [{"hardware_aa": False}, {}]):
+            self.assertEqual(build.resolve_display(None, "t3d", levels, None), expected)
+        off = [{"hardware_aa": False}]
+        self.assertEqual(build.resolve_display(None, "t3d", off, None), ("512x240", False))
+        self.assertEqual(build.resolve_display(None, "t3d", off, True), expected)
+        self.assertEqual(build.resolve_display(None, "t3d", [{}], False), ("512x240", False))
+        self.assertEqual(build.resolve_display(None, "t3d", off, None, meridian=True), expected)
+        self.assertEqual(build.resolve_display(None, "cpu", [{}], None), ("320x240", False))
+        self.assertEqual(build.resolve_display(None, "t3d", [{}], None, fixed_capture=True), ("320x240", True))
+        for mode in build.DISPLAY_MODES:
+            self.assertEqual(build.resolve_display(mode, "t3d", [{}], None), (mode, True))
+        for mode in build.DEDITHER_MODES:
+            with self.assertRaisesRegex(ValueError, "requires hardware AA"):
+                build.build_rom(None, display_mode=mode, hardware_aa=False)
+
     def test_default_only_selects_resident_tiny3d_scenes(self):
         ordinary = dict(renderer="t3d", bundle=None, meridian=False, lantern_lab=False)
         self.assertTrue(build.default_scene_hybrid(**ordinary))

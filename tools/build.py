@@ -34,6 +34,25 @@ BUILD = ROOT / "build"
 MERIDIAN_PALETTES = {"original": 0, "midnight": 1, "eclipse": 2}
 
 
+DISPLAY_MODES = {"320x240": (320, 240), "400x240": (400, 240), "512x240": (512, 240),
+                 "640x480i": (640, 480), "dedither": (320, 240), "512x240-dedither": (512, 240)}
+DEDITHER_MODES = {"dedither", "512x240-dedither"}
+
+
+def resolve_display(mode, renderer, settings, hardware_aa, *, meridian=False, fixed_capture=False):
+    """Resolve the display once per ROM. The raw image tools use fixed-size decoders."""
+    if renderer != "t3d":
+        return "320x240", False
+    if meridian or mode in DEDITHER_MODES:
+        hardware_aa = True
+    elif hardware_aa is None:
+        # One VI mode for the whole bundle. A streamed level may have no settings.
+        hardware_aa = not settings or any(s.get("hardware_aa", True) for s in settings)
+    if mode is None:
+        mode = "320x240" if fixed_capture else ("512x240-dedither" if hardware_aa else "512x240")
+    return mode, hardware_aa
+
+
 def meridian_palette_for_build(requested, *, meridian, capture, blackout_tour):
     """Play and performance sweeps use Midnight. Keep diagnostic captures opt-in."""
     if requested is None:
@@ -171,7 +190,20 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
               meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
               meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False,
-              scene_hybrid=None, hardware_aa=None, scene_detail=None):
+              scene_hybrid=None, hardware_aa=None, scene_detail=None,
+              display_mode=None, display_view=None, display_still=False):
+    if display_mode is not None and display_mode not in DISPLAY_MODES:
+        raise ValueError("Unknown display mode")
+    if display_mode is not None or display_view is not None or display_still:
+        if (renderer != "t3d" or bundle or lantern_lab or meridian_tour or archive_compare or
+                meridian_motion or autoplay or scale_bench or meridian_sweep or input_replay):
+            raise ValueError("Display studies require a standalone Tiny3D level without replays or sweeps")
+        if display_still and display_view is None:
+            raise ValueError("--display-still requires --display-view")
+        if (display_view is not None) != bool(capture):
+            raise ValueError("Display captures require both --capture and --display-view")
+    if display_mode in DEDITHER_MODES and hardware_aa is False:
+        raise ValueError("Dedithering requires hardware AA")
     scene_default = default_scene_hybrid(renderer, bundle=bundle, meridian=meridian, lantern_lab=lantern_lab)
     if scene_hybrid is None:
         scene_hybrid = scene_default
@@ -211,7 +243,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         meridian_palette="midnight"
     # Retain the older diagnostic captures as references. Gameplay and its
     # timing sweeps use the same window and limb pass as the Vigil movie.
-    meridian_window=meridian and (not capture or meridian_moonlab or meridian_vigil)
+    diagnostic_capture = capture and display_view is None
+    meridian_window=meridian and (not diagnostic_capture or meridian_moonlab or meridian_vigil)
     if meridian_moon_tour and not (meridian_moonlab and meridian_procession and not meridian_resident):
         raise ValueError("Moonlight comparison requires the streamed Meridian procession")
     if meridian_moonlab and (not meridian or bool(capture)!=bool(meridian_moon_tour)
@@ -221,7 +254,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if meridian_moonlab:
         meridian_palette="midnight" if capture else None
     meridian_palette=meridian_palette_for_build(
-        meridian_palette, meridian=meridian, capture=capture,
+        meridian_palette, meridian=meridian, capture=diagnostic_capture,
         blackout_tour=meridian_nocturne and not meridian_brass and
         (not meridian_procession or meridian_afterglow or meridian_moon_tour or meridian_vigil))
     if meridian_brass_sweep and (not meridian_sweep or meridian_lamp_sweep or meridian_bloom_sweep):
@@ -354,6 +387,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-" + level.stem
     if start_preset is not None:
         name += "-preset-" + start_preset
+    if display_mode:
+        name += "-" + display_mode
+    if display_view is not None:
+        name += f"-view{display_view}" + ("-still" if display_still else "")
     if capture:
         name += "-capture"
     if lantern_lab:
@@ -477,8 +514,11 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     # Explicit comparison flags override the source in either direction.
     settings = [item["content"].get("render_settings", {}) for item in catalog["levels"]
                 if item["content"].get("playable", True) and renderer == "t3d" and not (meridian or lantern_lab)]
-    if hardware_aa is None:
-        hardware_aa = any(s.get("hardware_aa") for s in settings)
+    fixed_capture = (diagnostic_capture or menu_test or meridian_lamp_capture or stream_test_capture
+                     or bafford_stream_test_capture or bafford_expanded_test_capture or bafford_district_test_capture)
+    display_mode, hardware_aa = resolve_display(display_mode, renderer, settings, hardware_aa,
+                                                meridian=meridian, fixed_capture=fixed_capture)
+    width, height = DISPLAY_MODES[display_mode]
     authored_detail = scene_detail is None
     if authored_detail:
         scene_detail = any(s.get("detail") for s in settings)
@@ -560,6 +600,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     if disable_render_diagnostics:
         common += ["-DDL_DISABLE_RENDER_DIAGNOSTICS=1"]
     extra_headers = []
+    if (width, height) != (320, 240):
+        common += [f"-DDL_DISPLAY_WIDTH={width}", f"-DDL_DISPLAY_HEIGHT={height}"]
+        if height == 480:
+            common += ["-DDL_DISPLAY_INTERLACED=1"]
+    if display_mode in DEDITHER_MODES:
+        common += ["-DDL_DISPLAY_DEDITHER=1"]
     if scene_hybrid:
         common += ["-DDL_RENDER_HYBRID=1", "-DDL_RENDER_PRELIT=1"]
     if hardware_aa and not meridian:
@@ -652,6 +698,12 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         else:
             from capture_ares import validate_views, meridian_sequence
         views = validate_views(data)
+        if display_view is not None:
+            if type(display_view) is not int or not 0 <= display_view < len(views):
+                raise ValueError("Display view must be a zero-based index into the level's capture views")
+            common += [f"-DDL_DISPLAY_VIEW={display_view}"]
+            if display_still:
+                common += ["-DDL_DISPLAY_STILL=1"]
         if archive_compare:
             if __package__:
                 from .archive_compare import comparison_views
@@ -971,7 +1023,10 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         {"bake_enabled": not disable_lighting_bake, "renderer": renderer, "reporting_enabled": not disable_render_diagnostics}), indent=2) + "\n", encoding="utf-8")
     report = {"signature": signature, "compiler": compiler_version, "sdk": str(sdk),
               "renderer": renderer, "renderer_dependency": renderer_dependency, "kernel_flags": kernel_flags,
-              "scene_hybrid": scene_hybrid, "hardware_aa": hardware_aa or meridian,
+              "scene_hybrid": scene_hybrid, "hardware_aa": hardware_aa,
+              "display_width": width, "display_height": height, "display_bpp": 16,
+              "display_dedither": display_mode in DEDITHER_MODES,
+              "display_mode": display_mode, "display_view": display_view, "display_still": display_still,
               "scene_metals": scene_metals, "scene_projectors": scene_projectors,
               "scene_detail": scene_detail, "detail_pages": detail_report,
               "source_sha256": source_sha256, "rom": str(rom.relative_to(ROOT)),
@@ -1141,6 +1196,11 @@ def run_portable_tests():
              *sources, f"tests/{name}.c", "-lm", "-o", render_output], env=env)
         run([render_output], env=env)
 
+    wide_hud = BUILD / "test_hud_cache_512.exe"
+    run([compiler, "-std=c17", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
+         "-DDL_DISPLAY_WIDTH=512", "tests/test_hud_cache.c", "-lm", "-o", wide_hud], env=env)
+    run([wide_hud], env=env)
+
     # Cross-language package contract: cook the original two-region probe and
     # traverse its chunks through the same bounded C loader as platform builds.
     try:
@@ -1192,6 +1252,11 @@ def main():
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
     parser.add_argument("--hybrid", action=argparse.BooleanOptionalAction,
                         help="Use static packets and the prelit overlay (default for standalone Tiny3D levels and Meridian)")
+    parser.add_argument("--display-mode", choices=DISPLAY_MODES,
+                        help="Tiny3D gameplay defaults to 512x240-dedither. Bare resolutions omit dedithering. "
+                             "Use dedither for 320x240 with AA and dedithering.")
+    parser.add_argument("--display-view", type=int, help="Hold one zero-based --capture view with gameplay lighting")
+    parser.add_argument("--display-still", action="store_true", help="Wait for a VI screenshot without framebuffer readback")
     parser.add_argument("--hardware-aa", action=argparse.BooleanOptionalAction,
                         help="Override authored RDP coverage and VI antialiasing (always on for Meridian)")
     parser.add_argument("--detail-pages", action=argparse.BooleanOptionalAction,
@@ -1260,7 +1325,8 @@ def main():
                             lantern_patches=args.lantern_patches, meridian=args.meridian, meridian_moonlab=args.moonlab,
                             meridian_hybrid=args.hybrid if args.meridian else None,
                             scene_hybrid=None if args.meridian else args.hybrid,
-                            hardware_aa=args.hardware_aa, scene_detail=args.detail_pages)
+                            hardware_aa=args.hardware_aa, scene_detail=args.detail_pages,
+                            display_mode=args.display_mode, display_view=args.display_view, display_still=args.display_still)
             if args.run:
                 ares = os.environ.get("ARES_EXE", str(Path(os.environ.get("LOCALAPPDATA", "")) / "ares/ares.exe"))
                 if not Path(ares).is_file():

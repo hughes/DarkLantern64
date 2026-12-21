@@ -1,5 +1,6 @@
 /* Compiled only into the resident Lantern Lab ROM. */
 #include "lantern_lab.h"
+#include "render_display.h"
 #include "dl_profile.h"
 #include <math.h>
 #include <string.h>
@@ -243,10 +244,10 @@ void dl_lab_finish(void) {
 #endif
 
 void dl_lab_hud(float visibility) {
-    rdpq_text_print(NULL, 1, 10, 17, "^01L A N T E R N   L A B");
-    rdpq_text_printf(NULL, 1, 228, 17, "Mode  %s", modes[setting.mode]);
-    rdpq_text_printf(NULL, 1, 10, 206, "A  Amber %3u%%     B  Blue %3u%%     Light %3d%%",
+    dl_hud_print(NULL, 10, 17, "^01L A N T E R N   L A B");
+    dl_hud_printf(NULL, 228, 17, "Mode  %s", modes[setting.mode]);
+    dl_hud_printf(NULL, 10, 206, "A  Amber %3u%%     B  Blue %3u%%     Light %3d%%",
                      25 * setting.warm, 25 * setting.cool, (int)(visibility * 100));
-    rdpq_text_print(NULL, 1, 10, 220, "L  Change mode     R  Reset     START  Stats");
-    rdpq_text_print(NULL, 1, 10, 233, "^02Stick  Look     C  Move     Z  Crouch");
+    dl_hud_print(NULL, 10, 220, "L  Change mode     R  Reset     START  Stats");
+    dl_hud_print(NULL, 10, 233, "^02Stick  Look     C  Move     Z  Crouch");
 }

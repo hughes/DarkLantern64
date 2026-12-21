@@ -52,28 +52,28 @@ static void hud_cache_prepare(const DlGame *g){
     }
     title[end]='\0';
     rspq_block_begin();
-    rdpq_text_print(NULL,1,9,12,"^01D A R K L A N T E R N  6 4");
-    rdpq_text_print(NULL,1,9,22,title);
-    rdpq_text_print(NULL,1,9,204,"LIGHT");rdpq_text_print(NULL,1,138,204,"ALERT");
+    dl_hud_print(NULL,9,12,"^01D A R K L A N T E R N  6 4");
+    dl_hud_print(NULL,9,22,title);
+    dl_hud_print(NULL,9,204,"LIGHT");dl_hud_print(NULL,138,204,"ALERT");
     hud_cache.prefix=rspq_block_end();
     rspq_block_begin();
-    rdpq_text_print(NULL,1,9,226,"^02Stick: look  C: move/strafe  Z: crouch");
-    rdpq_text_print(NULL,1,9,236,"^02A: use B: noise L: jump R: reset START: debug");
+    dl_hud_print(NULL,9,226,"^02Stick: look  C: move/strafe  Z: crouch");
+    dl_hud_print(NULL,9,236,"^02A: use B: noise L: jump R: reset START: debug");
     hud_cache.suffix=rspq_block_end();
     for(int i=0;i<2;++i){
-        rspq_block_begin();rdpq_text_print(NULL,1,263,204,i?"^01CROUCH":"STAND");
+        rspq_block_begin();dl_hud_print(NULL,263,204,i?"^01CROUCH":"STAND");
         hud_cache.stance[i]=rspq_block_end();
         rspq_block_begin();
-        rdpq_text_print(NULL,1,66,99,i?"^01CAUGHT BY THE WATCH":"^01RELIC ACQUIRED");
-        rdpq_text_print(NULL,1,54,114,i?"Use shadow, quiet steps and distractions.":"A quiet theft. The first heist is complete.");
-        rdpq_text_print(NULL,1,107,130,"^02R: try again");
+        dl_hud_print(NULL,66,99,i?"^01CAUGHT BY THE WATCH":"^01RELIC ACQUIRED");
+        dl_hud_print(NULL,54,114,i?"Use shadow, quiet steps and distractions.":"A quiet theft. The first heist is complete.");
+        dl_hud_print(NULL,107,130,"^02R: try again");
         hud_cache.result[i]=rspq_block_end();
     }
     for(int i=0;i<HUD_PROMPT_COUNT;++i){
         const char *prompt=g->level->stream?stream_prompts[i]:prompts[i];
         if(g->level->stream&&g->level->object_count==0)
             prompt="Explore the street. Z+Start: level menu.";
-        rspq_block_begin();rdpq_text_print(NULL,1,9,215,prompt);
+        rspq_block_begin();dl_hud_print(NULL,9,215,prompt);
         hud_cache.prompt[i]=rspq_block_end();
     }
     for(int stance=0;stance<2;++stance)for(int prompt=0;prompt<HUD_PROMPT_COUNT;++prompt){

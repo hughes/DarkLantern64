@@ -43,9 +43,14 @@ const DlProfileSnapshot *dl_profile_latest(void);
 /* Called only by the AI interrupt. Integer accounting; no locks or logging. */
 void dl_profile_audio_record(uint32_t ticks);
 
-/* Install after display_init. Read-only VI origin observation; non-interlaced
- * output with at least two buffers. Does not drain graphics or present frames. */
+/* Install after display_init. Progressive output only observes VI origins.
+ * The interlaced experiment also schedules flips on a fixed field phase. */
 void dl_profile_init_display(void);
+#if DL_DISPLAY_INTERLACED
+struct surface_s;
+void dl_profile_video_start(const struct surface_s *surface);
+void dl_profile_video_ready(void *surface);
+#endif
 /* Integer-only interrupt seam, also exercised by host tests. */
 void dl_profile_vi_record(uint32_t origin);
 /* Renderer initialization only. RSP culling cannot cheaply report post-clip

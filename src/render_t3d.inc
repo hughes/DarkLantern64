@@ -1918,7 +1918,7 @@ static void geometry_gpu(const DlGame *g){
     projector_draw(&camera,g->elapsed);
 #endif
     t3d_tri_sync();gpu_fences[frame]=rspq_syncpoint_new();
-    rdpq_set_scissor(0,0,SCREEN_W,SCREEN_H);rdpq_set_mode_fill(rgb(0,0,0));
+    rdpq_set_scissor(0,0,DL_DISPLAY_WIDTH,DL_DISPLAY_HEIGHT);rdpq_set_mode_fill(rgb(0,0,0));
     dl_profile_record(DL_PROFILE_TRIANGLES,mark);
     /* RSP submission counts are candidates, not post-clip/pixel counters.
      * Visibility is independently checked by framebuffer captures. */

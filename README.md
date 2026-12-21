@@ -74,7 +74,7 @@ The Windows editor uses native BUI by default. [dependencies.json](dependencies.
 | [Enemy authoring](docs/enemy-authoring.md) | Place multiple enemies, choose code-defined types, and author independent patrols or sentry posts. |
 | [Guard animation prototype](docs/guard-animation-prototype.md) | Edit/export the Blender guard, preview clips and head attention, and inspect measured compression and runtime costs. |
 | [Shared guard resources](docs/shared-guard-resources.md) | One guard model/material/animation definition across levels, with independent placement and behavior. |
-| [Resolution and antialiasing study](docs/video-quality-study.md) | Measured 320 × 240 AA at 60 fps and coherently paced 640 × 480i AA at 30 fps, with memory costs. |
+| [Gameplay display and comparisons](docs/display-modes.md) | 512×240, 16-bit color, hardware AA and VI dedithering. See the Meridian and Vesper Hall results and the [earlier interlace study](docs/video-quality-study.md). |
 | [Depth precision correction](docs/depth-precision.md) | Reproduce and fix the warehouse window regression without moving its geometry. |
 | [Character animation architecture](docs/character-animation.md) | Implemented foundations and proposed N64 deformation, audio events, memory and editor extensions. |
 | [Vision](docs/vision.md) | Game pillars, collaboration, and scope. |

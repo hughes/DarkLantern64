@@ -141,7 +141,8 @@ def measure(args, output):
                 results["dependencies"] = content["dependencies"]
                 results["runtime_inputs"] = runtime_inputs(manifest)
                 results["renderer"] = {k: manifest[k] for k in
-                    ("scene_hybrid", "meridian_hybrid", "hardware_aa", "scene_detail", "scene_projectors", "scene_metals")}
+                    ("scene_hybrid", "meridian_hybrid", "hardware_aa", "scene_detail", "scene_projectors", "scene_metals",
+                     "display_mode", "display_width", "display_height", "display_bpp", "display_dedither")}
                 (output / f"{index}.build.json").write_bytes(raw)
                 publish(f"Measuring   {label}")
                 run = smoke_ares.exercise(args.ares, private, rom, tag,

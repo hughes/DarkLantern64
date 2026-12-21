@@ -1,0 +1,1237 @@
+{
+  "scene_scope": "Stationary gameplay. Ares NTSC 8 MiB, paraLLEl-RDP. Each trial uses windows 3 through 8. Interlace is measured in pairs with verified cadence.",
+  "repeats": 3,
+  "window_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "scenes": {
+    "m": {
+      "base": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "nave",
+        "view": {
+          "id": "nave",
+          "pitch": 12,
+          "position": [
+            0,
+            0,
+            8.78
+          ],
+          "yaw": 180
+        },
+        "level": "meridian",
+        "capture": {
+          "build": "4d284e7b9607ecbd0597327ee747f9682c578cb71b4d0302f628591fb5381231",
+          "rom": "ada7fa6364913565b320db1a8c4adc6346e1f6ca89bd074bd7513a457164c796",
+          "manifest": "da99f8ce33d20849ce66fb8e98752dcd8957569ee4654ab1086b1b703281d959",
+          "png": "7c1463901031e28036382a63c9850ab32c750d7a18c9a25ad8896e342439e0b1",
+          "marker": "DL64 display_still_ready view=3 width=320 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "f87d386cd4bc42f7b5b4588ab8f8fc4a5dfd8af7552fe59819467dcd039f542a",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "595c7b106bdbd84e6a81101eba20e5831e326488e29dd15e31d8dc8cbd4a9182",
+            "selected_log_sha256": "d9dae989b9610e15dc3f565233368ee09cf6b57484c93178c7c9e561f38501c4",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633392,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.384277333333333,
+              "seconds": 6.050845696,
+              "native_refresh_hz": 59.8263479498916,
+              "presented_fps": 53.38096792214085
+            },
+            "p95_work_ms": 20.346602666666666,
+            "max_work_ms": 20.740288,
+            "avg_work_ms": 18.276400526748972,
+            "fps": 53.38096792214085,
+            "missed": 39
+          },
+          {
+            "log_sha256": "8afd81706e05894f2af6c10fe1ff1529cf6bab3b662f6f831aea56832c07e08c",
+            "selected_log_sha256": "d9dae989b9610e15dc3f565233368ee09cf6b57484c93178c7c9e561f38501c4",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633392,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.384277333333333,
+              "seconds": 6.050845696,
+              "native_refresh_hz": 59.8263479498916,
+              "presented_fps": 53.38096792214085
+            },
+            "p95_work_ms": 20.346602666666666,
+            "max_work_ms": 20.740288,
+            "avg_work_ms": 18.276400526748972,
+            "fps": 53.38096792214085,
+            "missed": 39
+          },
+          {
+            "log_sha256": "8afd81706e05894f2af6c10fe1ff1529cf6bab3b662f6f831aea56832c07e08c",
+            "selected_log_sha256": "d9dae989b9610e15dc3f565233368ee09cf6b57484c93178c7c9e561f38501c4",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633392,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.384277333333333,
+              "seconds": 6.050845696,
+              "native_refresh_hz": 59.8263479498916,
+              "presented_fps": 53.38096792214085
+            },
+            "p95_work_ms": 20.346602666666666,
+            "max_work_ms": 20.740288,
+            "avg_work_ms": 18.276400526748972,
+            "fps": 53.38096792214085,
+            "missed": 39
+          }
+        ],
+        "rom": "754517b5b3ded3264291b70fdb8a421eb4ecd4955d65bb8add849a4baf8fb1f9",
+        "build": "b4f143627f4d015224da895533b900e30b56dfb49d4ab54c9f930f34db46a81f",
+        "manifest": "3fd5433162504263e4f019d24169785bf629749a5273de09c468f0b5d956bc40",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 3105208,
+        "work": {
+          "samples": 972,
+          "average_ms": 18.276400526748972,
+          "min_ms": 14.704192,
+          "max_ms": 20.740288,
+          "p50_ms": 18.466645333333332,
+          "p95_ms": 20.346602666666666,
+          "p99_ms": 20.549418666666668,
+          "over_budget_frames": 855,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 53.38096792214085,
+        "misses": 117,
+        "vis": 1086
+      },
+      "ded": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "nave",
+        "view": {
+          "id": "nave",
+          "pitch": 12,
+          "position": [
+            0,
+            0,
+            8.78
+          ],
+          "yaw": 180
+        },
+        "level": "meridian",
+        "capture": {
+          "build": "6afae84a69bbeb04681d5ec888f9bd7038fb92467fe32558da521f1d9f5eea7e",
+          "rom": "8cf7fa5c079107e0d3d6326f7e639587b9a5e0c8d9e67d995bddc6587818be98",
+          "manifest": "55b124b7ce62c32861b2761f97354fe4b61d965e43302cc73366344f98af3f4b",
+          "png": "2c745e42f6e89ffe193f93718d045faaaca8345335e0ff7f721de82a0f3adfb0",
+          "marker": "DL64 display_still_ready view=3 width=320 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "8f1a75de9373e09a0e69c2ce3ca64050af5deb2412223207f1c560d44c9553a8",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "dca7f424f994c38474ce709778cc7554d0969c6ab54d39073eb93b7f8ca61d25",
+            "selected_log_sha256": "99a8e9dc21a0db1e59e1e03c137b050f1b51b071b704175a579130b8054913fb",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633314,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.393749333333332,
+              "seconds": 6.050844032,
+              "native_refresh_hz": 59.826364402314184,
+              "presented_fps": 53.38098260206486
+            },
+            "p95_work_ms": 20.35328,
+            "max_work_ms": 20.731584,
+            "avg_work_ms": 18.27736098765432,
+            "fps": 53.38098260206486,
+            "missed": 39
+          },
+          {
+            "log_sha256": "f5c90b66704199db70edc675175676b4586a90e1955bb25a6ee988000860d934",
+            "selected_log_sha256": "99a8e9dc21a0db1e59e1e03c137b050f1b51b071b704175a579130b8054913fb",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633314,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.393749333333332,
+              "seconds": 6.050844032,
+              "native_refresh_hz": 59.826364402314184,
+              "presented_fps": 53.38098260206486
+            },
+            "p95_work_ms": 20.35328,
+            "max_work_ms": 20.731584,
+            "avg_work_ms": 18.27736098765432,
+            "fps": 53.38098260206486,
+            "missed": 39
+          },
+          {
+            "log_sha256": "4b846dacbc04915713168debc928b33010633814c384afe55432d5ec5a62e4e5",
+            "selected_log_sha256": "99a8e9dc21a0db1e59e1e03c137b050f1b51b071b704175a579130b8054913fb",
+            "frames": 324,
+            "video": {
+              "vis": 362,
+              "presents": 323,
+              "repeats": 39,
+              "ticks": 283633314,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.393749333333332,
+              "seconds": 6.050844032,
+              "native_refresh_hz": 59.826364402314184,
+              "presented_fps": 53.38098260206486
+            },
+            "p95_work_ms": 20.35328,
+            "max_work_ms": 20.731584,
+            "avg_work_ms": 18.27736098765432,
+            "fps": 53.38098260206486,
+            "missed": 39
+          }
+        ],
+        "rom": "7ef31f603c93d43e199b8257f97c7009627c48deac50e7d6da014584918ee938",
+        "build": "bd27a2a0884a60f6bb4ae43a4499375ef1b06f9cb71fc7fda2d01590ff2ad369",
+        "manifest": "2bac230ab756ec625c0d985e220975f441a6231f1e69b6f140450e798af7d62b",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 3105208,
+        "work": {
+          "samples": 972,
+          "average_ms": 18.277360987654323,
+          "min_ms": 14.698709333333333,
+          "max_ms": 20.731584,
+          "p50_ms": 18.468352,
+          "p95_ms": 20.35328,
+          "p99_ms": 20.549162666666668,
+          "over_budget_frames": 855,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 53.38098260206487,
+        "misses": 117,
+        "vis": 1086,
+        "difference_vs_base_world": {
+          "mean_absolute_channel_change": 1.7872001262626263,
+          "max_absolute_channel_change": 8,
+          "fraction_pixels_different": 0.8001231060606061
+        }
+      },
+      "400": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "nave",
+        "view": {
+          "id": "nave",
+          "pitch": 12,
+          "position": [
+            0,
+            0,
+            8.78
+          ],
+          "yaw": 180
+        },
+        "level": "meridian",
+        "capture": {
+          "build": "23cdc413c1d5a4523f833872f64fd3b09d7de6025a75d0abb7375ddd602a1970",
+          "rom": "b2d15aca0727d6a380e37e78a6a38f05718d690347de985d34e1ef4fe2effc54",
+          "manifest": "f52aed8f40ecd1f7ae8a973c84a7d34367fc371f0cc9e16c87bae06d2b7c8d04",
+          "png": "7d7381abf31123beacfb46ad9cfc407e106c93ef6f97de945a6ecc22503d31b0",
+          "marker": "DL64 display_still_ready view=3 width=400 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "82f953609403b930c3763dff378f239c54f400368d86bd2f2c6a1320c8c6f22b",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "9d3251dfe78fb8fb5b84a2e620df33df652428ac19659d25c250e5b5fae2ea21",
+            "selected_log_sha256": "177c416c6abd17ef12c1e52964fd1d78057ef9ce6e03dce213dd4eefc069721e",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284418793,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.370730666666667,
+              "seconds": 6.067600917333333,
+              "native_refresh_hz": 59.82595179637092,
+              "presented_fps": 53.398370198413716
+            },
+            "p95_work_ms": 20.184213333333332,
+            "max_work_ms": 20.583829333333334,
+            "avg_work_ms": 18.28734314403292,
+            "fps": 53.398370198413716,
+            "missed": 39
+          },
+          {
+            "log_sha256": "a51edc0d694697c1625c97ec40b2652bd43e01b153d1fcd7d5badf66832aee0c",
+            "selected_log_sha256": "177c416c6abd17ef12c1e52964fd1d78057ef9ce6e03dce213dd4eefc069721e",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284418793,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.370730666666667,
+              "seconds": 6.067600917333333,
+              "native_refresh_hz": 59.82595179637092,
+              "presented_fps": 53.398370198413716
+            },
+            "p95_work_ms": 20.184213333333332,
+            "max_work_ms": 20.583829333333334,
+            "avg_work_ms": 18.28734314403292,
+            "fps": 53.398370198413716,
+            "missed": 39
+          },
+          {
+            "log_sha256": "a51edc0d694697c1625c97ec40b2652bd43e01b153d1fcd7d5badf66832aee0c",
+            "selected_log_sha256": "177c416c6abd17ef12c1e52964fd1d78057ef9ce6e03dce213dd4eefc069721e",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284418793,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.370730666666667,
+              "seconds": 6.067600917333333,
+              "native_refresh_hz": 59.82595179637092,
+              "presented_fps": 53.398370198413716
+            },
+            "p95_work_ms": 20.184213333333332,
+            "max_work_ms": 20.583829333333334,
+            "avg_work_ms": 18.28734314403292,
+            "fps": 53.398370198413716,
+            "missed": 39
+          }
+        ],
+        "rom": "6c25c71e484f85575f4ab70ea4edaf20b785ff6ef1b533dbf19a639497617066",
+        "build": "c9488c52b89cdde8e7f4f590623e663faa1d5fd6028f4a53d7ca1f9754407150",
+        "manifest": "13293baf8bc7efc8f58f81608c72c803b4d045a1b0b470af71258e2871ef1aee",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 3105496,
+        "work": {
+          "samples": 972,
+          "average_ms": 18.28734314403292,
+          "min_ms": 14.828437333333333,
+          "max_ms": 20.583829333333334,
+          "p50_ms": 18.419008,
+          "p95_ms": 20.184213333333332,
+          "p99_ms": 20.43904,
+          "over_budget_frames": 876,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 53.398370198413716,
+        "misses": 117,
+        "vis": 1089
+      },
+      "512": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "nave",
+        "view": {
+          "id": "nave",
+          "pitch": 12,
+          "position": [
+            0,
+            0,
+            8.78
+          ],
+          "yaw": 180
+        },
+        "level": "meridian",
+        "capture": {
+          "build": "3d376ca30d7e09caec88c3cd91fed8239a5c0ccf33b51b7fe281be9d96242c2a",
+          "rom": "806c3aa6a57a40be1e2b819b73a4a13c3dfdee2b919152b448cd0449b7006b7e",
+          "manifest": "2f31eb346a81b1991e00e0910f91d83bede8145767068dedf7ea4eb8312bb4a0",
+          "png": "95613163308c3bbdd2b80c6a097999c4561bd6fef82d9fa1d4f3e8d11a7aa76a",
+          "marker": "DL64 display_still_ready view=3 width=512 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "1b207ac2644242f2eee4710f5f1c0519cb6d97f193596f64f75d333ff4951f84",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "0b2bb8a3cea48a8b0d6d6dc87cab3db132c888905a620db595e7270b2d81a2f4",
+            "selected_log_sha256": "90aca7caf1c2e18027a78a8a2309fd755d62707e65f89104212823e6c7225054",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284417743,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.377066666666668,
+              "seconds": 6.067578517333334,
+              "native_refresh_hz": 59.82617265899617,
+              "presented_fps": 53.39856733199658
+            },
+            "p95_work_ms": 20.295168,
+            "max_work_ms": 20.835498666666666,
+            "avg_work_ms": 18.312147028806585,
+            "fps": 53.39856733199658,
+            "missed": 39
+          },
+          {
+            "log_sha256": "08728eaf38cbf26591225bd0d6e05eeae7c1a425a5f49fddd4e93ed5ec815f1c",
+            "selected_log_sha256": "90aca7caf1c2e18027a78a8a2309fd755d62707e65f89104212823e6c7225054",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284417743,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.377066666666668,
+              "seconds": 6.067578517333334,
+              "native_refresh_hz": 59.82617265899617,
+              "presented_fps": 53.39856733199658
+            },
+            "p95_work_ms": 20.295168,
+            "max_work_ms": 20.835498666666666,
+            "avg_work_ms": 18.312147028806585,
+            "fps": 53.39856733199658,
+            "missed": 39
+          },
+          {
+            "log_sha256": "08728eaf38cbf26591225bd0d6e05eeae7c1a425a5f49fddd4e93ed5ec815f1c",
+            "selected_log_sha256": "90aca7caf1c2e18027a78a8a2309fd755d62707e65f89104212823e6c7225054",
+            "frames": 324,
+            "video": {
+              "vis": 363,
+              "presents": 324,
+              "repeats": 39,
+              "ticks": 284417743,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 17.377066666666668,
+              "seconds": 6.067578517333334,
+              "native_refresh_hz": 59.82617265899617,
+              "presented_fps": 53.39856733199658
+            },
+            "p95_work_ms": 20.295168,
+            "max_work_ms": 20.835498666666666,
+            "avg_work_ms": 18.312147028806585,
+            "fps": 53.39856733199658,
+            "missed": 39
+          }
+        ],
+        "rom": "204a1dc23c3c4ecf0b95d1f58f932de3f838a7b5d133237f1cbadb6313849237",
+        "build": "7ea9b602002ee36112ba9fd1471a99b91c1d9356312997007325bc19f217f87d",
+        "manifest": "b88b79f9a287ab3d8b52d31227b5d60ebfa6849424fa86fa36a0a96b27f1b252",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 3105432,
+        "work": {
+          "samples": 972,
+          "average_ms": 18.31214702880658,
+          "min_ms": 14.908053333333333,
+          "max_ms": 20.835498666666666,
+          "p50_ms": 18.447296,
+          "p95_ms": 20.295168,
+          "p99_ms": 20.53312,
+          "over_budget_frames": 900,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 53.39856733199658,
+        "misses": 117,
+        "vis": 1089
+      },
+      "640": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "53f6e52c9adaa4197676954d9aefd2daba577641cefaeeed5571298d59c217db",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "nave",
+        "view": {
+          "id": "nave",
+          "pitch": 12,
+          "position": [
+            0,
+            0,
+            8.78
+          ],
+          "yaw": 180
+        },
+        "level": "meridian",
+        "capture": {
+          "build": "76bd297dd3ca270849290c608b6d10eaaafb224a538b304ffbd76e21b9a47e5c",
+          "rom": "1df42a5e079797bb182892090913f000dcf4be1dc3554a595c8671c6f5801291",
+          "manifest": "86b1a30b27d1a4785a95fdbfeb173067341c635f46b9db53d362efa0f7fc1eb8",
+          "png": "6c19085cab6958b3be4ee74a8984885ae22ea45f2a19af9b87766521df56cbe7",
+          "marker": "DL64 display_still_ready view=3 width=640 height=480",
+          "size": [
+            640,
+            480
+          ],
+          "log": "e68c0cc417e4cbef3fdc1624920e59c0f84a7b55df7adf021db4cfe9d8d1bd15",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "1b6c188f052bf5005c602c9e1e643555bedc5919c2e7d0963d5aa0d38ab08ed2",
+            "selected_log_sha256": "e80341492eee3a0af0f02b46f2e6295892586c9c888b0e59104ce709731b50af",
+            "frames": 180,
+            "video": {
+              "vis": 360,
+              "presents": 180,
+              "repeats": 180,
+              "ticks": 281530921,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 16.978624,
+              "seconds": 6.005992981333334,
+              "native_refresh_hz": 59.94012998664541,
+              "presented_fps": 29.970064993322705
+            },
+            "p95_work_ms": 18.141824,
+            "max_work_ms": 20.184896,
+            "avg_work_ms": 16.618364444444445,
+            "complete_pairs": 180,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970064993322705,
+            "missed": 0
+          },
+          {
+            "log_sha256": "97faa797c92e9fe919624f0fcc9fc63c9c68e7ce3c18b866649bf4e4274c5ced",
+            "selected_log_sha256": "e80341492eee3a0af0f02b46f2e6295892586c9c888b0e59104ce709731b50af",
+            "frames": 180,
+            "video": {
+              "vis": 360,
+              "presents": 180,
+              "repeats": 180,
+              "ticks": 281530921,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 16.978624,
+              "seconds": 6.005992981333334,
+              "native_refresh_hz": 59.94012998664541,
+              "presented_fps": 29.970064993322705
+            },
+            "p95_work_ms": 18.141824,
+            "max_work_ms": 20.184896,
+            "avg_work_ms": 16.618364444444445,
+            "complete_pairs": 180,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970064993322705,
+            "missed": 0
+          },
+          {
+            "log_sha256": "97faa797c92e9fe919624f0fcc9fc63c9c68e7ce3c18b866649bf4e4274c5ced",
+            "selected_log_sha256": "e80341492eee3a0af0f02b46f2e6295892586c9c888b0e59104ce709731b50af",
+            "frames": 180,
+            "video": {
+              "vis": 360,
+              "presents": 180,
+              "repeats": 180,
+              "ticks": 281530921,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 16.978624,
+              "seconds": 6.005992981333334,
+              "native_refresh_hz": 59.94012998664541,
+              "presented_fps": 29.970064993322705
+            },
+            "p95_work_ms": 18.141824,
+            "max_work_ms": 20.184896,
+            "avg_work_ms": 16.618364444444445,
+            "complete_pairs": 180,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970064993322705,
+            "missed": 0
+          }
+        ],
+        "rom": "3035c90e407e5d543546e99bf923370a48df7a37e481a2cc842b7fc12cbd1b6d",
+        "build": "555f04286f574ed342641f3a8a446490dc371b108892890017874847be8d88d4",
+        "manifest": "5ebdd7990db4f721d38f9a3a45e42d5de2c312d5828e41d0da86f3e6341ebf11",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 3106184,
+        "work": {
+          "samples": 540,
+          "average_ms": 16.618364444444445,
+          "min_ms": 15.808661333333333,
+          "max_ms": 20.184896,
+          "p50_ms": 16.376277333333334,
+          "p95_ms": 18.141824,
+          "p99_ms": 19.93248,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 29.970064993322705,
+        "misses": 0,
+        "vis": 1080
+      }
+    },
+    "v": {
+      "base": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "glass",
+        "view": {
+          "id": "glass",
+          "position": [
+            -2.5,
+            0,
+            3.1
+          ],
+          "yaw": 158,
+          "pitch": 11,
+          "animation_time": 1.25,
+          "door_open": false
+        },
+        "level": "vesper_hall",
+        "capture": {
+          "build": "8ac85baf1a9de33f95d8e7e97567f27687eec71706dbeaf0e689c0c9ab7d4ab6",
+          "rom": "545e3ce17d8af46149e5907cd50c965ea11d4a890b204b6b3936233b44b5b2f8",
+          "manifest": "6bc744af130b1d54a7cff57cad196f6a22df6edd7c9967efcaa89be78dac23b5",
+          "png": "d2c492bf841aaf5c2b4ef9598ddb4c4280b459ea3bc4e17fcd63102dcaaa57fd",
+          "marker": "DL64 display_still_ready view=1 width=320 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "ba6ffee76f7eb88ed2e506518ca8d0c293b7d4377f47eb6cf9e0871ac5f119c2",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "681367b337a5b6cc7c210aaa7b76fcaaabaecaa45a670c69b748abbe0221bd20",
+            "selected_log_sha256": "6c76432c101e1594d8ed686de76d275ea24ce3d654996779118f2f5f668a288c",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849705,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820885333333333,
+              "seconds": 6.03412704,
+              "native_refresh_hz": 59.826383768015596,
+              "presented_fps": 59.32921160373846
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.099989333333333,
+            "avg_work_ms": 16.06901220427112,
+            "fps": 59.32921160373846,
+            "missed": 3
+          },
+          {
+            "log_sha256": "079a9b36c453e3ab666dc37a9ccce0fb49c97e5baee2efc752dfac3abc4f97b5",
+            "selected_log_sha256": "6c76432c101e1594d8ed686de76d275ea24ce3d654996779118f2f5f668a288c",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849705,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820885333333333,
+              "seconds": 6.03412704,
+              "native_refresh_hz": 59.826383768015596,
+              "presented_fps": 59.32921160373846
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.099989333333333,
+            "avg_work_ms": 16.06901220427112,
+            "fps": 59.32921160373846,
+            "missed": 3
+          },
+          {
+            "log_sha256": "079a9b36c453e3ab666dc37a9ccce0fb49c97e5baee2efc752dfac3abc4f97b5",
+            "selected_log_sha256": "6c76432c101e1594d8ed686de76d275ea24ce3d654996779118f2f5f668a288c",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849705,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820885333333333,
+              "seconds": 6.03412704,
+              "native_refresh_hz": 59.826383768015596,
+              "presented_fps": 59.32921160373846
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.099989333333333,
+            "avg_work_ms": 16.06901220427112,
+            "fps": 59.32921160373846,
+            "missed": 3
+          }
+        ],
+        "rom": "dee33300e67244becdce709699f23788beaa79d704753ba46bde56a383b597a1",
+        "build": "bdb020da5766bb31f03864987c83c86e4d65b0173acc54da4cfd75a5725fb3ea",
+        "manifest": "8765037d6cebf363997e9fbe10a4d18ace0d05ec26176d7ebe1c8e36b0909381",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 988392,
+        "work": {
+          "samples": 1077,
+          "average_ms": 16.06901220427112,
+          "min_ms": 13.753514666666666,
+          "max_ms": 21.099989333333333,
+          "p50_ms": 15.822336,
+          "p95_ms": 19.067050666666667,
+          "p99_ms": 20.337365333333334,
+          "over_budget_frames": 270,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 59.32921160373846,
+        "misses": 9,
+        "vis": 1083
+      },
+      "ded": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "glass",
+        "view": {
+          "id": "glass",
+          "position": [
+            -2.5,
+            0,
+            3.1
+          ],
+          "yaw": 158,
+          "pitch": 11,
+          "animation_time": 1.25,
+          "door_open": false
+        },
+        "level": "vesper_hall",
+        "capture": {
+          "build": "a4a4a1e7d2f686c0dd4aa247406b2c37395133f8afe7df720b3d0350f6bff957",
+          "rom": "15145b357be7eb149b49af5388ce7a552238d98559e3c1a239e8ca73a7b73735",
+          "manifest": "c60e7b348714e7a2e6c1071d4630954dc1dc4b986d33e5178bf26bc6a7b763d5",
+          "png": "972e98c30894d02c5b520ade2765f4fcd18dea0f211b258d58ee0cb08bf3aac9",
+          "marker": "DL64 display_still_ready view=1 width=320 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "0493d876299db6c9e1dc58e6a463ba5f5d8fde5a0bce9bfecf1dd8be27207dc4",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "ee2f5df5b94e6efcfc2d03b7e05817ccdf38a186e6f41b958bdd668e8dea7850",
+            "selected_log_sha256": "905103acfb6a7b8a016ac7ee2ccc1d2ba067b6f0ea02f3809af850b46a17b763",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849727,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820373333333333,
+              "seconds": 6.0341275093333335,
+              "native_refresh_hz": 59.826379114730415,
+              "presented_fps": 59.329206989123236
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.100928,
+            "avg_work_ms": 16.075548404828226,
+            "fps": 59.329206989123236,
+            "missed": 3
+          },
+          {
+            "log_sha256": "132295157f8f9a894c7fc83df177308c482049eeaca3d48d48df7d0247201212",
+            "selected_log_sha256": "905103acfb6a7b8a016ac7ee2ccc1d2ba067b6f0ea02f3809af850b46a17b763",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849727,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820373333333333,
+              "seconds": 6.0341275093333335,
+              "native_refresh_hz": 59.826379114730415,
+              "presented_fps": 59.329206989123236
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.100928,
+            "avg_work_ms": 16.075548404828226,
+            "fps": 59.329206989123236,
+            "missed": 3
+          },
+          {
+            "log_sha256": "132295157f8f9a894c7fc83df177308c482049eeaca3d48d48df7d0247201212",
+            "selected_log_sha256": "905103acfb6a7b8a016ac7ee2ccc1d2ba067b6f0ea02f3809af850b46a17b763",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849727,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.820373333333333,
+              "seconds": 6.0341275093333335,
+              "native_refresh_hz": 59.826379114730415,
+              "presented_fps": 59.329206989123236
+            },
+            "p95_work_ms": 19.067050666666667,
+            "max_work_ms": 21.100928,
+            "avg_work_ms": 16.075548404828226,
+            "fps": 59.329206989123236,
+            "missed": 3
+          }
+        ],
+        "rom": "a788348e959cf8efa6e8bddbb3439825e304c46d9d782e09241155dc55bfb6c9",
+        "build": "a79718338594e7979292ba187e52fa337de6495ea7643f5f4893ce8fee5c65ce",
+        "manifest": "5876cfaa58526b0571cf3c1b1b5f32271dcd458e8bfe308d0f669184a549406b",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 988392,
+        "work": {
+          "samples": 1077,
+          "average_ms": 16.07554840482823,
+          "min_ms": 13.757781333333334,
+          "max_ms": 21.100928,
+          "p50_ms": 15.825664,
+          "p95_ms": 19.067050666666667,
+          "p99_ms": 20.337898666666668,
+          "over_budget_frames": 267,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 59.32920698912324,
+        "misses": 9,
+        "vis": 1083,
+        "difference_vs_base_world": {
+          "mean_absolute_channel_change": 1.7090183080808081,
+          "max_absolute_channel_change": 8,
+          "fraction_pixels_different": 0.8264109848484849
+        }
+      },
+      "400": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "glass",
+        "view": {
+          "id": "glass",
+          "position": [
+            -2.5,
+            0,
+            3.1
+          ],
+          "yaw": 158,
+          "pitch": 11,
+          "animation_time": 1.25,
+          "door_open": false
+        },
+        "level": "vesper_hall",
+        "capture": {
+          "build": "fd200a99360238eec4ff0ef2b96e9ae188444b69c1229c8d83192f148dfb83e1",
+          "rom": "8dfd0830ead1532dd651edc36317446f00b6981290b1dfea474565a20a26cba8",
+          "manifest": "b50f210c15bdb505b973700ed5bd67a1cbc61e47a7442f34bc305fa589d25351",
+          "png": "288f2cffb20e8e9a59670df874b59d8a8acb3e8fdb80973d0b44966c540108e0",
+          "marker": "DL64 display_still_ready view=1 width=400 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "cac3714af04b0bad1451503b4390b8cbaf827c6b5a702651e83008e16608fa6c",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "8fbb5fef1c9df71f3b5b9e53a31e859369ccf38817ef9cc369ef15fc29259c2c",
+            "selected_log_sha256": "e18e3ce584adeea54f1f5bd3c07152f54d49ed921ea3ffc7c1207ba44ce24d62",
+            "frames": 360,
+            "video": {
+              "vis": 361,
+              "presents": 359,
+              "repeats": 2,
+              "ticks": 282849737,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.799914666666666,
+              "seconds": 6.034127722666667,
+              "native_refresh_hz": 59.82637699960103,
+              "presented_fps": 59.49492892758108
+            },
+            "p95_work_ms": 18.337045333333332,
+            "max_work_ms": 20.252565333333333,
+            "avg_work_ms": 15.548890014814816,
+            "fps": 59.49492892758108,
+            "missed": 2
+          },
+          {
+            "log_sha256": "feb0fe023db86e376e2bdfd2dcf80a1d996272628d160b959c9aedfe690a462d",
+            "selected_log_sha256": "e18e3ce584adeea54f1f5bd3c07152f54d49ed921ea3ffc7c1207ba44ce24d62",
+            "frames": 360,
+            "video": {
+              "vis": 361,
+              "presents": 359,
+              "repeats": 2,
+              "ticks": 282849737,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.799914666666666,
+              "seconds": 6.034127722666667,
+              "native_refresh_hz": 59.82637699960103,
+              "presented_fps": 59.49492892758108
+            },
+            "p95_work_ms": 18.337045333333332,
+            "max_work_ms": 20.252565333333333,
+            "avg_work_ms": 15.548890014814816,
+            "fps": 59.49492892758108,
+            "missed": 2
+          },
+          {
+            "log_sha256": "feb0fe023db86e376e2bdfd2dcf80a1d996272628d160b959c9aedfe690a462d",
+            "selected_log_sha256": "e18e3ce584adeea54f1f5bd3c07152f54d49ed921ea3ffc7c1207ba44ce24d62",
+            "frames": 360,
+            "video": {
+              "vis": 361,
+              "presents": 359,
+              "repeats": 2,
+              "ticks": 282849737,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.799914666666666,
+              "seconds": 6.034127722666667,
+              "native_refresh_hz": 59.82637699960103,
+              "presented_fps": 59.49492892758108
+            },
+            "p95_work_ms": 18.337045333333332,
+            "max_work_ms": 20.252565333333333,
+            "avg_work_ms": 15.548890014814816,
+            "fps": 59.49492892758108,
+            "missed": 2
+          }
+        ],
+        "rom": "8a3235071d9483d02b58a89b7a72e876d87d91cedf47a65202a0f4317f58eec7",
+        "build": "312c3fa3baad48bdcaa3ef621b7507fa3a092d32ea1e42a42cf5e65881d02320",
+        "manifest": "1f53f918092cec6cb22bc075f61dc62b6a81f3da85583b06788fef4cca3bb8eb",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 988520,
+        "work": {
+          "samples": 1080,
+          "average_ms": 15.548890014814814,
+          "min_ms": 13.252544,
+          "max_ms": 20.252565333333333,
+          "p50_ms": 15.272981333333334,
+          "p95_ms": 18.337045333333332,
+          "p99_ms": 19.925952,
+          "over_budget_frames": 201,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 59.49492892758108,
+        "misses": 6,
+        "vis": 1083
+      },
+      "512": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "glass",
+        "view": {
+          "id": "glass",
+          "position": [
+            -2.5,
+            0,
+            3.1
+          ],
+          "yaw": 158,
+          "pitch": 11,
+          "animation_time": 1.25,
+          "door_open": false
+        },
+        "level": "vesper_hall",
+        "capture": {
+          "build": "67e3e75c3353d3001421e4f28bc8fdb6ce1ac19bd908f5ea168601bb075a67ba",
+          "rom": "99f041eca36d72ba22b3147fb5c3be97369cf4d3d56371b44a7e27e2367bfd05",
+          "manifest": "c0c251ab7780355a6814701c464cc9f030d68cac63e960af63558e242016ee26",
+          "png": "41ef2ef72b3a434251012cc5e5f7b35b0decd3cee08695282b6b5c6d5545abb3",
+          "marker": "DL64 display_still_ready view=1 width=512 height=240",
+          "size": [
+            640,
+            240
+          ],
+          "log": "9c5e3be7c5d7636e844b5df663837291948e6e31ecb81d11a5653359a28780fa",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "730637af8f4ffa688c949bc4d1b5e6ca446064cf119b8d52544a1402b1883795",
+            "selected_log_sha256": "2dfd46b278a23fa66cd3a5cdf497d2eec1abd00505bd2bac798fdee7272c51ac",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849871,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.809173333333334,
+              "seconds": 6.034130581333334,
+              "native_refresh_hz": 59.826348656881656,
+              "presented_fps": 59.32917678438679
+            },
+            "p95_work_ms": 18.730538666666668,
+            "max_work_ms": 20.20322133333333,
+            "avg_work_ms": 15.611312549675022,
+            "fps": 59.32917678438679,
+            "missed": 3
+          },
+          {
+            "log_sha256": "75bc11e3d14ae21d6909d5277cae3803058156df8253dc99cc099eb6ec219daa",
+            "selected_log_sha256": "2dfd46b278a23fa66cd3a5cdf497d2eec1abd00505bd2bac798fdee7272c51ac",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849871,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.809173333333334,
+              "seconds": 6.034130581333334,
+              "native_refresh_hz": 59.826348656881656,
+              "presented_fps": 59.32917678438679
+            },
+            "p95_work_ms": 18.730538666666668,
+            "max_work_ms": 20.20322133333333,
+            "avg_work_ms": 15.611312549675022,
+            "fps": 59.32917678438679,
+            "missed": 3
+          },
+          {
+            "log_sha256": "3743fdbb2e3a38a092c72f334aeaaa51391b8b0f72d153a2106a74302379ed70",
+            "selected_log_sha256": "2dfd46b278a23fa66cd3a5cdf497d2eec1abd00505bd2bac798fdee7272c51ac",
+            "frames": 359,
+            "video": {
+              "vis": 361,
+              "presents": 358,
+              "repeats": 3,
+              "ticks": 282849871,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 18.809173333333334,
+              "seconds": 6.034130581333334,
+              "native_refresh_hz": 59.826348656881656,
+              "presented_fps": 59.32917678438679
+            },
+            "p95_work_ms": 18.730538666666668,
+            "max_work_ms": 20.20322133333333,
+            "avg_work_ms": 15.611312549675022,
+            "fps": 59.32917678438679,
+            "missed": 3
+          }
+        ],
+        "rom": "195e779d3b007fbe689151aae891824a3ba12a61510971543cc9684c0f86b35c",
+        "build": "a304742f4f4c0cf5b69f917e5c8a3858338e71af366ce3c134fabde82a2f2d4a",
+        "manifest": "db4ff6e36a255691f6dfbee4429616643db1f4ac20b86e80e5a21fe14dfa57ea",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 988488,
+        "work": {
+          "samples": 1077,
+          "average_ms": 15.611312549675022,
+          "min_ms": 13.230421333333334,
+          "max_ms": 20.20322133333333,
+          "p50_ms": 15.368384,
+          "p95_ms": 18.730538666666668,
+          "p99_ms": 19.741888,
+          "over_budget_frames": 216,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 59.32917678438679,
+        "misses": 9,
+        "vis": 1083
+      },
+      "640": {
+        "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32",
+        "source": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+        "sdk": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+        "ares": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+        "preset": "glass",
+        "view": {
+          "id": "glass",
+          "position": [
+            -2.5,
+            0,
+            3.1
+          ],
+          "yaw": 158,
+          "pitch": 11,
+          "animation_time": 1.25,
+          "door_open": false
+        },
+        "level": "vesper_hall",
+        "capture": {
+          "build": "6aa7a13a5dc378b0d33ccad9bddb4f5bfdde6364b01b7ce4d6f68c30041a2263",
+          "rom": "88bb0fab5120085d6fd621febaecf198f3ffd34cfc131e74e81df8b6e1915ab5",
+          "manifest": "144e5dda59bf66e9f1c98a1908233950a4fcd630a0530b1d4e5e4d427802d330",
+          "png": "f59ea8c2f9b07924f5f015c8cd77b4f1cc79a1fced8285e6bacc9c2b4ced83f5",
+          "marker": "DL64 display_still_ready view=1 width=640 height=480",
+          "size": [
+            640,
+            480
+          ],
+          "log": "5e38741286ecc823be5d6a684a54894850ee1ff343e1edd9d28fac2088124508",
+          "settings": "fc51eedc8ae63739e60a7dcfcf992406956e3bb371bb02b02c1492aa5d4fa89b"
+        },
+        "trials": [
+          {
+            "log_sha256": "db390aabb62600467c017c501f6a8b9f80ff92b4bd0d73995b47648f08ad7700",
+            "selected_log_sha256": "dacc000c263b5ff9d030260c4e3d0d630c6eef7ead77ba59006c7c470e2eb0fa",
+            "frames": 183,
+            "video": {
+              "vis": 365,
+              "presents": 182,
+              "repeats": 183,
+              "ticks": 285441447,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 19.432874666666667,
+              "seconds": 6.089417536,
+              "native_refresh_hz": 59.94005138293739,
+              "presented_fps": 29.887916032040014
+            },
+            "p95_work_ms": 19.29019733333333,
+            "max_work_ms": 22.07072,
+            "avg_work_ms": 16.711232,
+            "complete_pairs": 183,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970025691468695,
+            "missed": 0
+          },
+          {
+            "log_sha256": "70efd190239f572915cbfad45ce5c4d79af8b14870bfbb79691d99a507dabeb7",
+            "selected_log_sha256": "dacc000c263b5ff9d030260c4e3d0d630c6eef7ead77ba59006c7c470e2eb0fa",
+            "frames": 183,
+            "video": {
+              "vis": 365,
+              "presents": 182,
+              "repeats": 183,
+              "ticks": 285441447,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 19.432874666666667,
+              "seconds": 6.089417536,
+              "native_refresh_hz": 59.94005138293739,
+              "presented_fps": 29.887916032040014
+            },
+            "p95_work_ms": 19.29019733333333,
+            "max_work_ms": 22.07072,
+            "avg_work_ms": 16.711232,
+            "complete_pairs": 183,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970025691468695,
+            "missed": 0
+          },
+          {
+            "log_sha256": "70efd190239f572915cbfad45ce5c4d79af8b14870bfbb79691d99a507dabeb7",
+            "selected_log_sha256": "dacc000c263b5ff9d030260c4e3d0d630c6eef7ead77ba59006c7c470e2eb0fa",
+            "frames": 183,
+            "video": {
+              "vis": 365,
+              "presents": 182,
+              "repeats": 183,
+              "ticks": 285441447,
+              "tracked": true,
+              "max_gap_vis": 2,
+              "max_interval_ms": 19.432874666666667,
+              "seconds": 6.089417536,
+              "native_refresh_hz": 59.94005138293739,
+              "presented_fps": 29.887916032040014
+            },
+            "p95_work_ms": 19.29019733333333,
+            "max_work_ms": 22.07072,
+            "avg_work_ms": 16.711232,
+            "complete_pairs": 183,
+            "incomplete": 0,
+            "unknown": 0,
+            "fps": 29.970025691468695,
+            "missed": 0
+          }
+        ],
+        "rom": "63ed346979a2eeec475afcb714392dd94cf23da14c5910deeb2ab01b62bcf2b4",
+        "build": "c06ab133a8559039ee8617b0507ff527e2b8ac0439245b3e134c11ba6bb1c480",
+        "manifest": "672fdc956b6f5cdc9191c7fa52f8d3ba08fd8f4fd7c531347352c4021f561f43",
+        "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+        "static_image_bytes": 990328,
+        "work": {
+          "samples": 549,
+          "average_ms": 16.711232,
+          "min_ms": 14.086805333333333,
+          "max_ms": 22.07072,
+          "p50_ms": 16.491946666666667,
+          "p95_ms": 19.29019733333333,
+          "p99_ms": 21.746304,
+          "over_budget_frames": 0,
+          "quantile_method": "nearest rank of every exact CP0-tick sample"
+        },
+        "fps": 29.970025691468695,
+        "misses": 0,
+        "vis": 1095
+      }
+    }
+  },
+  "project": "a0d1dd804236eae6a4a7850bcfaa12b9f02c8b6b1d3f14980869983bd6648f32"
+}

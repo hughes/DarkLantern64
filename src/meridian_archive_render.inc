@@ -149,7 +149,11 @@ static void chamber_upload_prepare(DlMeridianPage *pages){
 #ifdef DL_MERIDIAN_HYBRID
     palette_commands=memalign(16,GPU_FRAMES*DL_PALETTE_COMMANDS*sizeof *palette_commands);
 #endif
+    /* Leave the optional sparse lamp-edit cache out at 480i to fit 8 MiB.
+     * Fixed palettes and the full lighting evaluation remain available. */
+#if !DL_DISPLAY_INTERLACED
     archive_edits=chamber_preload("/meridian.sparse",DL_SPARSE_BYTES,DL_SPARSE_CRC32);
+#endif
     debugf("DL64 chamber_edits bytes=%lu\n",archive_edits?(unsigned long)DL_SPARSE_BYTES:0ul);
     const rdpq_texparms_t repeat={.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE};
     for(unsigned i=0;i<ARCHIVE_TILES+DL_PAGE_SLOTS;++i){

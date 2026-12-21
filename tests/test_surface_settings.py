@@ -16,6 +16,15 @@ class SurfaceSettingsTests(unittest.TestCase):
     def setUp(self):
         self.level = gameplay_baseline()
 
+    def test_unspecified_aa_is_on_and_authored_off_survives_cooking(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/"test.json"
+            for settings, expected in (({}, True), ({"hardware_aa": False}, False)):
+                self.level["render_settings"] = settings
+                source.write_text(json.dumps(self.level), encoding="utf-8")
+                report = compile_level.compile_level(source, Path(temp)/"out", ROOT/"content", authoring=True)
+                self.assertIs(report["render_settings"]["hardware_aa"], expected)
+
     def test_legacy_levels_do_not_allocate_surface_table(self):
         state = compile_level.validate(self.level)
         self.assertNotIn("dl_demo_surfaces", compile_level.header(self.level, state))

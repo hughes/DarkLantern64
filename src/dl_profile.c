@@ -136,6 +136,73 @@ void dl_profile_vi_record(uint32_t origin) {
 }
 
 #ifndef DL_PROFILE_TEST
+#if DL_DISPLAY_INTERLACED
+#include "../tools/video_study/vi_origin.h"
+typedef struct { uint32_t pairs,incomplete,unknown; } FieldWindow;
+static volatile FieldWindow field_window;
+static uint32_t bases[3],base_count,scan_stride,field_base,field_mask;
+static volatile uint32_t vi_total;
+static surface_t *volatile ready[3];
+static volatile unsigned ready_read,ready_write,ready_count;
+
+/* Register acquired buffers for VI_ORIGIN normalization. Keep the two-field
+ * cadence wait inside DISPLAY_WAIT, independently of RDP completion. */
+void dl_profile_video_start(const surface_t *surface) {
+    static uint32_t last;
+    static bool started;
+    uint32_t base=PhysicalAddr(surface->buffer)&0x00ffffffu;
+    disable_interrupts();
+    unsigned i;
+    for(i=0;i<base_count;++i)if(bases[i]==base)break;
+    if(i==base_count){
+        assert(base_count<3);
+        bases[base_count++]=base;
+    }
+    scan_stride=surface->stride;
+    enable_interrupts();
+    if(started)while((uint32_t)(vi_total-last)<2u)rspq_flush();
+    last=vi_total;
+    started=true;
+}
+
+/* Called by the RDP completion interrupt or after synchronous readback. */
+void dl_profile_video_ready(void *surface) {
+    disable_interrupts();
+    assert(ready_count<3);
+    ready[ready_write]=surface;
+    ready_write=(ready_write+1)%3;
+    ++ready_count;
+    enable_interrupts();
+}
+
+static void profile_vi_callback(void) {
+    /* Registered after display_init, so this runs BEFORE libdragon's flip.
+     * Release completed images only on one phase of the alternating fields. */
+    if(!(++vi_total&1u)&&ready_count){
+        surface_t *surface=ready[ready_read];
+        ready_read=(ready_read+1)%3;
+        --ready_count;
+        display_show(surface);
+    }
+    uint32_t raw=*(volatile uint32_t *)0xA4400004&0x00ffffffu,base;
+    if(!dl_video_base_origin(raw,bases,base_count,scan_stride,&base)){
+        ++field_window.unknown;
+        return;
+    }
+    /* Count a coherent image only after seeing both row offsets for the
+     * same buffer. A held image is still one pair across report boundaries. */
+    if(base!=field_base){
+        if(field_mask && field_mask!=3)++field_window.incomplete;
+        field_base=base;
+        field_mask=0;
+    }
+    if(field_mask!=3){
+        field_mask|=raw==base?1u:2u;
+        if(field_mask==3)++field_window.pairs;
+    }
+    dl_profile_vi_record(base);
+}
+#else
 static void profile_vi_callback(void) {
     /* VI_ORIGIN contains the physical DRAM start of the scanned framebuffer.
      * Libdragon prepends handlers: registering after display_init observes the
@@ -144,12 +211,18 @@ static void profile_vi_callback(void) {
     dl_profile_vi_record(*(volatile uint32_t *)0xA4400004 & 0x00ffffffu);
 }
 #endif
+#endif
 
 void dl_profile_init_display(void) {
     if (display_tracked) return;
 #ifndef DL_PROFILE_TEST
     assert(display_get_num_buffers() >= 2);
+#if DL_DISPLAY_INTERLACED
+    assert(display_get_num_buffers() <= 3);
+    assert(*(volatile uint32_t *)0xA4400000 & 0x40u);
+#else
     assert(!(*(volatile uint32_t *)0xA4400000 & 0x40u)); /* interlaced origin offsets */
+#endif
     register_VI_handler(profile_vi_callback);
 #endif
     display_tracked = true;
@@ -271,6 +344,10 @@ void dl_profile_report(void) {
     disable_interrupts();
     VideoWindow observed = video;
     video = (VideoWindow){0};
+#if DL_DISPLAY_INTERLACED
+    FieldWindow fields=field_window;
+    field_window=(FieldWindow){0};
+#endif
     enable_interrupts();
     latest.vi_scans = observed.vis;
     latest.presented_frames = observed.presents;
@@ -329,6 +406,13 @@ void dl_profile_report(void) {
     report_field(&writer, "max_gap_vis", observed.max_gap_vis);
     report_field(&writer, "max_interval_ticks", observed.max_interval_ticks);
     report_text(&writer, "\n");
+#if DL_DISPLAY_INTERLACED
+    report_begin(&writer, "display_fields");
+    report_field(&writer, "pairs", fields.pairs);
+    report_field(&writer, "incomplete", fields.incomplete);
+    report_field(&writer, "unknown", fields.unknown);
+    report_text(&writer, "\n");
+#endif
     report_begin(&writer, "profile_workload");
     report_field(&writer, "frames", workload_frames);
     report_field(&writer, "geometry_mode", geometry_bounds_only);
@@ -367,5 +451,8 @@ void dl_profile_reset(void) {
     video = (VideoWindow){0};
     vi_initialized = false;
     vi_gap = 0;
+#if DL_DISPLAY_INTERLACED
+    field_window=(FieldWindow){0};
+#endif
     enable_interrupts();
 }

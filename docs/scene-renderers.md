@@ -35,9 +35,11 @@ Model order, framebuffer ownership and retirement fences are preserved.
 
 ## Image options
 
-* `--hardware-aa` enables RDP coverage and VI resampling with antialiasing.
-  Meridian already uses both. A framebuffer readback shows the RDP output
-  before VI filtering.
+* Tiny3D gameplay defaults to [512×240, 16-bit color](display-modes.md)
+  with RDP coverage AA, VI antialiasing and VI dedithering. The camera
+  keeps its original framing. A framebuffer readback precedes VI filtering.
+  Use `--display-mode 320x240` to try the original size or
+  `--display-mode 512x240` for the new size without dedithering.
 * `--detail-pages` checks the source images for extra opaque RGBA16 detail.
   The cooker may double one dimension within a 4 KiB tile. Indexed sprites,
   transparency, unchanged texels and unsuitable sizes keep their existing
@@ -50,8 +52,9 @@ Model order, framebuffer ownership and retirement fences are preserved.
   or invalid page data leaves the resident sprite available.
 
 The ordinary build reads [material and image settings](editor-materials.md)
-from the level. Unspecified options stay off. Use `--no-hardware-aa` or
-`--no-detail-pages` to compare against a level with these options enabled.
+from the level. Unspecified AA defaults to on. Detail pages remain opt-in.
+Use `--no-hardware-aa` to turn off AA and the associated dedither filter
+in ordinary levels, or `--no-detail-pages` to turn off detail streaming.
 Meridian retains its dedicated texture, metal and lighting passes. Lantern
 Lab owns its texture bindings.
 

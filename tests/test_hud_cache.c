@@ -2,6 +2,7 @@
  * compare every original label, position and ordering. SDK source inspection
  * separately establishes that glyph commands retain only persistent font data. */
 #include "game.h"
+#include "render_display.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,7 +53,8 @@ static void rdpq_text_print(const void *params,int font,float x,float y,const ch
 #include "render_hud_cache.inc"
 
 static int text_matches(int index,int x,int y,const char *text){
-    CHECK(rendered[index].x==x&&rendered[index].y==y);
+    CHECK(rendered[index].x==(int)(x*(DL_DISPLAY_WIDTH/320.0)+0.5));
+    CHECK(rendered[index].y==(int)(y*(DL_DISPLAY_HEIGHT/240.0)+0.5));
     CHECK(strcmp(rendered[index].text,text)==0);return 0;
 }
 

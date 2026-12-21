@@ -1620,7 +1620,7 @@ class DemoEditor
     }
     bool RenderAA() const
     {
-        return document_.value("render_settings",Json::object()).value("hardware_aa",false);
+        return document_.value("render_settings",Json::object()).value("hardware_aa",true);
     }
     std::string TextureDetailHint(const Json& material) const
     {

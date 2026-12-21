@@ -3,6 +3,8 @@
 
 #include "game.h"
 #include "launch.h"
+#include "render_display.h"
+
 #ifdef DL_MERIDIAN
 #include "meridian_bloom.h"
 extern DlBloom dl_bloom;

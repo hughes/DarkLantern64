@@ -26,7 +26,7 @@ The [shared renderer](scene-renderers.md#image-options) ranks visible surfaces b
 
 ## Set antialiasing
 
-In **Environment**, turn on **Hardware antialiasing (ROM)**. This works with or without a night environment. The N64 display uses coverage and filtered resampling, so judge the result on the displayed image. A raw framebuffer capture precedes the final VI filter.
+**Environment → Hardware antialiasing (ROM)** starts enabled, including for existing levels with no saved preference. Tiny3D gameplay uses a 512×240, 16-bit framebuffer with coverage AA on opaque geometry, VI antialiasing and VI dedithering. Disabling the toggle for a standalone level also disables dedithering and keeps the same resolution. Meridian's dedicated renderer always uses AA. Judge the result on the displayed image because a raw framebuffer capture precedes VI filtering.
 
 ## Source and build behavior
 

@@ -62,6 +62,14 @@ void dl_music_service(void) {
     if (opened && enabled) fill();
 }
 
+/* Heavy frames may borrow one block from the four-block PCM queue.
+ * One AI block spans over two refreshes. Never defer below three queued
+ * blocks or split a tracker mix, which would change its volume ramp. */
+void dl_music_service_budgeted(bool busy) {
+    if (busy && write_block - read_block >= MUSIC_BLOCKS-1) return;
+    dl_music_service();
+}
+
 void dl_music_pause(bool paused) {
     enabled = opened && !paused;
 }

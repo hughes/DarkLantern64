@@ -176,6 +176,23 @@ typedef struct {
     const char *renderer_source_sha256; /* canonical authored source bound to renderer diagnostics */
 } DlLevel;
 
+/* Optional scratch for one resident scene with immutable lights and collision
+ * geometry. Keep separate from DlGame so snapshots contain only world state. */
+typedef struct {
+    uint32_t bits[DL_QUERY_CACHE_WORDS];
+    bool indexed;
+    int cursor;
+    float x,z,radius;
+} DlQueryCandidates;
+typedef struct {
+    const DlLevel *level;
+    DlQueryCandidates player,guards[DL_MAX_ENEMIES];
+    DlVec3 eye;
+    uint64_t open_objects;
+    float visibility;
+    bool door_open,sampled;
+} DlResidentQueries;
+
 typedef enum { DL_PATROL, DL_INVESTIGATE, DL_SEARCH, DL_CHASE } DlGuardState;
 typedef struct {
     DlVec3 position;
@@ -234,6 +251,8 @@ void dl_game_init(DlGame *game, const DlLevel *level);
  * An invalid selection leaves the existing game untouched. */
 bool dl_game_start(DlGame *game, const DlLevel *level, int preset_index);
 void dl_game_update(DlGame *game, const DlInput *input, float dt);
+/* Zero before first use or when replacing scene data at the same address. */
+void dl_game_update_resident(DlGame *game,const DlInput *input,float dt,DlResidentQueries *queries);
 /* Select detailed simulation slots without resetting mission-owned guard state.
  * Inactive guards can still hear a conservative distance-only wake signal. */
 void dl_game_set_active_enemies(DlGame *game, uint16_t mask);

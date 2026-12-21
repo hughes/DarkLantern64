@@ -1,0 +1,37 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -1030,7 +1030,33 @@
+ #ifndef DL_INPUT_REPLAY
+     float elapsed_before_tick=game->elapsed;
+ #endif
+-    DlInput effective=*input;dl_stream_rom_filter_input(game,&effective);
++    static unsigned next;
++    const DlVec3 route[]={
++        {10.4f,0,0},{10.4f,0,3.4f},
++        {10.9f,0,3.4f},{15.25f,2.65f,3.4f},{15.25f,2.65f,4.6f},{10.9f,5.3f,4.6f},
++        {10.2f,5.3f,4.7f},{-10.2f,5.3f,4.7f},{-10.2f,5.3f,-4.7f},
++        {game->level->control.x,5.3f,-4.7f},{-10.2f,5.3f,-4.7f},
++        {-10.9f,5.3f,-4.6f},{-15.25f,2.65f,-4.6f},{-15.25f,2.65f,-3.4f},{-10.9f,0,-3.4f},
++        {-10.2f,0,-3.4f},{-10.2f,0,0},{-13.6f,0,0}
++    };
++    DlInput effective={.crouch=true};
++    while(next<sizeof route/sizeof *route){
++        DlVec3 target=route[next];
++        float dx=target.x-game->player.x,dz=target.z-game->player.z;
++        float distance=sqrtf(dx*dx+dz*dz);
++        if(distance<.10f&&fabsf(target.y-game->player.y)<.08f){
++            ++next;
++            if(next==10||next==18){effective.use=true;break;}
++            continue;
++        }
++        float error=atan2f(dx,dz)-game->yaw;
++        while(error>3.14159265f)error-=6.28318531f;
++        while(error<-3.14159265f)error+=6.28318531f;
++        effective.turn=fmaxf(-1,fminf(1,-error/(2.3f/60)));
++        effective.forward=fabsf(error)<.08f?fminf(1,distance*60):0;
++        break;
++    }
++    dl_stream_rom_filter_input(game,&effective);
+ #ifdef DL_BAFFORD_DISTRICT_PERFORMANCE_TEST
+     if((input->forward&&!effective.forward)||(input->strafe&&!effective.strafe)||(input->jump&&!effective.jump))
+         ++district_perf_blocked_ticks;

@@ -135,6 +135,31 @@ static bool jump_ceiling(const DlVec3 *route) {
     ++clearance_checks;return true;
 }
 #ifdef SPONZA_MISSION_AVAILABLE
+static bool resident_equivalence(void) {
+    DlLevel original=mission_level(),indexed=original;
+    static DlQueryCache cache;
+    CHECK(dl_game_prepare_query_cache(&cache,&original));
+    indexed.query_cache=&cache;
+    DlResidentQueries scratch={0};
+    for(int start=0;start<2;++start){
+        DlGame a,b;
+        dl_game_init(&a,&original);dl_game_init(&b,&indexed);
+        if(start)a.player=b.player=(DlVec3){2,5.3f,4.7f};
+        for(int tick=0;tick<480;++tick){
+            /* Begin with repeated stationary eyes while both guards patrol.
+             * Then exercise actual motion, stored Y, crouch and door keys. */
+            DlInput input={.turn=.05f,.forward=tick>=180?.7f:0,.crouch=tick%110<20,.jump=tick==280};
+            a.door_open=b.door_open=tick>=60&&tick<300;
+            dl_game_update(&a,&input,1.0f/60);
+            dl_game_update_resident(&b,&input,1.0f/60,&scratch);
+            CHECK(!memcmp(&a.player,&b.player,sizeof a.player)&&a.vertical_velocity==b.vertical_velocity);
+            CHECK(a.visibility==b.visibility&&a.grounded==b.grounded&&a.crouched==b.crouched);
+            CHECK(a.caught==b.caught&&a.event_count==b.event_count);
+            CHECK(!memcmp(a.enemies,b.enemies,sizeof a.enemies));
+        }
+    }
+    return true;
+}
 static bool mission_walk(DlGame *g,DlVec3 destination) {
     for(int i=0;i<60*40;++i) {
         float dx=destination.x-g->player.x,dz=destination.z-g->player.z;
@@ -186,7 +211,7 @@ int main(void) {
             if(!traverse(side?route_west:route_east,side?"west":"east",down,actor,dt[rate]))return 1;
     if(!floors_clearance_and_sight() || !jump_ceiling(route_east) || !jump_ceiling(route_west))return 1;
 #ifdef SPONZA_MISSION_AVAILABLE
-    if(!objective_loop())return 1;
+    if(!resident_equivalence()||!objective_loop())return 1;
 #endif
     printf("{\"passed\":true,\"traversals\":%u,\"actor_samples\":%u,\"airborne_samples\":%u,"
         "\"minimum_feet_y\":%.4f,\"maximum_feet_y\":%.4f,\"los_checks\":%u,\"clearance_checks\":%u,"

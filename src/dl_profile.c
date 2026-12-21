@@ -174,7 +174,7 @@ void dl_profile_set_geometry_evidence(bool bounds_only) {
 }
 
 DlProfileMark dl_profile_mark(void) {
-#if defined(DL_MERIDIAN) || defined(DL_PROFILE_TEST)
+#if defined(DL_MERIDIAN) || defined(DL_PROFILE_TEST) || defined(DL_RENDER_HYBRID)
     /* Hundreds of model boundaries per frame. The AI interrupt is the only
      * writer and completes on this same CPU before the reader can resume.
      * Retry a straddled timestamp instead of masking interrupts each time. */

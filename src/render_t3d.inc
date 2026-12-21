@@ -54,6 +54,7 @@ typedef struct {
     bool color_fog[GPU_FRAMES];
 #ifdef DL_RENDER_HYBRID
     bool packet_translation;
+    bool bright[GPU_FRAMES];
 #endif
 #ifdef DL_MERIDIAN
     bool color_highlight[GPU_FRAMES];
@@ -80,6 +81,27 @@ typedef struct {
     GpuKey key;
     bool allocated,ready,current,pending;
 } GpuResource;
+#if defined(DL_CACHED_SPRITES) && !defined(DL_RENDER_DETAIL)
+#define DL_STATIC_RUNS
+/* One list per scene. Only immutable translated packet draws participate.
+ * Cut at dynamic instances, keeping all texture and draw ordering intact. */
+typedef struct {float x,z;} FogPoint;
+typedef struct {
+    unsigned count;
+    FogPoint *point;
+    uint8_t *slot;
+} FogMap;
+static struct {
+    FogMap fog[MAX_MODELS];
+    size_t fog_bytes;
+    unsigned end[MAX_MODELS],single_tests[GPU_FRAMES];
+    int texture[MAX_MODELS];
+    bool centered[MAX_MODELS];
+    Camera view[GPU_FRAMES];
+    bool valid[GPU_FRAMES],rotated[GPU_FRAMES][MAX_MODELS];
+    uint8_t state[GPU_FRAMES][MAX_MODELS];
+} gpu_fixed;
+#endif
 static GpuResource gpu_resources[MAX_MODELS];
 static GpuModel *gpu_models[MAX_MODELS],*gpu_pending_models[MAX_MODELS];
 static unsigned gpu_model_count,gpu_pending_count;
@@ -135,6 +157,23 @@ static uint64_t gpu_probe_ticks,gpu_normal_ticks,gpu_color_ticks;
 static uint32_t gpu_lighting_frames;
 #ifdef DL_RENDER_HYBRID
 static uint32_t gpu_packets_tested,gpu_packets_drawn,gpu_packet_triangles;
+/* A slot can outlive many invisible frames. Invalidate all of its cached
+ * depths together when the world-to-view Z calculation changes. */
+static struct {
+    DlVec3 eye,forward;
+    float near,far;
+    bool valid[MAX_MODELS];
+} gpu_fog_view[GPU_FRAMES];
+static void gpu_begin_fog(unsigned frame,const Camera *camera,const DlEnvironment *env){
+    if(!memcmp(&gpu_fog_view[frame].eye,&camera->eye,sizeof(DlVec3))&&
+       !memcmp(&gpu_fog_view[frame].forward,&camera->forward,sizeof(DlVec3))&&
+       gpu_fog_view[frame].near==env->fog_near&&gpu_fog_view[frame].far==env->fog_far)return;
+    gpu_fog_view[frame].eye=camera->eye;
+    gpu_fog_view[frame].forward=camera->forward;
+    gpu_fog_view[frame].near=env->fog_near;
+    gpu_fog_view[frame].far=env->fog_far;
+    memset(gpu_fog_view[frame].valid,0,sizeof gpu_fog_view[frame].valid);
+}
 #endif
 static void gpu_report(void){
 #ifdef DL_RENDER_HYBRID
@@ -250,7 +289,18 @@ static void gpu_wait_fences(void){
     for(unsigned frame=0;frame<GPU_FRAMES;++frame)
         if(gpu_fences[frame])rspq_syncpoint_wait(gpu_fences[frame]);
 }
+#ifdef DL_STATIC_RUNS
+static void gpu_fog_free(void){
+    for(int i=0;i<MAX_MODELS;++i){
+        free(gpu_fixed.fog[i].point);
+        gpu_fixed.fog[i].point=NULL;
+    }
+}
+#endif
 static void gpu_release(void){
+#ifdef DL_STATIC_RUNS
+    gpu_fog_free();
+#endif
     gpu_wait_fences();gpu_cancel_pending();
 #if defined(DL_MERIDIAN_GRADE) && defined(DL_MERIDIAN_HYBRID)
     trim_patch_dispose();
@@ -267,7 +317,9 @@ static size_t gpu_data_bytes(bool pending_only){
         const GpuModel *model=&entry->model;GpuMesh *shared=model->mesh;
         if(shared){
             if(!shared->accounted)bytes+=sizeof *shared+shared->batches.allocated_bytes+
-                (shared->normal_groups?entry->key.mesh.vertex_count*sizeof(uint16_t)*2:0)+shared->normal_count*sizeof(DlLightingNormalGroup);
+                (shared->representatives?entry->key.mesh.vertex_count*sizeof(uint16_t):0)+
+                (shared->normal_groups?entry->key.mesh.vertex_count*sizeof(uint16_t):0)+
+                shared->normal_count*sizeof(DlLightingNormalGroup);
 #if defined(DL_MERIDIAN_HYBRID) && defined(DL_MERIDIAN_WINDOW)
             if(!shared->accounted&&shared->glass)bytes+=glass_plan_bytes(shared);
 #endif
@@ -347,6 +399,13 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
             shared->normal_count=dl_lighting_build_groups(mesh,shared->normal_groups,shared->representatives,mesh->vertex_count);
             assertf(shared->normal_count>0,"Invalid staged RSP normal groups");
         }
+#ifdef DL_RENDER_HYBRID
+        /* Optional UV-seam map for spinning objectives. A shared mesh
+         * prepared by another role can use the no-map path, too. */
+        if(!mesh->animation&&g->level->models[index].role==DL_MODEL_OBJECTIVE&&
+           g->level->environment.enabled&&!g->level->stream)
+            shared->representatives=malloc(mesh->vertex_count*sizeof(uint16_t));
+#endif
         gpu_job.stage=2;return;
     }
     if(gpu_job.stage==2){
@@ -372,6 +431,21 @@ static void gpu_job_quantum(const DlGame *g,GpuResource *entry,unsigned index){
         if(end>(unsigned)mesh->vertex_count)end=(unsigned)mesh->vertex_count;
         for(;gpu_job.extent_vertex<end;++gpu_job.extent_vertex){DlVec3 p=mesh->vertices[gpu_job.extent_vertex];
             assertf(isfinite(p.x)&&isfinite(p.y)&&isfinite(p.z),"Nonfinite staged RSP position");
+#ifdef DL_RENDER_HYBRID
+            /* Normal preparation consumed the representatives in stage 2.
+             * Reuse those words for identical skinned positions across UV
+             * and normal seams. A bounded search only affects the hit rate. */
+            if(shared->representatives){
+                unsigned v=gpu_job.extent_vertex,first=v>32?v-32:0;
+                const uint8_t *bones=mesh->animation?mesh->animation->vertex_bones:NULL;
+                unsigned j=first;
+                for(;j<v;++j){
+                    DlVec3 q=mesh->vertices[j];
+                    if(p.x==q.x&&p.y==q.y&&p.z==q.z&&(!bones||bones[v]==bones[j]))break;
+                }
+                shared->representatives[v]=j;
+            }
+#endif
             if(!gpu_job.extent_vertex)shared->minimum=shared->maximum=p;
             if(p.x<shared->minimum.x)shared->minimum.x=p.x;
             if(p.y<shared->minimum.y)shared->minimum.y=p.y;
@@ -587,6 +661,34 @@ static bool gpu_prepare_step(const DlGame *g,uint32_t tick_budget){
     uint32_t elapsed=TICKS_READ()-start;if(elapsed>gpu_step_max)gpu_step_max=elapsed;++gpu_step_calls;
     return ready;
 }
+#ifdef DL_STATIC_RUNS
+/* A level camera assigns exactly the same depth to all vertical edges
+ * sharing XZ. Store one world pair per column and one byte per packed
+ * corner. Pitched views and large meshes keep the general 3D path. */
+static void gpu_fog_map(unsigned i,const DlMesh *mesh){
+    unsigned n=mesh->vertex_count;
+    if(n>256||mesh->stream_key)return;
+    const DlRenderBatches *batches=&gpu_models[i]->mesh->batches;
+    const DlVec3 *points=world_vertices+models[i].vertex_start;
+    FogPoint unique[256];
+    uint8_t index[256];
+    unsigned count=0;
+    for(unsigned v=0;v<n;++v){
+        unsigned j=0;
+        for(;j<count;++j)if(unique[j].x==points[v].x&&unique[j].z==points[v].z)break;
+        if(j==count)unique[count++]=(FogPoint){points[v].x,points[v].z};
+        index[v]=j;
+    }
+    FogMap *map=&gpu_fixed.fog[i];
+    map->point=malloc(count*sizeof(FogPoint)+batches->vertex_count);
+    if(!map->point)return;
+    gpu_fixed.fog_bytes+=count*sizeof(FogPoint)+batches->vertex_count;
+    map->count=count;
+    memcpy(map->point,unique,count*sizeof(FogPoint));
+    map->slot=(uint8_t *)(map->point+count);
+    for(unsigned k=0;k<batches->vertex_count;++k)map->slot[k]=index[batches->vertices[k].source_vertex];
+}
+#endif
 static void gpu_prepare_commit(const DlGame *g){
     assertf(gpu_preparing&&g->level==gpu_pending_level&&gpu_prepare_index==gpu_pending_count,"Incomplete staged RSP publication");
     size_t union_bytes=gpu_initial_prepare?gpu_data_bytes(false):gpu_staged_union_bytes;
@@ -641,7 +743,33 @@ static void gpu_prepare_commit(const DlGame *g){
     debugf("DL64 hybrid_ready models=%u packets=%u triangles=%u packet_bytes=%u\n",
            packet_models,packets,faces,packet_bytes);
 #endif
+#ifdef DL_STATIC_RUNS
+    gpu_fog_free();
+    memset(&gpu_fixed,0,sizeof gpu_fixed);
+    if(!g->level->stream&&g->level->environment.enabled&&!multiple_doors){
+        for(unsigned i=0;i<gpu_model_count;){
+            if(!gpu_models[i]->packet_translation){++i;continue;}
+            unsigned first=i;
+            do{
+                const DlModelInstance *instance=&g->level->models[i];
+                gpu_fog_map(i,&g->level->meshes[instance->mesh]);
+                const DlRoomPacket *box=gpu_models[i]->packets;
+                DlVec3 mid=models[i].scaled_center;
+                gpu_fixed.centered[i]=mid.x>=box->lo.x&&mid.x<=box->hi.x&&
+                    mid.y>=box->lo.y&&mid.y<=box->hi.y&&mid.z>=box->lo.z&&mid.z<=box->hi.z;
+                int t=instance->texture;
+                gpu_fixed.texture[i]=g->level->meshes[instance->mesh].uvs&&t>=0&&t<g->level->texture_count?t:-1;
+                ++i;
+            }while(i<gpu_model_count&&i-first<16&&gpu_models[i]->packet_translation);
+            gpu_fixed.end[first]=i;
+        }
+    }
+#endif
     size_t bytes=gpu_initial_prepare?gpu_data_bytes(false):gpu_staged_view_bytes;
+#ifdef DL_STATIC_RUNS
+    bytes+=gpu_fixed.fog_bytes;
+    if(bytes>gpu_peak_bytes)gpu_peak_bytes=bytes;
+#endif
     debugf("DL64 rsp_cache reused=%u built=%u retired=%u models=%u data_bytes=%lu peak_data_bytes=%lu step_calls=%u max_step_ticks=%lu ticks_per_second=%lu scope=packed_data_excluding_rsp_blocks\n",
         gpu_reused,gpu_built,retired,gpu_model_count,(unsigned long)bytes,(unsigned long)gpu_peak_bytes,gpu_step_calls,(unsigned long)gpu_step_max,(unsigned long)TICKS_PER_SECOND);
     debugf("DL64 rsp_ready backend=tiny3d buffers=%d cache_vertices=70 batches=%u vertex_loads=%u data_bytes=%lu units_per_meter=64 pose_cache_bytes=%u\n",
@@ -676,8 +804,8 @@ static void gpu_actor_colors(const DlGame *g,int index,const ModelPose *pose){
     gpu_probe_ticks+=animation_elapsed_ticks(mark);mark=dl_profile_mark();
     DlAnimMatrix normals[DL_ANIMATION_MAX_BONES];
     const DlAnimMatrix *normal_palette=normals;
-#ifdef DL_MERIDIAN
-    /* The watchman's unit scale equals its inverse. The world joints
+#if defined(DL_MERIDIAN) || defined(DL_RENDER_HYBRID)
+    /* Unit scale equals its inverse. The world joints
      * just composed for this model have the same 3x3 products in the
      * same order. Both normal lighting and glass ignore translation. */
     if(model->role==DL_MODEL_GUARD&&model->scale.x==1&&model->scale.y==1&&model->scale.z==1)
@@ -743,12 +871,142 @@ static inline uint32_t gpu_trim_color(const TrimRamp *ramp,const uint8_t *rgba){
 #include "meridian_trim_patch.inc"
 
 #endif
+#ifdef DL_RENDER_HYBRID
+/* An unanimated objective uses the same up-facing probe for every corner
+ * and side. Spin affects its fog depth but not the position of the probe. */
+static bool gpu_flat_objective(const DlGame *g,int index){
+    const DlModelInstance *model=&g->level->models[index];
+    return model->role==DL_MODEL_OBJECTIVE&&g->level->environment.enabled&&
+           !g->level->stream&&!model->loot_highlight&&!g->level->meshes[model->mesh].animation&&
+           !inline_lighting(g,index);
+}
+
+static inline uint8_t gpu_fog_depth(float depth,float start,float range){
+    if(depth<=start)return 255;
+    float f=clampf((depth-start)/range,0,1);
+    return (uint8_t)(int)(255*(1-f));
+}
+
+static inline uint8_t gpu_fog_alpha(DlVec3 p,const Camera *camera,float start,float range){
+    return gpu_fog_depth(dot(sub(p,camera->eye),camera->forward),start,range);
+}
+
+/* Preserve the original matrix-point, subtract, dot evaluation order.
+ * Folding eye/forward into the matrix can move a value across an alpha
+ * boundary. A level camera has no Y term, so omit that row entirely. */
+static inline float gpu_fog_coord(const float *row,DlVec3 p){
+    return row[0]*p.x+row[1]*p.y+row[2]*p.z+row[3];
+}
+static void gpu_guard_alpha(uint8_t *alpha,const DlMesh *mesh,const GpuMesh *shared,
+                            const Camera *camera,float start,float range){
+    const uint8_t *bones=mesh->animation->vertex_bones;
+    const DlVec3 eye=camera->eye,fwd=camera->forward;
+    for(int v=0;v<mesh->vertex_count;++v){
+        int j=shared->representatives[v];
+        if(j!=v){alpha[v]=alpha[j];continue;}
+        const float *m=gpu_world_palette[bones[v]].m;
+        DlVec3 p=mesh->vertices[v];
+        float depth=(gpu_fog_coord(m,p)-eye.x)*fwd.x;
+        if(fwd.y!=0)depth+=(gpu_fog_coord(m+4,p)-eye.y)*fwd.y;
+        depth+=(gpu_fog_coord(m+8,p)-eye.z)*fwd.z;
+        alpha[v]=gpu_fog_depth(depth,start,range);
+    }
+}
+
+/* The night combiner uses vertex alpha for fog. Quantize once per source
+ * position before duplicating it over packed seams and back faces. A rigid
+ * model with a valid light revision already owns the correct RGB. */
+static void gpu_upload_night(const DlGame *g,int index,unsigned frame,bool grouped,
+                             bool objective,bool fog,const Camera *camera){
+    const DlModelInstance *instance=&g->level->models[index];
+    const DlMesh *mesh=&g->level->meshes[instance->mesh];
+    GpuModel *model=gpu_models[index];
+    const GpuMesh *shared=model->mesh;
+    const DlRenderVertexRef *refs=shared->batches.vertices;
+    unsigned pairs=shared->batches.vertex_count/2;
+    uint8_t *alpha=(uint8_t *)gpu_vertex_fog;
+    uint32_t body=0;
+    if(objective){
+#ifndef DL_LANTERN_LAB
+        /* build_cache evaluates both door states via light_model even for
+         * objectives excluded from the bake. In an immutable room these
+         * are the identical fixed-position colors. */
+        if(!multiple_doors&&mesh->index_count>=3)
+            body=gpu_color(night_colors[g->door_open][models[index].triangle_start].front[0]);
+        else
+#endif
+        {
+            DlVec3 light=dl_surface_light(g,instance->position,(DlVec3){0,1,0});
+            body=gpu_color(night_color(g,instance,light));
+        }
+    }
+    if(fog){
+        float start=g->level->environment.fog_near,range=g->level->environment.fog_far-start;
+        if(grouped){
+            gpu_guard_alpha(alpha,mesh,shared,camera,start,range);
+        }else if(objective){
+            /* Use the same scaled Euler path as transform_model_vertices.
+             * Only the fog calculation consumes these world positions. */
+            for(int v=0;v<mesh->vertex_count;++v){
+                int j=shared->representatives?shared->representatives[v]:v;
+                if(j!=v){alpha[v]=alpha[j];continue;}
+                DlVec3 p=mesh->vertices[v];
+                if(mesh->stream_key)p=add(p,instance->position);
+                else{
+                    p.x*=instance->scale.x;p.y*=instance->scale.y;p.z*=instance->scale.z;
+                    p=transform_scaled_point(p,&models[index],&model->transform.pose);
+                }
+                alpha[v]=gpu_fog_alpha(p,camera,start,range);
+            }
+        }else{
+            const DlVec3 *points=world_vertices+models[index].vertex_start;
+            for(int v=0;v<mesh->vertex_count;++v){
+                DlVec3 p=mesh->stream_key?add(mesh->vertices[v],instance->position):points[v];
+                alpha[v]=gpu_fog_alpha(p,camera,start,range);
+            }
+        }
+    }
+    for(unsigned side=0;side<1u+instance->double_sided;++side){
+        T3DVertPacked *out=model->vertices[frame][side];
+        if(!fog){
+            for(unsigned p=0;p<pairs;++p)out[p].rgbaA=out[p].rgbaB=body;
+        }else if(grouped){
+            for(unsigned p=0;p<pairs;++p){
+                unsigned a=refs[2*p].source_vertex,b=refs[2*p+1].source_vertex;
+                out[p].rgbaA=(gpu_colors.words[shared->normal_groups[a]][side]&~255u)|alpha[a];
+                out[p].rgbaB=(gpu_colors.words[shared->normal_groups[b]][side]&~255u)|alpha[b];
+            }
+        }else{
+            for(unsigned p=0;p<pairs;++p){
+                unsigned a=refs[2*p].source_vertex,b=refs[2*p+1].source_vertex;
+                out[p].rgbaA=((objective?body:out[p].rgbaA)&~255u)|alpha[a];
+                out[p].rgbaB=((objective?body:out[p].rgbaB)&~255u)|alpha[b];
+            }
+        }
+        data_cache_hit_writeback(out,pairs*sizeof *out);
+    }
+}
+#endif
+
+#ifdef DL_RENDER_HYBRID
+__attribute__((noinline))
+#endif
 static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grouped,float highlight,bool fog,const Camera *camera){
     DlProfileMark mark=dl_profile_mark();
     const DlModelInstance *instance=&g->level->models[index];
     const DlMesh *mesh=&g->level->meshes[instance->mesh];
     const ModelCache *cache=&models[index];GpuModel *model=gpu_models[index];
     const DlRenderBatches *batches=&model->mesh->batches;
+#ifdef DL_RENDER_HYBRID
+    bool objective=gpu_flat_objective(g,index);
+    bool cached_rgb=!multiple_doors&&!mesh->animation&&
+                    (instance->role==DL_MODEL_STATIC||instance->role==DL_MODEL_DOOR)&&
+                    model->color_state[frame]!=-1&&model->color_state[frame]==(int)dl_game_lighting_revision(g);
+    if(objective||(fog&&g->level->environment.enabled&&!instance->loot_highlight&&(grouped||cached_rgb))){
+        gpu_upload_night(g,index,frame,grouped,objective,fog,camera);
+        goto colors_ready;
+    }
+#endif
     if(fog){
         /* Preserve scalar scenes' fog-before-texture and 80% cap. Only models
          * intersecting the fog range need this compatibility work. A future
@@ -885,6 +1143,10 @@ static void gpu_update_colors(const DlGame *g,int index,unsigned frame,bool grou
         }
         data_cache_hit_writeback(packed,batches->vertex_count/2*sizeof(T3DVertPacked));
     }
+#ifdef DL_RENDER_HYBRID
+colors_ready:
+    gpu_fog_view[frame].valid[index]=fog;
+#endif
     model->color_state[frame]=(int)dl_game_lighting_revision(g);
     model->color_fog[frame]=fog;
     gpu_color_ticks+=animation_elapsed_ticks(mark);
@@ -1003,6 +1265,54 @@ static void gpu_draw_packets(const GpuModel *model,const DlModelInstance *instan
         submitted_triangles+=run->indices/3;
     }
 }
+
+static inline void gpu_translation(T3DMat4FP *target,const GpuModel *model,const Camera *camera,int i){
+    DlVec3 offset=sub(model->transform.pose.position,camera->eye);
+    float x=dot(offset,camera->right)*gpu_units,y=dot(offset,camera->up)*gpu_units;
+    float z=-dot(offset,camera->forward)*gpu_units;
+    assertf(x>-32768&&x<32768&&y>-32768&&y<32768&&z>-32768&&z<32768,
+        "RSP translation exceeds 16.16 range (model %d)",i);
+    t3d_mat4fp_set_float(target,3,0,x);
+    t3d_mat4fp_set_float(target,3,1,y);
+    t3d_mat4fp_set_float(target,3,2,z);
+}
+
+/* Tiny3D stores a column in one 16-byte line. The other three columns
+ * remain valid until the camera rotates or the scene is republished. */
+#ifdef DL_STATIC_RUNS
+static inline void gpu_translate_column(GpuModel *model,const Camera *camera,unsigned frame,int i){
+    T3DMat4FP *target=model->matrices[frame];
+    gpu_translation(target,model,camera,i);
+    data_cache_hit_writeback(&target->m[3],sizeof target->m[3]);
+}
+#endif
+static __attribute__((noinline)) void gpu_translate(GpuModel *model,const Camera *camera,T3DMat4FP *orientation,
+                                 float *orientation_units,unsigned frame,int i){
+#ifdef DL_STATIC_RUNS
+    if(gpu_fixed.rotated[frame][i]){
+        gpu_translate_column(model,camera,frame,i);
+        return;
+    }
+    gpu_fixed.rotated[frame][i]=true;
+#endif
+    float units=model->mesh->packed_units;
+    if(units!=*orientation_units){
+        float scale=gpu_units/units;
+        T3DMat4 rotation={.m={
+            {camera->right.x*scale,camera->up.x*scale,-camera->forward.x*scale,0},
+            {camera->right.y*scale,camera->up.y*scale,-camera->forward.y*scale,0},
+            {camera->right.z*scale,camera->up.z*scale,-camera->forward.z*scale,0},
+            {0,0,0,1}}};
+        t3d_mat4_to_fixed_3x4(orientation,&rotation);
+        *orientation_units=units;
+    }
+    gpu_translation(orientation,model,camera,i);
+    *model->matrices[frame]=*orientation;
+    data_cache_hit_writeback(model->matrices[frame],sizeof *orientation);
+}
+#endif
+#ifdef DL_STATIC_RUNS
+#include "render_static_runs.inc"
 #endif
 static void geometry_gpu(const DlGame *g){
 #ifdef DL_MERIDIAN_WINDOW
@@ -1039,7 +1349,13 @@ static void geometry_gpu(const DlGame *g){
     chamber_planes(planes,&camera);
 #endif
 #ifdef DL_RENDER_HYBRID
+    int bound_flags=-1;
     const GpuModel *bound_packet=NULL;
+    /* All translated meshes at the same quantization share the same
+     * rotation. Only the homogeneous translation column varies. */
+    T3DMat4FP orientation;
+    float orientation_units=0;
+    if(g->level->environment.enabled)gpu_begin_fog(frame,&camera,&g->level->environment);
 #ifdef DL_DISABLE_MODEL_CULL
     const DlPacketView *packet_view=NULL;
 #else
@@ -1069,8 +1385,30 @@ static void geometry_gpu(const DlGame *g){
         rdpq_set_fog_color(rgb((int)(fog.x*255),(int)(fog.y*255),(int)(fog.z*255)));
         rdpq_mode_fog(RDPQ_FOG_STANDARD);
     }
+#ifdef DL_STATIC_RUNS
+    bool same_view=gpu_fixed.valid[frame]&&!memcmp(&gpu_fixed.view[frame],&camera,sizeof camera);
+    if(!same_view){
+        if(!gpu_fixed.valid[frame]||memcmp(&gpu_fixed.view[frame].forward,&camera.forward,sizeof camera.forward)||
+           memcmp(&gpu_fixed.view[frame].right,&camera.right,sizeof camera.right)||
+           memcmp(&gpu_fixed.view[frame].up,&camera.up,sizeof camera.up))
+            memset(gpu_fixed.rotated[frame],0,sizeof gpu_fixed.rotated[frame]);
+        gpu_fixed.single_tests[frame]=0;
+    }
+    gpu_fixed.view[frame]=camera;
+    gpu_fixed.valid[frame]=true;
+#endif
     dl_profile_record(DL_PROFILE_RENDER_SETUP,mark);
     for(int i=0;i<g->level->model_count;++i){
+#ifdef DL_STATIC_RUNS
+        if(gpu_fixed.end[i]){
+            rspq_flush();
+            gpu_fixed_run(g,i,gpu_fixed.end[i],frame,&camera,packet_view,same_view,revision,
+                          &orientation,&orientation_units,&bound_texture,&bound_flags);
+            bound_packet=NULL;
+            i=gpu_fixed.end[i]-1;
+            continue;
+        }
+#endif
         const DlModelInstance *instance=&g->level->models[i];const DlMesh *mesh=&g->level->meshes[instance->mesh];
         ModelCache *cache=&models[i];GpuModel *model=gpu_models[i];
         bool dynamic=instance->role==DL_MODEL_GUARD||instance->role==DL_MODEL_OBJECTIVE||mesh->animation;
@@ -1146,7 +1484,33 @@ static void geometry_gpu(const DlGame *g){
                                      bound_packet->transform.pose.position,bound_packet->mesh->packed_units)){
                 count=0;
                 reuse_matrix=true;
+            }else if(model->packet_translation){
+                gpu_translate(model,&camera,&orientation,&orientation_units,frame,i);
+                count=0;
             }
+#endif
+#ifdef DL_RENDER_HYBRID
+#ifdef DL_STATIC_RUNS
+            /* The slow path includes rotated and scaled props. A rejected
+             * prop might not have been packed the last time this slot ran. */
+            if(fixed&&!model->packet_translation){
+                if(gpu_fixed.rotated[frame][i]){
+                    if(!same_view)gpu_translate_column(model,&camera,frame,i);
+                    count=0;
+                }
+                gpu_fixed.rotated[frame][i]=true;
+            }
+#endif
+            if(mesh->animation&&dl_render_yaw_only(world)){
+                float scale=gpu_units/model->mesh->packed_units;
+                for(int b=0;b<count;++b){
+                    T3DMat4 matrix;
+                    bool valid=dl_render_yaw_joint(matrix.m,&gpu_world_palette[b],world,&animation_skin[b],
+                                                   &basis,&camera.eye,gpu_units,scale);
+                    assertf(valid,"RSP modelview exceeds 16.16 range (model %d); split oversized geometry",i);
+                    t3d_mat4_to_fixed_3x4(&model->matrices[frame][b],&matrix);
+                }
+            }else
 #endif
             for(int b=0;b<count;++b){
                 DlAnimMatrix joint=*world,view;T3DMat4 matrix;
@@ -1162,12 +1526,16 @@ static void geometry_gpu(const DlGame *g){
         }
         /* Small dynamic flat props retain the reference lighting path. Smooth
          * guards do no CPU vertex deformation or per-face cross products. */
-        if(!grouped&&((dynamic&&cache->visible)||(lighting_changed&&instance->role==DL_MODEL_DOOR)))
+        bool direct=grouped;
+#ifdef DL_RENDER_HYBRID
+        direct|=gpu_flat_objective(g,i);
+#endif
+        if(!direct&&((dynamic&&cache->visible)||(lighting_changed&&instance->role==DL_MODEL_DOOR)))
             transform_model_vertices(g,i,pose);
         dl_profile_record(DL_PROFILE_TRANSFORMS,mark);
         mark=dl_profile_mark();
-        if(!grouped&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed
-#ifdef DL_MERIDIAN
+        if(!direct&&((dynamic&&cache->visible)||(!dynamic&&lighting_changed
+#if defined(DL_MERIDIAN) || defined(DL_RENDER_HYBRID)
             &&(!g->level->environment.enabled||multiple_doors)
 #endif
         )))
@@ -1177,6 +1545,14 @@ static void geometry_gpu(const DlGame *g){
         float highlight=instance->loot_highlight?dl_loot_highlight_lift(g->elapsed,sqrtf(dot(rel,rel)),(float)i*0.73f):0;
         bool fog=center.z+cache->bounds_radius>(g->level->environment.enabled?g->level->environment.fog_near:8);
         bool update_loot=instance->loot_highlight;
+#ifdef DL_RENDER_HYBRID
+        /* Once a glint leaves its range, restore the base RGB once in
+         * each slot. Re-entering its range still computes the full pulse. */
+        if(update_loot){
+            update_loot=highlight>0||model->bright[frame];
+            model->bright[frame]=highlight>0;
+        }
+#endif
 #ifdef DL_MERIDIAN
         /* Outside eight metres the lift is zero. Restore the original
          * colors once in every previously highlighted frame slot. */
@@ -1198,6 +1574,10 @@ static void geometry_gpu(const DlGame *g){
 #endif
         bool refresh=dynamic||update_loot||fog||model->color_fog[frame]||
                      model->color_state[frame]!=(int)revision;
+#ifdef DL_RENDER_HYBRID
+        if(fog&&!multiple_doors&&(fixed||instance->role==DL_MODEL_DOOR)&&!dynamic&&!update_loot&&g->level->environment.enabled&&model->color_fog[frame]&&
+           model->color_state[frame]==(int)revision&&gpu_fog_view[frame].valid[i])refresh=false;
+#endif
 #ifdef DL_MERIDIAN_GRADE
         int uniform_step=archive_uniform_step;
         T3DVertPacked *uniform=model->uniform[g->door_open];
@@ -1312,17 +1692,30 @@ static void geometry_gpu(const DlGame *g){
             }else
 #endif
             {
-                rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
+#ifdef DL_CACHED_SPRITES
+                if(bound_texture<0||texture<0)
+#endif
+                    rdpq_mode_combiner(texture>=0?RDPQ_COMBINER_TEX_SHADE:RDPQ_COMBINER_SHADE);
                 if(texture>=0){
 #ifdef DL_MERIDIAN
                     if(dl_archive.transport&&archive_tile[texture])
                         archive_bind(archive_tile[texture]-1);
                     else
 #elif defined(DL_RENDER_DETAIL)
+#ifdef DL_CACHED_SPRITES
+                    if(detail_material&&scene_detail_bind(texture))rdpq_mode_filter(FILTER_BILINEAR);
+                    else
+#else
                     if(!detail_material||!scene_detail_bind(texture))
 #endif
+#endif
+#ifdef DL_CACHED_SPRITES
+                        rspq_block_run(gpu_sprites[texture]);
+#else
                         rdpq_sprite_upload(TILE0,textures[texture],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
-                    rdpq_mode_filter(FILTER_BILINEAR);++texture_uploads;
+                    rdpq_mode_filter(FILTER_BILINEAR);
+#endif
+                    ++texture_uploads;
                 }
             }
             bound_texture=binding;
@@ -1353,7 +1746,12 @@ static void geometry_gpu(const DlGame *g){
             }
 #endif
             for(int side=0;side<(instance->double_sided?2:1);++side){
-                t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK));
+                int flags=T3D_FLAG_SHADED|T3D_FLAG_DEPTH|(textured?T3D_FLAG_TEXTURED:0)|(side?T3D_FLAG_CULL_FRONT:T3D_FLAG_CULL_BACK);
+#ifdef DL_RENDER_HYBRID
+                if(bound_flags!=flags){t3d_state_set_drawflags(flags);bound_flags=flags;}
+#else
+                t3d_state_set_drawflags(flags);
+#endif
                 T3DVertPacked *vertices=model->vertices[frame][side];
 #ifdef DL_MERIDIAN_GRADE
                 if(uniform)vertices=uniform+((instance->double_sided?2:1)*uniform_step+side)*
@@ -1415,6 +1813,10 @@ static void geometry_gpu(const DlGame *g){
 #endif
         dl_profile_record(DL_PROFILE_TRIANGLES,mark);
     }
+#ifdef DL_STATIC_RUNS
+    /* Include reused visibility decisions in the submitted / tested ratio. */
+    gpu_packets_tested+=gpu_fixed.single_tests[frame];
+#endif
     if(lighting_changed)report_lighting_policy(g,true);
     cached_door=revision;
     mark=dl_profile_mark();

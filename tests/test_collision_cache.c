@@ -224,8 +224,54 @@ static int linked_door_loading_barrier(void){
     }
     return 0;
 }
+static int resident_player_and_guards(void){
+    /* Two independently controlled doors interrupt the same light ray.
+     * Both changes matter even when the eye is completely stationary. */
+    const DlCollider boxes[]={
+        {.center={0,-.1f,0},.half_size={12,.1f,12}},
+        {.center={0,1,1},.half_size={.8f,1,.04f},.door=true},
+        {.center={0,1,2},.half_size={.8f,1,.04f},.door=true},
+        {.center={-4,.1f,2},.half_size={1,.1f,.6f}},
+        {.center={4,1,-2},.half_size={.5f,1,.6f},.yaw=.75f}};
+    const int16_t links[]={-1,0,1,-1,-1};
+    const DlObjectDef doors[]={{.id="first",.kind=DL_OBJECT_DOOR},{.id="second",.kind=DL_OBJECT_DOOR}};
+    const DlLight light={.position={0,1.4f,4},.intensity=1,.radius=12};
+    const DlVec3 west[]={{-4,0,-5},{-4,0,5}},east[]={{4,0,5},{4,0,-5}};
+    const DlEnemyDef guards[]={
+        {.id="west",.spawn={-4,0,-5},.patrol=west,.patrol_count=2,.speed=1.1f},
+        {.id="east",.spawn={4,0,5},.patrol=east,.patrol_count=2,.speed=2.2f}};
+    DlLevel level={.colliders=boxes,.collider_count=5,.collider_objects=links,.objects=doors,.object_count=2,
+        .lights=&light,.light_count=1,.enemies=guards,.enemy_count=2};
+    static DlQueryCache cache;
+    CHECK(dl_game_prepare_query_cache(&cache,&level));
+    DlLevel indexed=level;indexed.query_cache=&cache;
+    DlResidentQueries queries={0};
+    DlGame a,b;
+    dl_game_init(&a,&level);dl_game_init(&b,&indexed);
+    float dark=a.visibility;
+    for(int i=0;i<720;++i){
+        a.door_open=b.door_open=i!=7;
+        a.open_objects=b.open_objects=i==0?1:3;
+        DlInput input={.turn=.13f,.forward=i>100?.45f:0,.crouch=i%41<3,.jump=i%97==29};
+        float dt=i%23==11?.1f:1.f/60;
+        dl_game_update(&a,&input,dt);
+        dl_game_update_resident(&b,&input,dt,&queries);
+        CHECK(same_game(a,b)==0);
+        if(i==6||i==8)CHECK(b.visibility>dark);
+        if(i==7)CHECK(b.visibility==dark);
+    }
+    CHECK(queries.sampled&&queries.player.indexed&&queries.guards[0].indexed&&queries.guards[1].indexed);
+    /* Reusing a scratch object for a different level cannot retain the
+     * previous scene's light, even at the very same eye and door state. */
+    DlLevel unlit=indexed;unlit.light_count=0;
+    b.level=&unlit;
+    dl_game_update_resident(&b,&(DlInput){0},1.f/60,&queries);
+    CHECK(queries.level==&unlit&&b.visibility==dark);
+    return 0;
+}
 int main(void){
     CHECK(randomized_queries()==0);CHECK(grazing_and_malformed()==0);CHECK(exact_movement_traces()==0);CHECK(incremental_index_and_dense_traces()==0);
     CHECK(long_diagonal_lighting_rays()==0);CHECK(linked_door_loading_barrier()==0);
+    CHECK(resident_player_and_guards()==0);
     puts("cached collision/BVH: exact random/grazing/long diagonal rays, lighting, incremental construction, dense contact order, malformed fallback, slopes, jumps, sliding, doors, hearing and full-state traces passed");return 0;
 }

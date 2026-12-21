@@ -1,6 +1,7 @@
 #include <libdragon.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "game.h"
@@ -123,13 +124,17 @@ static void audio_callback(short *buffer, size_t samples) {
     ++audio_call_total;
     uint32_t start = TICKS_READ();
     const int16_t *music = dl_music_consume(samples);
+    /* Foreground events cannot start a new voice during the AI interrupt.
+     * Keep the RNG and sample order intact, even on music-only buffers. */
+    int active = VOICE_COUNT;
+    while (active && !voices[active - 1].remaining) --active;
     for (size_t i = 0; i < samples; ++i) {
         int left = music ? music[i * 2] : 0, right = music ? music[i * 2 + 1] : 0;
         random_state ^= random_state << 13;
         random_state ^= random_state >> 17;
         random_state ^= random_state << 5;
         int noise = (int)(random_state & 0xffff) - 32768;
-        for (int j = 0; j < VOICE_COUNT; ++j) {
+        for (int j = 0; j < active; ++j) {
             Voice *v = &voices[j];
             if (!v->remaining) continue;
             v->phase += v->increment;
@@ -353,6 +358,10 @@ static void require_expansion_pak(int memory) {
     while (1) { wait_ms(100); }
 }
 
+#if defined(DL_RENDER_HYBRID) && !defined(DL_LANTERN_LAB) && !defined(DL_MERIDIAN)
+#define DL_RESIDENT_QUERIES
+static struct { DlLevel level; DlQueryCache queries; DlResidentQueries scratch; } *resident;
+#endif
 static void start_level(DlGame *game, const DlLauncher *launcher, DlRenderStats *stats) {
     stream_recovery_pending=false;
     uint32_t load_start = TICKS_READ();
@@ -370,6 +379,26 @@ static void start_level(DlGame *game, const DlLauncher *launcher, DlRenderStats 
     assertf(dl_game_prepare_query_cache(&chamber_queries,level),"Invalid chamber collision data");
     chamber.query_cache=&chamber_queries;
     level=&chamber;
+#elif defined(DL_RESIDENT_QUERIES)
+    /* ROM levels are immutable. Keep the index beside a shallow runtime copy
+     * for this level only. Streamed scenes already index their own banks.
+     * The preceding renderer and stream releases retire the previous copy. */
+    free(resident);
+    resident=NULL;
+    if(!level->stream&&!level->query_cache&&(level->collider_count||level->floor_count)){
+        resident=malloc(sizeof *resident);
+        if(resident&&dl_game_prepare_query_cache(&resident->queries,level)){
+            memset(&resident->scratch,0,sizeof resident->scratch);
+            resident->level=*level;
+            resident->level.query_cache=&resident->queries;
+            level=&resident->level;
+        }else{
+            free(resident);
+            resident=NULL;
+        }
+        debugf("DL64 resident_queries colliders=%d floors=%d bytes=%u\n",
+            level->collider_count,level->floor_count,resident?(unsigned)sizeof *resident:0);
+    }
 #endif
 #ifdef DL_LANTERN_LAB
     level = dl_lab_start(level);
@@ -986,6 +1015,15 @@ static DlInput bafford_district_input(const DlGame *game,const DlLauncher *launc
     return input;
 }
 #endif
+static void update_world(DlGame *game,const DlInput *input){
+#ifdef DL_RESIDENT_QUERIES
+    if(resident&&game->level==&resident->level){
+        dl_game_update_resident(game,input,DL_TICK_SECONDS,&resident->scratch);
+        return;
+    }
+#endif
+    dl_game_update(game,input,DL_TICK_SECONDS);
+}
 static void gameplay_tick(void *context, const DlInput *input, uint64_t tick) {
     (void)tick; DlGame *game=context;
     if(stream_recovery_pending)return;
@@ -1002,10 +1040,10 @@ static void gameplay_tick(void *context, const DlInput *input, uint64_t tick) {
 #ifdef DL_INPUT_REPLAY
     float before=game->elapsed;
     if(input->restart)start_level(game,replay_launcher,replay_stats);
-    else dl_game_update(game,input,DL_TICK_SECONDS);
+    else update_world(game,input);
     if(game->elapsed<before&&!input->restart)start_level(game,replay_launcher,replay_stats);
 #else
-    dl_game_update(game,input,DL_TICK_SECONDS);
+    update_world(game,input);
     /* A frame can contain several fixed ticks. Stop advancing after the game
      * recovers from a fall: its spawn must be reloaded before physics resumes
      * against what was the remote region's working collision scene. */
@@ -1134,6 +1172,15 @@ int main(void) {
         dl_profile_frame_begin(stats.debug);
         /* PI world reads use a separate aligned staging buffer. Service music
          * once that transfer finishes so foreground cartridge users serialize. */
+#ifdef DL_RESIDENT_QUERIES
+        if(resident){
+            static uint32_t prior_window;
+            uint32_t window=dl_profile_latest()->window;
+            bool reported=prior_window!=window;
+            prior_window=window;
+            dl_music_service_budgeted(reported||(int32_t)(TICKS_READ()-next_report)>=0);
+        }else
+#endif
         if(dl_stream_rom_music_ready())dl_music_service();
         uint32_t frame_start = TICKS_READ();
         uint32_t interval_ticks=frame_start-previous;

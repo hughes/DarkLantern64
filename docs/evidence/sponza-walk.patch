@@ -1,0 +1,21 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -1030,7 +1030,17 @@
+ #ifndef DL_INPUT_REPLAY
+     float elapsed_before_tick=game->elapsed;
+ #endif
+-    DlInput effective=*input;dl_stream_rom_filter_input(game,&effective);
++    DlInput effective=*input;
++    if(tick>=180){
++        unsigned phase=(unsigned)((tick-180)%480);
++        effective.crouch=true;
++        if(phase<150)effective.forward=1;
++        else if(phase<195)effective.turn=.27f;
++        else if(phase<285)effective.turn=-.27f;
++        else if(phase<330)effective.turn=.27f;
++        else effective.forward=-1;
++    }
++    dl_stream_rom_filter_input(game,&effective);
+ #ifdef DL_BAFFORD_DISTRICT_PERFORMANCE_TEST
+     if((input->forward&&!effective.forward)||(input->strafe&&!effective.strafe)||(input->jump&&!effective.jump))
+         ++district_perf_blocked_ticks;

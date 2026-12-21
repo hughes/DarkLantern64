@@ -72,34 +72,42 @@ static float clampf(float v,float a,float b){return v<a?a:v>b?b:v;}
 static DlVec3 add(DlVec3 a,DlVec3 b){return (DlVec3){a.x+b.x,a.y+b.y,a.z+b.z};}
 static DlVec3 scale(DlVec3 a,float b){return (DlVec3){a.x*b,a.y*b,a.z*b};}
 static DlVec3 cross(DlVec3 a,DlVec3 b){return (DlVec3){a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
-static DlQuat normalized(DlQuat q){
+/* Keep the paired parent/bind transforms in registers. With the VR4300
+ * ABI an out-of-line call copies every argument and result via the stack. */
+#ifdef __GNUC__
+#define DL_POSE_INLINE static inline __attribute__((always_inline))
+#else
+#define DL_POSE_INLINE static inline
+#endif
+DL_POSE_INLINE DlQuat normalized(DlQuat q){
     float l=q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w;
     if(!(l>0.000001f)||!isfinite(l))return (DlQuat){0,0,0,1};
     float inv=1/sqrtf(l);return (DlQuat){q.x*inv,q.y*inv,q.z*inv,q.w*inv};
 }
-static DlQuat product(DlQuat a,DlQuat b){return (DlQuat){
+DL_POSE_INLINE DlQuat product(DlQuat a,DlQuat b){return (DlQuat){
     a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,
     a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,
     a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,
     a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};}
-static DlVec3 rotate(DlQuat q,DlVec3 p){
+DL_POSE_INLINE DlVec3 rotate(DlQuat q,DlVec3 p){
     DlVec3 v={q.x,q.y,q.z},t=scale(cross(v,p),2);
     return add(p,add(scale(t,q.w),cross(v,t)));
 }
-static DlQuat mixq(DlQuat a,DlQuat b,float t){
+DL_POSE_INLINE DlQuat mixq(DlQuat a,DlQuat b,float t){
     float sign=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-1:1;
     float s=1-t;t*=sign;
     return normalized((DlQuat){a.x*s+b.x*t,a.y*s+b.y*t,a.z*s+b.z*t,a.w*s+b.w*t});
 }
-static DlAnimTransform compose(DlAnimTransform a,DlAnimTransform b){
+DL_POSE_INLINE DlAnimTransform compose(DlAnimTransform a,DlAnimTransform b){
     return (DlAnimTransform){add(a.translation,rotate(a.rotation,b.translation)),product(a.rotation,b.rotation)};
 }
-static DlAnimMatrix matrix(DlAnimTransform t){
+DL_POSE_INLINE DlAnimMatrix matrix(DlAnimTransform t){
     DlQuat q=normalized(t.rotation);
     return (DlAnimMatrix){{1-2*(q.y*q.y+q.z*q.z),2*(q.x*q.y-q.z*q.w),2*(q.x*q.z+q.y*q.w),t.translation.x,
         2*(q.x*q.y+q.z*q.w),1-2*(q.x*q.x+q.z*q.z),2*(q.y*q.z-q.x*q.w),t.translation.y,
         2*(q.x*q.z-q.y*q.w),2*(q.y*q.z+q.x*q.w),1-2*(q.x*q.x+q.y*q.y),t.translation.z}};
 }
+#undef DL_POSE_INLINE
 static bool finite_transform(DlAnimTransform t){
     float length=t.rotation.x*t.rotation.x+t.rotation.y*t.rotation.y+t.rotation.z*t.rotation.z+t.rotation.w*t.rotation.w;
     return isfinite(t.translation.x)&&isfinite(t.translation.y)&&isfinite(t.translation.z)&&
@@ -133,6 +141,10 @@ bool dl_animation_validate(const DlAnimationAsset *a,int vertex_count){
     for(int s=0;s<a->socket_count;++s)if(a->sockets[s].bone>=a->bone_count||!finite_transform(a->sockets[s].local))return false;
     return true;
 }
+/* Binary64 reciprocal keeps the rounded binary32 quotient for all int16
+ * keys. An exact n/32767 is at least 1/(2*32767) float ulp from a halfway
+ * point, well outside the two double roundings. */
+static inline float decode_rotation(int16_t key){return (float)(key*(1.0/32767.0));}
 static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *out,uint32_t mask){
     for(int b=0;b<a->bone_count;++b)
         if(mask&(UINT32_C(1)<<b))out[b]=a->bones[b].rest;
@@ -150,8 +162,8 @@ static void sample(const DlAnimationAsset *a,int ci,float time,DlAnimTransform *
         int l=track->sample_count==1?0:left,r=track->sample_count==1?0:right;
         if(track->channel==DL_ANIM_ROTATION){
             const int16_t *p=track->values+l*4,*q=track->values+r*4;
-            DlQuat qa={p[0]/32767.0f,p[1]/32767.0f,p[2]/32767.0f,p[3]/32767.0f};
-            DlQuat qb={q[0]/32767.0f,q[1]/32767.0f,q[2]/32767.0f,q[3]/32767.0f};
+            DlQuat qa={decode_rotation(p[0]),decode_rotation(p[1]),decode_rotation(p[2]),decode_rotation(p[3])};
+            DlQuat qb={decode_rotation(q[0]),decode_rotation(q[1]),decode_rotation(q[2]),decode_rotation(q[3])};
             out[track->bone].rotation=mixq(qa,qb,blend);
         }else{
             const int16_t *p=track->values+l*3,*q=track->values+r*3;

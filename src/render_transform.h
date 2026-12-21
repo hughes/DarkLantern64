@@ -53,4 +53,32 @@ void dl_render_modelview(DlAnimMatrix *out,const DlAnimMatrix *world,
  * Passing a T3DMat4's .m requires no casts or dependency on Tiny3D here. */
 void dl_render_matrix_column_major(float out[4][4],const DlAnimMatrix *matrix);
 
+/* An upright actor has no Y coupling. Test the actual matrix once so
+ * pitched/rolled assets and non-unit vertical scales use the general path. */
+static inline bool dl_render_yaw_only(const DlAnimMatrix *world){
+    const float *w=world->m;
+    return w[1]==0&&w[4]==0&&w[5]==1&&w[6]==0&&w[9]==0;
+}
+
+/* Fuse the two transforms and transpose into Tiny3D's 3x4 input. Preserve
+ * the intermediate world joint for normals and fog, and subtract the eye
+ * before the camera rotation. Do not reassociate the world and camera. */
+static inline bool dl_render_yaw_joint(float out[4][4],DlAnimMatrix *joint,
+    const DlAnimMatrix *world,const DlAnimMatrix *skin,const DlCameraBasis *basis,
+    const DlVec3 *eye,float units,float scale){
+    const float *w=world->m,*s=skin->m;
+    for(int c=0;c<4;++c){
+        float x=w[0]*s[c]+w[2]*s[c+8],y=s[c+4],z=w[8]*s[c]+w[10]*s[c+8];
+        if(c==3){x+=w[3];y+=w[7];z+=w[11];}
+        joint->m[c]=x;joint->m[c+4]=y;joint->m[c+8]=z;
+        if(c==3){x-=eye->x;y-=eye->y;z-=eye->z;scale=units;}
+        float right=(basis->right.x*x+basis->right.y*y+basis->right.z*z)*scale;
+        float up=(basis->up.x*x+basis->up.y*y+basis->up.z*z)*scale;
+        float back=(-basis->forward.x*x-basis->forward.y*y-basis->forward.z*z)*scale;
+        if(!(fabsf(right)<32768&&fabsf(up)<32768&&fabsf(back)<32768))return false;
+        out[c][0]=right;out[c][1]=up;out[c][2]=back;
+    }
+    return true;
+}
+
 #endif

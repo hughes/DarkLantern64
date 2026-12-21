@@ -229,12 +229,6 @@ bool dl_game_query_cache_ready(const DlLevel *level){
         cache->indexed_colliders==level->collider_count&&cache->indexed_floors==level->floor_count&&
         cache->collider_count>=0&&cache->collider_count<=DL_QUERY_CACHE_COLLIDERS&&cache->floor_count>=0&&cache->floor_count<=DL_QUERY_CACHE_FLOORS;
 }
-typedef struct {
-    uint32_t bits[DL_QUERY_CACHE_WORDS];
-    bool indexed;
-    int cursor;
-    float x,z,radius;
-} DlQueryCandidates;
 static void query_candidates(const DlGame *game,DlVec3 a,float radius,DlQueryCandidates *out){
     /* A single actor's support, step, clearance and gravity checks share
      * the same XZ index during an update. Expand the search by one small
@@ -297,7 +291,9 @@ static DlVec3 local_point(const DlCollider *box, const DlBoxQuery *cache, DlVec3
     return (DlVec3){c * offset.x - s * offset.z, offset.y, s * offset.x + c * offset.z};
 }
 static bool horizontal_overlap(const DlCollider *box, const DlBoxQuery *cache, DlVec3 feet, float radius) {
-    if(!horizontal_candidate(cache,feet,radius))return false;
+    /* For an axis-aligned box the original local clamp is cheaper than
+     * expanding a second world AABB after the candidate search. */
+    if(box->yaw!=0&&!horizontal_candidate(cache,feet,radius))return false;
     DlVec3 p = local_point(box, cache, feet);
     float x = p.x - clampf(p.x, -box->half_size.x, box->half_size.x);
     float z = p.z - clampf(p.z, -box->half_size.z, box->half_size.z);
@@ -433,7 +429,9 @@ static bool outside_slab(float a, float b, float half_size) {
            (a > half_size + margin && b > half_size + margin);
 }
 static bool ray_hits_box(const DlCollider *box, const DlBoxQuery *cache, DlVec3 a, DlVec3 b) {
-    if(cache&&cache->valid&&(outside_world_bounds(a.x,b.x,cache->minimum.x,cache->maximum.x)||
+    /* Aligned boxes already test these same axes in local space below.
+     * Keep the early rejection where it can avoid rotating both endpoints. */
+    if(box->yaw!=0&&cache&&cache->valid&&(outside_world_bounds(a.x,b.x,cache->minimum.x,cache->maximum.x)||
         outside_world_bounds(a.y,b.y,cache->minimum.y,cache->maximum.y)||outside_world_bounds(a.z,b.z,cache->minimum.z,cache->maximum.z)))return false;
     DlVec3 p = {a.x - box->center.x, a.y - box->center.y, a.z - box->center.z};
     DlVec3 q = {b.x - box->center.x, b.y - box->center.y, b.z - box->center.z};
@@ -869,8 +867,7 @@ static void init_enemy(DlEnemy *enemy, const DlEnemyDef *definition) {
         enemy->yaw = atan2f(next.x - enemy->position.x, next.z - enemy->position.z);
     }
 }
-static void update_guard(DlGame *g, int index, float dt) {
-    DlQueryCandidates query={0};
+static void update_guard(DlGame *g, int index, float dt, DlQueryCandidates *query) {
     const DlEnemyDef *definition = &g->level->enemies[index];
     DlGuardState before=g->enemies[index].state;
     DlEnemy *enemy = &g->enemies[index];
@@ -896,7 +893,7 @@ static void update_guard(DlGame *g, int index, float dt) {
     case DL_PATROL:
         if (definition->behavior == DL_BEHAVIOR_SENTRY) {
             if (horizontal_distance(enemy->position, definition->spawn) > 0.01f)
-                move_guard(g, enemy, definition->spawn, speed, dt, &query);
+                move_guard(g, enemy, definition->spawn, speed, dt, query);
             else enemy->yaw = wrap_yaw(definition->yaw);
         } else if (definition->patrol && definition->patrol_count > 0) {
             enemy->patrol_index %= definition->patrol_count;
@@ -908,7 +905,7 @@ static void update_guard(DlGame *g, int index, float dt) {
 #ifdef DL_MERIDIAN_LISTEN
             speed *= dl_listen_pace(g->elapsed - .5f*dt);
 #endif
-            move_guard(g, enemy, next, speed, dt, &query);
+            move_guard(g, enemy, next, speed, dt, query);
         }
         break;
     case DL_INVESTIGATE:
@@ -918,7 +915,7 @@ static void update_guard(DlGame *g, int index, float dt) {
         /* The watchman abandons his careful pace as soon as he is alerted. */
         speed = fmaxf(speed, 1.16f);
 #endif
-        move_guard(g, enemy, enemy->investigate_target, speed * (enemy->state == DL_CHASE ? 1.45f : 1.1f), dt, &query);
+        move_guard(g, enemy, enemy->investigate_target, speed * (enemy->state == DL_CHASE ? 1.45f : 1.1f), dt, query);
         if (enemy->state == DL_CHASE && distance_between(enemy->position, g->player) < 0.42f &&
             dl_line_of_sight(g, guard_eye(enemy), dl_player_eye(g))) g->caught = true;
         if (!enemy->sees_player && (enemy->search_timer <= 0 || distance_between(enemy->position, enemy->investigate_target) < 0.16f)) {
@@ -931,7 +928,7 @@ static void update_guard(DlGame *g, int index, float dt) {
         if (enemy->search_timer <= 0) { enemy->state = DL_PATROL; nearest_patrol(enemy, definition); }
         break;
     }
-    move_vertical(g, &enemy->position, &enemy->vertical_velocity, GUARD_RADIUS, STAND_HEIGHT, dt, &query);
+    move_vertical(g, &enemy->position, &enemy->vertical_velocity, GUARD_RADIUS, STAND_HEIGHT, dt, query);
     float travel = horizontal_distance(enemy->position, previous_position);
     float previous_distance=enemy->animation_distance;
     enemy->animation_distance += travel;
@@ -956,7 +953,7 @@ static void update_guard(DlGame *g, int index, float dt) {
 #ifdef DL_SCALE_BENCH
 void dl_game_benchmark_guard_step(DlGame *g, float dt) {
     if (!g || !g->level || g->enemy_count == 0 || !enemy_active(g, 0) || !isfinite(dt) || dt <= 0) return;
-    update_guard(g, 0, dt);
+    update_guard(g, 0, dt, &(DlQueryCandidates){0});
 }
 #endif
 
@@ -1071,8 +1068,33 @@ static void use_nearby(DlGame *g) {
         g->door_open = !g->door_open; emit_sound(g, DL_EVENT_DOOR, g->level->control, 0.65f);
     }
 }
-void dl_game_update(DlGame *g, const DlInput *input, float dt) {
+/* Turning the camera does not move the player's eye. Ordinary resident
+ * levels have immutable lamps. Only a change in eye or door state can
+ * alter this exposure. Apply the gameplay crouch multiplier afterwards. */
+static float player_visibility(const DlGame *g,DlResidentQueries *queries){
+    DlVec3 eye=dl_player_eye(g);
+    if(!queries)return dl_visibility(g,eye);
+    if(!queries->sampled||queries->door_open!=g->door_open||queries->open_objects!=g->open_objects||
+       memcmp(&queries->eye,&eye,sizeof eye)){
+        queries->visibility=dl_visibility(g,eye);
+        queries->eye=eye;
+        queries->door_open=g->door_open;
+        queries->open_objects=g->open_objects;
+        queries->sampled=true;
+    }
+    return queries->visibility;
+}
+void dl_game_update_resident(DlGame *g,const DlInput *input,float dt,DlResidentQueries *queries) {
     if (!g || !g->level || !input) return;
+#if defined(DL_MERIDIAN) || defined(DL_LANTERN_LAB)
+    queries=NULL; /* Moving or interactive light sources. */
+#else
+    if(g->level->stream)queries=NULL;
+    if(queries&&queries->level!=g->level){
+        memset(queries,0,sizeof *queries);
+        queries->level=g->level;
+    }
+#endif
     g->event_count=0;
     if (input->restart) { dl_game_init(g, g->level); return; }
     if (!isfinite(dt) || dt <= 0 || g->complete || g->caught) return;
@@ -1092,7 +1114,8 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
     if (magnitude > 1) { forward /= magnitude; strafe /= magnitude; }
     int substeps = (int)ceilf(dt * 120.0f);
     float step_dt = dt / substeps;
-    DlQueryCandidates query={0};
+    DlQueryCandidates local={0};
+    DlQueryCandidates *query=queries?&queries->player:&local;
     for (int i = 0; i < substeps && !g->caught; ++i) {
         DlVec3 previous_player=g->player;
         g->elapsed += step_dt; g->sound_age += step_dt;
@@ -1107,8 +1130,8 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
         float height = g->crouched ? CROUCH_HEIGHT : STAND_HEIGHT;
         float moved = move_horizontal(g, &g->player,
             (s * forward - c * strafe) * speed * step_dt,
-            (c * forward + s * strafe) * speed * step_dt, PLAYER_RADIUS, height, g->grounded, &query);
-        g->grounded = move_vertical(g, &g->player, &g->vertical_velocity, PLAYER_RADIUS, height, step_dt, &query);
+            (c * forward + s * strafe) * speed * step_dt, PLAYER_RADIUS, height, g->grounded, query);
+        g->grounded = move_vertical(g, &g->player, &g->vertical_velocity, PLAYER_RADIUS, height, step_dt, query);
         if (moved > 0.00001f && g->grounded) {
             g->footstep_timer += step_dt;
             float interval = g->crouched ? 0.55f : 0.36f;
@@ -1122,14 +1145,18 @@ void dl_game_update(DlGame *g, const DlInput *input, float dt) {
          * posed after them. A stationary eye therefore sees identical light
          * until the next update, even when turning or watching a guard. */
         if (!i || previous_player.x!=g->player.x || previous_player.y!=g->player.y || previous_player.z!=g->player.z)
-            g->visibility = dl_visibility(g, dl_player_eye(g)) * (g->crouched ? 0.55f : 1);
+            g->visibility = player_visibility(g,queries) * (g->crouched ? 0.55f : 1);
         for (int enemy = 0; enemy < g->enemy_count; ++enemy)
-            if (enemy_active(g, enemy)) update_guard(g, enemy, step_dt);
+            if (enemy_active(g, enemy))
+                update_guard(g,enemy,step_dt,queries?&queries->guards[enemy]:&(DlQueryCandidates){0});
         if (g->player.y < -20) { dl_game_init(g, g->level); return; }
     }
 #ifdef DL_MERIDIAN
     dl_meridian_lantern_update(g);
 #endif
+}
+void dl_game_update(DlGame *g,const DlInput *input,float dt){
+    dl_game_update_resident(g,input,dt,NULL);
 }
 const char *dl_guard_state_name(DlGuardState state) {
     switch (state) {

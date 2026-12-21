@@ -27,6 +27,9 @@ No additional VS Code task is required. A direct command is:
 python tools/build.py --level content/sponza_courtyard.json --run
 ```
 
+Use the single-level launch to reproduce the [resident hybrid measurements](#resident-hybrid-performance).
+The bundled game selects its own renderer defaults.
+
 ## Two floors in one world
 
 Both storeys inhabit the same XYZ level. The upper walking surface is 5.30 m
@@ -174,6 +177,8 @@ checks real saved-Blender edits through the ordinary compiler. The [eight game
 captures](evidence/sponza-captures.json) cover the arcades, gallery, both stairs,
 control and jewel.
 
+## Earlier performance studies
+
 The first ordinary Ares stress measurement exposed a CPU bottleneck. Over
 30 seconds, the courtyard delivered 18.22 fresh frames/s (54.87 ms average CPU
 work), while the upper gallery delivered 57.24 (15.37 ms). Both guards remained
@@ -194,7 +199,7 @@ The final recheck also includes the subsequent lighting-load optimization:
 The courtyard presented 1,245 fresh frames over 1,810 native refreshes; the
 gallery presented 1,802 over 1,802. The gallery still had 15 CPU work samples
 above 16.667 ms, so sustained presentation does not imply spare CPU time on
-every frame. The courtyard remains above the 60 fps work budget. These are
+every frame. The courtyard was above the 60 fps work budget in that build. These are
 stationary authored views with moving guards, normal audio and active gameplay
 in Ares, not original-hardware measurements or worst-case combat guarantees.
 See the [before](evidence/sponza-performance-before.json) and
@@ -219,6 +224,66 @@ Static night lighting now runs during content cooking. A separate
 3.70 seconds to 0.43 seconds, retaining exact static colors for both door
 states. Its 51,292-byte ROM bake streams into the existing lighting cache.
 Geometry, materials and lights still use the normal Save + Cook workflow.
+
+## Resident hybrid performance
+
+The single-level ROM delivered a fresh framebuffer on every measured refresh
+in Ares at 59.826 Hz. The courtyard improved from 39.20 fps at `9e36f2c` to
+59.83 fps. Average work per frame fell from 25.50 ms to 8.75 ms.
+The [measurement record](evidence/sponza-hybrid.json) includes ROM, source,
+settings and log hashes. Both builds used the original geometry, textures,
+lighting, guard animations and audio at 320 × 240. The optional AA and detail
+pages stayed at their single-level defaults, both off. The eight authored
+views and twelve additional camera positions matched the earlier hybrid
+renderer byte for byte in RGB, including the HUD, before VI filtering.
+
+| Start or route | Fresh / total refreshes | Mean work | p95 | Peak | Frames over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Entrance | 1,800 / 1,800 | 11.34 ms | 14.77 ms | 16.70 ms | 1 |
+| Courtyard | 1,800 / 1,800 | 8.75 ms | 12.44 ms | 13.77 ms | 0 |
+| Upper gallery | 1,800 / 1,800 | 5.81 ms | 9.91 ms | 11.46 ms | 0 |
+| East stairs | 1,800 / 1,800 | 4.20 ms | 7.26 ms | 8.67 ms | 0 |
+| West stairs | 1,800 / 1,800 | 4.21 ms | 7.32 ms | 8.74 ms | 0 |
+| Open vault | 1,800 / 1,800 | 4.52 ms | 7.58 ms | 9.59 ms | 0 |
+| Entrance walk and turns | 1,800 / 1,800 | 14.98 ms | 18.55 ms | 20.60 ms | 556 |
+| Courtyard walk and turns | 1,800 / 1,800 | 10.54 ms | 14.60 ms | 17.30 ms | 1 |
+| Mission traversal | 5,046 / 5,046 | 8.59 ms | 16.75 ms | 21.27 ms | 271 |
+
+Work is measured by the guest CPU clock excluding display wait. Buffered
+frames allow the VI to present a fresh image during a longer update. The
+strict work-time check still fails for the entrance and the moving routes.
+Walking at the entrance leaves the least headroom. These are emulator
+measurements with both guards active and zero reported music underruns.
+Physical hardware, arbitrary camera paths and combat remain unverified.
+
+The biggest courtyard savings came from gameplay queries (5.74 to 0.65 ms)
+and transforms (6.84 to 1.91 ms). Resident levels index collisions once and
+reuse nearby candidates while keeping the original narrow-phase tests.
+The renderer reuses texture upload commands, batches translated scenery in
+authored order, and retains visibility and matrix data per fenced frame
+slot. Moving the camera invalidates visibility. Walking without turning can
+reuse the rotation columns. Level views share fog depth along vertical edges.
+Pitched views retain the three-dimensional calculation. Sampled peak heap use
+rose by 68,248 bytes in the courtyard.
+
+Run the stationary check with a private 8 MiB Ares configuration. Host video
+and sound drivers are disabled for measurement. Guest rendering and mixing
+continue. Each view runs for three warmup windows and 30 measured windows.
+
+```powershell
+python tools/verify_sponza_performance.py --headless --presets default courtyard upper-gallery east-stairs west-stairs open-vault
+```
+
+The [walk inputs](evidence/sponza-walk.patch) and [mission inputs](evidence/sponza-mission.patch)
+are separate test fixtures. Apply one at a time to a disposable copy of the
+tested source. Both drive the normal fixed-tick gameplay loop. Run the walks
+from default and courtyard starts. For the mission, start at the entrance and
+record through profile window 87. The mission score uses windows 2–85.
+The first window included startup and 26 repeated refreshes. The last two
+windows cover the transition to the win screen. The player opened the vault
+and took the jewel at 85.82 seconds without being caught.
+
+## Visibility and capacity
 
 Scenery is split into bays and tiers so existing per-model frustum rejection
 can discard geometry outside the view. There is no portal/PVS renderer yet.

@@ -122,6 +122,21 @@ static uint64_t lighting_policy_sequence;
 #endif
 static surface_t depth_buffer;
 static sprite_t *textures[64];
+#if defined(DL_RENDER_HYBRID) && !defined(DL_LANTERN_LAB)
+#define DL_CACHED_SPRITES
+static rspq_block_t *gpu_sprites[64];
+#endif
+
+static void release_textures(void){
+    for(int i=0;i<64;++i){
+#ifdef DL_CACHED_SPRITES
+        if(gpu_sprites[i])rspq_block_free(gpu_sprites[i]);
+        gpu_sprites[i]=NULL;
+#endif
+        if(textures[i])sprite_free(textures[i]);
+        textures[i]=NULL;
+    }
+}
 static const DlLevel *texture_level;
 static const DlTexture *texture_assets;
 static int texture_asset_count;
@@ -550,11 +565,19 @@ static void load_textures(const DlGame *g){
 #ifdef DL_RENDER_DETAIL
     scene_detail_release();
 #endif
-    for(int i=0;i<64;++i){if(textures[i])sprite_free(textures[i]);textures[i]=NULL;}
+    release_textures();
     assertf(g->level->texture_count<=64,"Too many scene textures");
     for(int i=0;i<g->level->texture_count;++i){
         textures[i]=sprite_load(g->level->textures[i].path);
         assertf(textures[i],"Cannot load texture %s",g->level->textures[i].path);
+#ifdef DL_CACHED_SPRITES
+        /* Resident texels and palettes outlive every use of this command
+         * block. Keep the same tile and filter commands, in authored order. */
+        rspq_block_begin();
+        rdpq_sprite_upload(TILE0,textures[i],&(rdpq_texparms_t){.s.repeats=REPEAT_INFINITE,.t.repeats=REPEAT_INFINITE});
+        rdpq_mode_filter(FILTER_BILINEAR);
+        gpu_sprites[i]=rspq_block_end();
+#endif
         prepare_audio(g);
     }
     texture_level=g->level;
@@ -780,7 +803,7 @@ void dl_render_release_scene(void){
 #ifdef DL_RENDER_DETAIL
     scene_detail_release();
 #endif
-    for(int i=0;i<64;++i){if(textures[i])sprite_free(textures[i]);textures[i]=NULL;}
+    release_textures();
     for(int i=0;i<2;++i){free(night_colors[i]);night_colors[i]=NULL;}
     free(smooth_colors);smooth_colors=NULL;smooth_vertex_count=0;
     dl_render_report_animation();

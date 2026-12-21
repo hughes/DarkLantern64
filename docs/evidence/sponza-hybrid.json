@@ -1,0 +1,919 @@
+{
+  "baseline_commit": "9e36f2c3087171906b687209f580fbd3f87b06da",
+  "level": "content/sponza_courtyard.json",
+  "scope": "8 MiB Ares NTSC. Host video and audio drivers off. Guest music, effects, AI and VI tracking enabled. Frame work includes interrupt and reporting costs, excludes blocking display wait.",
+  "settings_note": "Before and after differ only in the recent-games list. All emulation settings match.",
+  "measurement": "Windows 4 through 33 inclusive for fixed views and two walk loops. Only the input provider changes on moving routes. Framebuffer captures run separately.",
+  "runs": {
+    "before/court": {
+      "rom": "e4db8180450db39a0090d10ba1a5777fb4d53fb7c0e7eb6742257fb2ff273c56",
+      "build": "c03828ad174dff07dbd306cf7496bc58674b57534913ee457bd7dc9bd895d7f2",
+      "manifest": "2b090b514ce38566640d0c05b5df95469bbb9971deef2541faaaf1c0b794d7de",
+      "log": "c08776c67f12f814a32728eed1826e09a1d73655978c2197cc3c6ef739114f85",
+      "settings": "ace2cfa4405c5db78261523b4388041d843946fcfa2f809d5f8369435c3e0f12",
+      "runtime_sources": "1b1720fd36cfd69bda043ce9fe9319f85b9725006bb76759570d6e08fb1816b1",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 971504,
+      "meets_60fps_sample": false,
+      "all_refreshes_presented": false,
+      "actor_displacement_metres": {
+        "ground-guard": 18.34374552810848,
+        "upper-guard": 18.77760634372763
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1436552,
+        "sampled_total": 7350928
+      },
+      "work": {
+        "samples": 1188,
+        "average_ms": 25.497848457912458,
+        "min_ms": 19.274368,
+        "max_ms": 35.025706666666665,
+        "p50_ms": 25.788821333333335,
+        "p95_ms": 31.516373333333334,
+        "p99_ms": 33.22229333333333,
+        "over_budget_frames": 1188,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1813,
+        "presents": 1188,
+        "repeats": 625,
+        "ticks": 1420521611,
+        "tracked": true,
+        "max_gap_vis": 2,
+        "max_interval_ms": 18.999338666666667,
+        "seconds": 30.304461034666666,
+        "native_refresh_hz": 59.826175358341665,
+        "presented_fps": 39.20214910408709
+      },
+      "frames": 1188,
+      "slots_ms": {
+        "input": 0.047813459034792366,
+        "gameplay": 5.743847829405163,
+        "audio_events": 0.0025847991021324354,
+        "audio_mix": 0.6087496296296296,
+        "cache": 0.0,
+        "transforms": 6.837810334455668,
+        "lighting": 4.73230024691358,
+        "triangles": 3.404057283950617,
+        "hud": 0.06465474298540964,
+        "debug_hud": 0.0,
+        "render_setup": 0.45942739393939397,
+        "display_wait": 0.020482496071829403,
+        "other": 3.5966027384960717
+      },
+      "at_or_above_60hz_budget": 1188
+    },
+    "before/upper": {
+      "rom": "40318e74783b225dd1e310a27ec0994136b9672dd37af0e6fc90dcbafd3d0d61",
+      "build": "04ddf4a49f45ca28cf83aff70a62f3465b0933d24d72a1ed5d394170df689774",
+      "manifest": "6d094c94f7d41b1f4ecb04c2a72ae789bc921a6fa1fe130c75d39e3afc386ede",
+      "log": "6dac5342870eecf2206bca0a19157b0c7bb40955bc0074e0de6b750cb4f4f468",
+      "settings": "ace2cfa4405c5db78261523b4388041d843946fcfa2f809d5f8369435c3e0f12",
+      "runtime_sources": "1b1720fd36cfd69bda043ce9fe9319f85b9725006bb76759570d6e08fb1816b1",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 971504,
+      "meets_60fps_sample": false,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.338552287462605,
+        "upper-guard": 18.755385893124142
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1436552,
+        "sampled_total": 7350928
+      },
+      "work": {
+        "samples": 1802,
+        "average_ms": 12.859885176470588,
+        "min_ms": 6.305066666666667,
+        "max_ms": 21.310762666666665,
+        "p50_ms": 13.034368,
+        "p95_ms": 17.614144,
+        "p99_ms": 19.049941333333333,
+        "over_budget_frames": 227,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1802,
+        "presents": 1802,
+        "repeats": 0,
+        "ticks": 1411902662,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.844224,
+        "seconds": 30.120590122666666,
+        "native_refresh_hz": 59.82618510000373,
+        "presented_fps": 59.82618510000373
+      },
+      "frames": 1802,
+      "slots_ms": {
+        "input": 0.04782238401775804,
+        "gameplay": 3.0157669315575286,
+        "audio_events": 0.0026146592674805773,
+        "audio_mix": 0.34525129115797265,
+        "cache": 0.0,
+        "transforms": 3.3587764469108397,
+        "lighting": 0.8561711520532741,
+        "triangles": 2.151548779874214,
+        "hud": 0.06990863485016648,
+        "debug_hud": 0.0,
+        "render_setup": 0.4510465704772475,
+        "display_wait": 3.8522584624491305,
+        "other": 2.5609783263041064
+      },
+      "at_or_above_60hz_budget": 227
+    },
+    "before/court-cap": {
+      "rom": "ed049d66c6413078a68eeebeb2a4702c2475452d3ad48c26f146f60c6cf1360e",
+      "build": "5bd92dfb1eae3ed3dd655b09bb8462de1587ab590111a815c185879c9619b8e2",
+      "manifest": "a7e7f9ba011852a60af0bba4bce7ceabef9a64f5711b338c4c0c33c94cc88380",
+      "log": "5ba30307fa484d23891e55d073af1660fab0966050c03d1d7722499a3b1d05ae",
+      "settings": "ace2cfa4405c5db78261523b4388041d843946fcfa2f809d5f8369435c3e0f12",
+      "runtime_sources": "1b1720fd36cfd69bda043ce9fe9319f85b9725006bb76759570d6e08fb1816b1",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 972672,
+      "rgb": {
+        "1": "618f4a8d0befb531a0da80feadb242d5f114d8c37b333615b43bcea82ca22963",
+        "2": "56961bb13abaee58b09a52f45eac432f6e328505fc180633ea8ee68b8d3bf4d8",
+        "3": "e0bb9ab554975118433e2c4853ca8f85a071601e42bd831487ef6cb15d0db57b",
+        "4": "684bb565788544808b0ecd80d2be42cc487b6deef8075d8edcf7035edac59bdd",
+        "5": "9b552315fdd68b047400f74d04b6888165a1905021affc96a90c0935e9cf003e",
+        "6": "f03ff4cbe56c4e99af7e0a82ad3d8768cc5a3822a1e64b37f254b11d238cd3ef",
+        "7": "24f5341822d3a492668dedff8f93fd9aedc69277cfcd8e5b86941e874c343603",
+        "8": "a2fcfbfbfdf93a9273bc3d6d4bdec6975c1bede8e5cd8c2d5f3477dbe5611ccc"
+      }
+    },
+    "after/court-cap": {
+      "rom": "3d478b518073c9231d4fb6a734558e3c003f5845ce209db51627e530f4b11900",
+      "build": "c9da82068d15be97b9609fd5104e48c435bf758592f2516326d38364fd42b9ad",
+      "manifest": "c0ff1595fd21bd39a2d2becff6186d7537dceaa03b6bc418a98a953f616d7e6c",
+      "log": "1a6d830f220b47d0f18bf74b942f000c17710fc5c8c913982baeb171bc3b5a87",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 997656,
+      "rgb": {
+        "1": "618f4a8d0befb531a0da80feadb242d5f114d8c37b333615b43bcea82ca22963",
+        "2": "56961bb13abaee58b09a52f45eac432f6e328505fc180633ea8ee68b8d3bf4d8",
+        "3": "e0bb9ab554975118433e2c4853ca8f85a071601e42bd831487ef6cb15d0db57b",
+        "4": "684bb565788544808b0ecd80d2be42cc487b6deef8075d8edcf7035edac59bdd",
+        "5": "9b552315fdd68b047400f74d04b6888165a1905021affc96a90c0935e9cf003e",
+        "6": "f03ff4cbe56c4e99af7e0a82ad3d8768cc5a3822a1e64b37f254b11d238cd3ef",
+        "7": "24f5341822d3a492668dedff8f93fd9aedc69277cfcd8e5b86941e874c343603",
+        "8": "a2fcfbfbfdf93a9273bc3d6d4bdec6975c1bede8e5cd8c2d5f3477dbe5611ccc"
+      }
+    },
+    "after/court": {
+      "rom": "9e4558d30604e8c50218fdddb927ac5f309ab1e81ce67ac873aeae601c6a3b05",
+      "build": "8ecc995279717623a10672bf180d1293e5191a060aa50298bda6b420756cc4e5",
+      "manifest": "41e042f1e482e7410f844e1025faf2621a552e0bd1e8abd4bd3fb2a2b70ef112",
+      "log": "81174c84b369effa332665537ff29677037a0b214ef197601d0f641e7113361a",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": true,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.322557135945843,
+        "upper-guard": 18.718827420541064
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 8.754309380740741,
+        "min_ms": 4.951765333333333,
+        "max_ms": 13.765845333333333,
+        "p50_ms": 8.422677333333333,
+        "p95_ms": 12.436992,
+        "p99_ms": 12.948586666666667,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335651,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.660928,
+        "seconds": 30.087160554666667,
+        "native_refresh_hz": 59.82618388762548,
+        "presented_fps": 59.82618388762548
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04750230518518518,
+        "gameplay": 0.6475958637037037,
+        "audio_events": 0.001955342222222222,
+        "audio_mix": 0.28455645629629633,
+        "cache": 0.0,
+        "transforms": 1.9135294696296297,
+        "lighting": 2.1110860207407405,
+        "triangles": 0.9584313718518519,
+        "hud": 0.06468412444444445,
+        "debug_hud": 0.0,
+        "render_setup": 0.571357605925926,
+        "display_wait": 7.9618973155555555,
+        "other": 2.1536108207407407
+      },
+      "at_or_above_60hz_budget": 0
+    },
+    "after/spawn": {
+      "rom": "56af4ee5d0af0a4d0c504496a749d533c9a97bd47e3eadce67efbe6b5edb61b2",
+      "build": "705c4b9d935ab0b322f1c1ce50bfd4aee05b4c1036e44db25e0579882df22ded",
+      "manifest": "3f6dc7c0ead49d056b2267875e1f1dbed00c7daf03f467007493f1a9c0793638",
+      "log": "4d138e0401feeac23cc1c30793933288275caee5c905adc61f6cf6cb956dce07",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": false,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.322557135945843,
+        "upper-guard": 18.718827420541064
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 11.337856260740741,
+        "min_ms": 7.726165333333333,
+        "max_ms": 16.701589333333335,
+        "p50_ms": 10.531136,
+        "p95_ms": 14.765824,
+        "p99_ms": 15.377386666666666,
+        "over_budget_frames": 1,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335655,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 17.609813333333335,
+        "seconds": 30.08716064,
+        "native_refresh_hz": 59.82618371794621,
+        "presented_fps": 59.82618371794621
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04682693925925926,
+        "gameplay": 0.6549060503703703,
+        "audio_events": 0.0019279644444444445,
+        "audio_mix": 0.16999036444444446,
+        "cache": 0.0,
+        "transforms": 2.4761837392592594,
+        "lighting": 3.4540184296296297,
+        "triangles": 1.7136555733333332,
+        "hud": 0.06510426074074074,
+        "debug_hud": 0.0,
+        "render_setup": 0.5767637807407408,
+        "display_wait": 5.377438352592592,
+        "other": 2.1784791585185186
+      },
+      "at_or_above_60hz_budget": 1
+    },
+    "after/upper": {
+      "rom": "1c62e527a9f351ece94c296c75e299e0af5de2b550f387888b9e2a3e1cdbf17e",
+      "build": "d7bebaad058b8a16625f15b6446b3a152c18a916fa97dc0a8942d67243894ef8",
+      "manifest": "815b786f49a1ae3a9247c7ea2abd1fec3c3a960c7c7a9273de45fc80ee049be3",
+      "log": "eefd85d0c3e9f078b88ae261595df7787ab7193ef518cc5572468c6924eda7a2",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": true,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.33248482884958,
+        "upper-guard": 18.737974810528485
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 5.806951478518519,
+        "min_ms": 2.0544213333333334,
+        "max_ms": 11.461461333333334,
+        "p50_ms": 5.471488,
+        "p95_ms": 9.911189333333333,
+        "p99_ms": 10.983936,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335759,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.810154666666666,
+        "seconds": 30.087162858666666,
+        "native_refresh_hz": 59.82617930628532,
+        "presented_fps": 59.82617930628532
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.048089505185185184,
+        "gameplay": 0.6941419022222223,
+        "audio_events": 0.0019464414814814816,
+        "audio_mix": 0.22682797037037036,
+        "cache": 0.0,
+        "transforms": 0.864582162962963,
+        "lighting": 0.677218962962963,
+        "triangles": 0.5537060148148149,
+        "hud": 0.06778443851851852,
+        "debug_hud": 0.0,
+        "render_setup": 0.5565092148148149,
+        "display_wait": 10.90678388148148,
+        "other": 2.116144865185185
+      },
+      "at_or_above_60hz_budget": 0
+    },
+    "after/east": {
+      "rom": "9f3f59f8f220bd6fef80ab749a3af82d8e1075d66707f5a6cfd89f1a0813286f",
+      "build": "43a3f35dee609673e825b79cc55ccdb3f837b10e3333bb62ac9cfd7a289b9211",
+      "manifest": "a52a552d798565a0b3add0f48ad26d17653d946eaa12788459cdda79a97a7bda",
+      "log": "1682d4e80205f458322a72fe599b256c09c2270aea81902c36e67fd661687eef",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": true,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.33128746160509,
+        "upper-guard": 18.735090071841128
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 4.1984319644444446,
+        "min_ms": 1.504384,
+        "max_ms": 8.666005333333333,
+        "p50_ms": 2.7243306666666665,
+        "p95_ms": 7.259328,
+        "p99_ms": 8.08288,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335679,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.653482666666665,
+        "seconds": 30.087161152,
+        "native_refresh_hz": 59.82618269987056,
+        "presented_fps": 59.82618269987056
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04770294518518518,
+        "gameplay": 0.6328956088888888,
+        "audio_events": 0.0019218607407407407,
+        "audio_mix": 0.22556212148148147,
+        "cache": 0.0,
+        "transforms": 0.3235531022222222,
+        "lighting": 0.09874468740740741,
+        "triangles": 0.19570699851851853,
+        "hud": 0.06675578074074073,
+        "debug_hud": 0.0,
+        "render_setup": 0.5394697837037037,
+        "display_wait": 12.516629404444444,
+        "other": 2.0661190755555556
+      },
+      "at_or_above_60hz_budget": 0
+    },
+    "after/west": {
+      "rom": "bc3ed55e928089e946b78fa29d59e71a688976e37237639115281f4dc4a86238",
+      "build": "f0c964f8b8b88be6a25698564cee75d5f976a09b758c560c7c71d02e4b57654c",
+      "manifest": "2561254cc1ff8f915db0bc9d0703cff44255534e3090919e93947bca5dc17e1f",
+      "log": "7ede5d7d2f26016dff94c1deacb6d63c77ee73cc68c89f08951589f6096bed2b",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": true,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.33128746160509,
+        "upper-guard": 18.735090071841128
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 4.207720154074074,
+        "min_ms": 1.5356586666666667,
+        "max_ms": 8.736234666666666,
+        "p50_ms": 2.7517226666666668,
+        "p95_ms": 7.315797333333333,
+        "p99_ms": 8.172906666666666,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335784,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.80928,
+        "seconds": 30.087163392,
+        "native_refresh_hz": 59.82617824579001,
+        "presented_fps": 59.82617824579001
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04770575407407407,
+        "gameplay": 0.6484936888888889,
+        "audio_events": 0.0019224177777777778,
+        "audio_mix": 0.19332126814814812,
+        "cache": 0.0,
+        "transforms": 0.32607895703703704,
+        "lighting": 0.10343296,
+        "triangles": 0.2056000474074074,
+        "hud": 0.06677585777777778,
+        "debug_hud": 0.0,
+        "render_setup": 0.5476105244444445,
+        "display_wait": 12.507346583703702,
+        "other": 2.0667786785185185
+      },
+      "at_or_above_60hz_budget": 0
+    },
+    "after/vault": {
+      "rom": "776081baafe02d3b3559df33e356075167dfd4dc916ac8cb12cb145977ab3e71",
+      "build": "d464ed359f5d1a939609d293f7f0e68c3382f33a67b6458c38e3a1476972eaae",
+      "manifest": "ef3d17ac9ec288fd413fd563d452fb910e6005c060badf540dedc28a2fa39984",
+      "log": "586411d26bbfdf9380a5467186c576d207280cec2f09e4763750afc313f69bf0",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "0e0f9a4feb5ec862eeed624ea6e19c8e6cc35d490f73143845120a6dfe7fc906",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996488,
+      "meets_60fps_sample": true,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.6409441820955,
+        "upper-guard": 18.735090071841128
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504800,
+        "sampled_total": 7325936
+      },
+      "work": {
+        "samples": 1800,
+        "average_ms": 4.517536414814815,
+        "min_ms": 1.779264,
+        "max_ms": 9.588736,
+        "p50_ms": 3.0539946666666666,
+        "p95_ms": 7.578026666666666,
+        "p99_ms": 9.13088,
+        "over_budget_frames": 0,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335755,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.619136,
+        "seconds": 30.087162773333333,
+        "native_refresh_hz": 59.82617947596457,
+        "presented_fps": 59.82617947596457
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.046731863703703705,
+        "gameplay": 0.6605061214814815,
+        "audio_events": 0.0019063466666666665,
+        "audio_mix": 0.21718008888888887,
+        "cache": 0.0,
+        "transforms": 0.41746672592592593,
+        "lighting": 0.2335556977777778,
+        "triangles": 0.21934934518518517,
+        "hud": 0.08681735111111111,
+        "debug_hud": 0.0,
+        "render_setup": 0.5596536296296296,
+        "display_wait": 12.197515851851852,
+        "other": 2.074369244444444
+      },
+      "at_or_above_60hz_budget": 0
+    },
+    "walk/spawn": {
+      "rom": "20b06b52a3da50995b10ec0f47550cb4859841b53ff187618dd15eedaf3d646c",
+      "build": "fbd60480a4685390b5b3a4a3fb40e9c83d98c357e46d3a8ff72e65191d2bcb88",
+      "manifest": "d2cd5b4d2491310360701c5c846b831c662dc00875778b05df87999cba8a0dbe",
+      "log": "cc55303e4e3c60b9608a8bbbefb1899f37db274075dc38c1784e63275eca9e72",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "da036d60af1dbe0303a347143d276062d9c3e10260c2e1fcecc3c3c494260d9d",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996816,
+      "input_patch_sha256": "d4e4a0ee272eec909ea424643fc566238bfc624e01728de3fd65cde38e63a937",
+      "meets_60fps_sample": false,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.33128746160509,
+        "upper-guard": 18.735090071841128
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504976,
+        "sampled_total": 7325616
+      },
+      "sampled_x_range": [
+        15.7,
+        18.2
+      ],
+      "sampled_yaw_range": [
+        4.34,
+        5.002
+      ],
+      "work": {
+        "samples": 1800,
+        "average_ms": 14.984161137777777,
+        "min_ms": 8.193898666666668,
+        "max_ms": 20.597952,
+        "p50_ms": 14.234858666666666,
+        "p95_ms": 18.553365333333332,
+        "p99_ms": 19.601365333333334,
+        "over_budget_frames": 556,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335766,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 18.649578666666667,
+        "seconds": 30.087163008,
+        "native_refresh_hz": 59.826179009346625,
+        "presented_fps": 59.826179009346625
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04867509333333333,
+        "gameplay": 1.1131960533333334,
+        "audio_events": 0.0024402844444444444,
+        "audio_mix": 0.25952580740740744,
+        "cache": 0.0,
+        "transforms": 4.072467211851852,
+        "lighting": 5.218040426666667,
+        "triangles": 1.3414617362962964,
+        "hud": 0.06408758518518519,
+        "debug_hud": 0.0,
+        "render_setup": 0.5881752414814815,
+        "display_wait": 1.7334591762962963,
+        "other": 2.276091697777778
+      },
+      "at_or_above_60hz_budget": 556
+    },
+    "walk/court": {
+      "rom": "62c205751ed83447daa9e5c50a398553207e4e430dbac19c20b1613c7b658f58",
+      "build": "599f3e1e935dd6d15f3b937b1ec4f9ea82dd81e5235739d8cff78be01c848fce",
+      "manifest": "98f2d3bad487630036d5a7ce3dd01b814d4c95b0ae1b69bdc83c69a7e3442f58",
+      "log": "cbf2ede8474b8c7ec0a5e0dec55fb2f4b925a63f4be0aeb6b2fd26eb407880d9",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "da036d60af1dbe0303a347143d276062d9c3e10260c2e1fcecc3c3c494260d9d",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 996816,
+      "input_patch_sha256": "d4e4a0ee272eec909ea424643fc566238bfc624e01728de3fd65cde38e63a937",
+      "meets_60fps_sample": false,
+      "all_refreshes_presented": true,
+      "actor_displacement_metres": {
+        "ground-guard": 18.322557135945843,
+        "upper-guard": 18.718827420541064
+      },
+      "music_underruns": 0,
+      "heap_bytes": {
+        "sampled_peak": 1504976,
+        "sampled_total": 7325616
+      },
+      "sampled_x_range": [
+        4.5,
+        7.0
+      ],
+      "sampled_yaw_range": [
+        4.329,
+        4.992
+      ],
+      "work": {
+        "samples": 1800,
+        "average_ms": 10.537002097777778,
+        "min_ms": 6.038122666666666,
+        "max_ms": 17.304106666666666,
+        "p50_ms": 10.515264,
+        "p95_ms": 14.604608,
+        "p99_ms": 15.42656,
+        "over_budget_frames": 1,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 1800,
+        "presents": 1800,
+        "repeats": 0,
+        "ticks": 1410335811,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 20.356757333333334,
+        "seconds": 30.087163968,
+        "native_refresh_hz": 59.82617710045512,
+        "presented_fps": 59.82617710045512
+      },
+      "frames": 1800,
+      "slots_ms": {
+        "input": 0.04889956740740741,
+        "gameplay": 1.2126888296296296,
+        "audio_events": 0.002396136296296296,
+        "audio_mix": 0.37602087111111115,
+        "cache": 0.0,
+        "transforms": 3.0839830874074075,
+        "lighting": 1.9375665659259258,
+        "triangles": 0.9807400651851852,
+        "hud": 0.06421468444444445,
+        "debug_hud": 0.0,
+        "render_setup": 0.5898362666666667,
+        "display_wait": 6.179563484444444,
+        "other": 2.240656023703704
+      },
+      "at_or_above_60hz_budget": 1
+    },
+    "mission/spawn": {
+      "rom": "180de279213bf307d722964b03c6c8b138ad0e578cd8fbd8036a237e20f13993",
+      "build": "760e4f1242c10e61b0fa64e76b11da01e88df56c5cd0316350f26581c097a69d",
+      "manifest": "80121d40a58286f63a77bea22915d6c13aa5ba89dcf478ab5a24411b39753fb7",
+      "log": "910b80ff32795722f811afd52f0852bddadf06191f05bdf908575f1c57d8dc19",
+      "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+      "runtime_sources": "e5fe06786637248ed440da6e99a2be268f6b0837700b042a802999847c7616a3",
+      "prelit_library": "9d29093444d229e3ecd3c4bde57a032bef7e3bc70d2513c861ae428267bf3d49",
+      "image_bytes": 997720,
+      "input_patch_sha256": "c254e2b6187b4077f5cca3f33602559de3751d15cad5ef91c32cb77ab95668c9",
+      "route": "Mission input from test_sponza_physics.c. Profile windows 2 through 85. First window includes level initialization. Final two windows include the win.",
+      "music_underruns": 0,
+      "complete": true,
+      "door_open": true,
+      "caught": false,
+      "work": {
+        "samples": 5046,
+        "average_ms": 8.59138543427137,
+        "min_ms": 1.9515733333333334,
+        "max_ms": 21.26752,
+        "p50_ms": 8.004074666666666,
+        "p95_ms": 16.753664,
+        "p99_ms": 18.349077333333334,
+        "over_budget_frames": 271,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 5046,
+        "presents": 5046,
+        "repeats": 0,
+        "ticks": 3953641236,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 19.948458666666667,
+        "seconds": 84.344346368,
+        "native_refresh_hz": 59.826179433343,
+        "presented_fps": 59.826179433343
+      },
+      "frames": 5046,
+      "slots_ms": {
+        "input": 0.04562655040295944,
+        "gameplay": 1.4139788717135684,
+        "audio_events": 0.0020559651208878317,
+        "audio_mix": 0.3255267665477606,
+        "cache": 0.0,
+        "transforms": 2.0148135056150087,
+        "lighting": 1.4283331695072004,
+        "triangles": 0.5545144880433347,
+        "hud": 0.07602474937244022,
+        "debug_hud": 0.0,
+        "render_setup": 0.5658269002510239,
+        "display_wait": 8.121583646981106,
+        "other": 2.1646844676971857
+      },
+      "at_or_above_60hz_budget": 271
+    }
+  },
+  "shared": {
+    "level_source_sha256": "2e8697c6bd98de487366da26eb08eae398a9be83d783b48e6c6ba5e81dc206d6",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "sdk_inputs_sha256": "e67e52933baddfd4ef4414ef053ad3d76ec9871c9c84f60c44e1463ada096c66"
+  },
+  "captures": {
+    "views": [
+      "entrance-axis",
+      "courtyard-arcades",
+      "lower-gallery",
+      "upper-lookdown",
+      "gallery-control",
+      "east-stair",
+      "west-stair",
+      "vault-jewel"
+    ],
+    "format": "320 x 240 RGB including HUD, before VI filtering",
+    "changed_pixels": 0
+  },
+  "additional_captures": {
+    "scope": "Private view tables only, positions in metres and yaw/pitch in degrees. Same per-pixel RGB comparison including HUD.",
+    "track": [
+      [
+        18.2,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        17.4,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        16.5,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        15.6,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        14.9,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        14.9,
+        0,
+        0,
+        281,
+        0
+      ],
+      [
+        14.9,
+        0,
+        0,
+        254,
+        0
+      ],
+      [
+        14.9,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        18.2,
+        0,
+        0,
+        270,
+        0
+      ],
+      [
+        12,
+        0,
+        0,
+        275,
+        9
+      ],
+      [
+        10.4,
+        0,
+        4.7,
+        270,
+        0
+      ],
+      [
+        7,
+        5.3,
+        4.7,
+        270,
+        0
+      ]
+    ],
+    "sets": [
+      {
+        "before": {
+          "source": "e5e61f571ba44eee9b2ac38cb2f112dfd44e907a9982f6a006ba3132ccc63e34",
+          "rom": "95881fb384485f99bbe5287f018310985e39375ad5d1d8d2c519e6e36d183948",
+          "manifest": "3ede4461dde0a8860fec78c34ddb3bae415bfd6aa4f18a554f3a282aadf286c8",
+          "build": "9a1ff2b6e18b1874d75d38a570a93af7ef0720e1cccfb4f07b8a70b6029fed39",
+          "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+          "log": "24ea211a99d621c47d79a65fc38d01c07b6d100a04af8bdce9740066ce5ef508",
+          "rgb": {
+            "1": "450f2a788cd365ea1b0d7efc25fdc325c727b29b57600d69e5140afc7e079d5a",
+            "2": "d08d4edccbceca5d6771655b901941d9dde919d241c457fe8e44573c00e57584",
+            "3": "0cc7b43c181ed63a8946d1d66b00ca70d9ff4954099ab6f326a7a4b2e720f057",
+            "4": "deeb3fae64471a7d264401a4a8fb408d4627b2092b7e70347c1798105606994a",
+            "5": "1b0905e3afa65e04fc546afc3a8855961a72495f1accf8088331fac7b0b69743",
+            "6": "dfa36b3ae4b14298156d962603a78c9527807cb205c27df8786c6324f247cd6f",
+            "7": "39564b529e57d7ae82481997d6c72d59ec1bbe09dd9b954185144588f42e1a28",
+            "8": "1b0905e3afa65e04fc546afc3a8855961a72495f1accf8088331fac7b0b69743"
+          }
+        },
+        "after": {
+          "source": "e5e61f571ba44eee9b2ac38cb2f112dfd44e907a9982f6a006ba3132ccc63e34",
+          "rom": "c749462bf8bd0d21404697ead3a552d6fd99e6d2787121a49d6c25fad7975c42",
+          "manifest": "7680f8ab3b476c39093551b51e0ddf9e7c89ef166fb67df7a69e116add5262d1",
+          "build": "83a705c4e1af54b97ea93756b6758469c9a4e196a593deec6b7873da9f3cf0eb",
+          "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+          "log": "992083674e21ea0e9b070b6528b4460ff98eeace045638d0e160b3adcdb40ea8",
+          "rgb": {
+            "1": "450f2a788cd365ea1b0d7efc25fdc325c727b29b57600d69e5140afc7e079d5a",
+            "2": "d08d4edccbceca5d6771655b901941d9dde919d241c457fe8e44573c00e57584",
+            "3": "0cc7b43c181ed63a8946d1d66b00ca70d9ff4954099ab6f326a7a4b2e720f057",
+            "4": "deeb3fae64471a7d264401a4a8fb408d4627b2092b7e70347c1798105606994a",
+            "5": "1b0905e3afa65e04fc546afc3a8855961a72495f1accf8088331fac7b0b69743",
+            "6": "dfa36b3ae4b14298156d962603a78c9527807cb205c27df8786c6324f247cd6f",
+            "7": "39564b529e57d7ae82481997d6c72d59ec1bbe09dd9b954185144588f42e1a28",
+            "8": "1b0905e3afa65e04fc546afc3a8855961a72495f1accf8088331fac7b0b69743"
+          }
+        }
+      },
+      {
+        "before": {
+          "source": "ae7160496ef9149f39bd6e844536f3535978b3f2ca0356327190f56ee81bba3e",
+          "rom": "33cdcc5f723be864c6944dd60b51b58162fe5585418bd927cfef62cfdef4f5c4",
+          "manifest": "32a2daf5b560f11f0fe7a01e7734261aabde75427cff9f12fc4279a32812b913",
+          "build": "74e5ea3ec87c36cf3d3795e33d2e5462ad7b563bdd929014bcba59e6e01a36de",
+          "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+          "log": "c65f880c2b31912a1c794cd66bf7c065988a8f9eb8129f1f6e1fda929b79093b",
+          "rgb": {
+            "1": "450f2a788cd365ea1b0d7efc25fdc325c727b29b57600d69e5140afc7e079d5a",
+            "2": "cc329b1ce5bfc6e20b0a9116f8a98a62431c1f4587fafeb3278776886aa8f352",
+            "3": "e95d249406527400377cf72323dff75beec88a499e894ad08787ad0b7eee33ae",
+            "4": "71937618ea862a94ac597f1151325f9f5f41888de30b2c6c5eee50badf72f20d"
+          }
+        },
+        "after": {
+          "source": "ae7160496ef9149f39bd6e844536f3535978b3f2ca0356327190f56ee81bba3e",
+          "rom": "307d1bcfdf7a95803b9ba7ae60c724b13319c87ff3ce8df5020148d7102f07a7",
+          "manifest": "91ca551f24b5464cdf16875b68d794656a68ebf66f9a685b98ed1b4de8e4d329",
+          "build": "0483e9ec7e413543fc3d911de573f7919f6b7f59f851c34bb48efc8af4246009",
+          "settings": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+          "log": "51ec8ef14f5b297986ec602a092dbe15ce1464d0da3f4b332e362ffdd195ad89",
+          "rgb": {
+            "1": "450f2a788cd365ea1b0d7efc25fdc325c727b29b57600d69e5140afc7e079d5a",
+            "2": "cc329b1ce5bfc6e20b0a9116f8a98a62431c1f4587fafeb3278776886aa8f352",
+            "3": "e95d249406527400377cf72323dff75beec88a499e894ad08787ad0b7eee33ae",
+            "4": "71937618ea862a94ac597f1151325f9f5f41888de30b2c6c5eee50badf72f20d"
+          }
+        }
+      }
+    ],
+    "changed_pixels": 0
+  },
+  "mission_boot": {
+    "scope": "Window 1 includes initial level preparation and startup",
+    "refreshes": 81,
+    "repeats": 26,
+    "max_gap_vis": 25
+  },
+  "mission_win_seconds": 85.82
+}

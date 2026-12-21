@@ -12,6 +12,7 @@ void dl_music_start(const DlMusicCue *cue);
 void dl_music_stop(void);
 void dl_music_pause(bool paused);
 void dl_music_service(void);
+void dl_music_service_budgeted(bool busy);
 void dl_music_report(void);
 
 /* AI interrupt only: return one completed PCM block, or NULL for silence.

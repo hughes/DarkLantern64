@@ -5,8 +5,8 @@ config_setting(
     values = {"define": "gui=bui"},
 )
 
-EDITOR_SOURCES = ["main.cpp", "native_play.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"] + select({
-    ":native_bui": ["native_ui.h", "native_panel_workspace.h", "native_workspace.inc", "native_authoring.inc", "native_streaming.inc", "native_diagnostics.inc", "native_resources.inc"],
+EDITOR_SOURCES = ["main.cpp", "native_play.inc", "projectors.inc", "authoring.inc", "workspace.inc", "preparation.inc", "stream_preview.inc", "stream_workspace.inc", "render_diagnostics.inc", "project_status.inc"] + select({
+    ":native_bui": ["native_ui.h", "native_panel_workspace.h", "native_workspace.inc", "native_authoring.inc", "native_streaming.inc", "native_diagnostics.inc", "native_resources.inc", "native_performance.inc"],
     "//conditions:default": [],
 })
 

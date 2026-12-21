@@ -1,0 +1,209 @@
+{
+  "level": "vesper_hall.json",
+  "source_sha256": "1d6343c19bbae96821334b9708d41bc6ac5756d5ef25b7dc0800de7dce1db0e7",
+  "starts": [
+    "default",
+    "glass",
+    "sun-dial",
+    "eclipse"
+  ],
+  "warmup": 2,
+  "windows": 6,
+  "scope": "Stationary test starts, live guest simulation. Ares NTSC, 8 MiB. Work excludes display wait. No console or moving-route timing is implied.",
+  "phase": "Complete",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "settings_sha256": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+  "project_sha256": "b7d0a1f483b15b2dbdba2b68dcbf5c8a7295ef808375630d6b7e99b379e181e5",
+  "content_sha256": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+  "renderer": {
+    "scene_hybrid": true,
+    "meridian_hybrid": false,
+    "hardware_aa": true,
+    "scene_detail": true,
+    "scene_projectors": true,
+    "scene_metals": true
+  },
+  "worst_start": "default",
+  "all_refreshes_presented": false,
+  "within_budget": false,
+  "capture": {
+    "rom_sha256": "2740308e23c08092354777f81ba1fc89dc535d5b04155403879adc21fbdd7835",
+    "source_sha256": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "settings_sha256": "7d845ca8b27f9d1e67ec8fe72b5cd947724a8e1030b02e3a75a1a509cc9a00f1",
+    "rom_log_sha256": "92e89ae397a1d77c8494659649e3283d9da8e57864d32cdb6660ef67fb8b4915",
+    "size": [
+      320,
+      240
+    ],
+    "format": "RGB8 from the guest framebuffer, before VI filtering",
+    "frames": [
+      {
+        "view": "nave",
+        "rgb_sha256": "ac2cd0a120458490dbdfa5ebfebc28c3682e5d14802ddb9cf6cd0483f2d92f3a"
+      },
+      {
+        "view": "glass",
+        "rgb_sha256": "066995d308f5682687962ab87dc26423cace1c7d839b489ad558723dab68341e"
+      },
+      {
+        "view": "sun-dial",
+        "rgb_sha256": "edc93ad379077ec463b6775f9033bfdfa17b7b25c83ce84ad961341cc8a527fa"
+      },
+      {
+        "view": "eclipse",
+        "rgb_sha256": "cb19ad44a0b1935f4a6c769ee44cd016d82ca0f0ab0719d41add9cfa7196a272"
+      }
+    ]
+  },
+  "detail_pages": {
+    "count": 5,
+    "bytes": 20480
+  },
+  "runs": [
+    {
+      "start": "default",
+      "frames": 341,
+      "rom_sha256": "513b6430de919ed5fecccc63e93b1e9792d5715bb4ca1a243a88144974599d88",
+      "build_id": "476bb9a54a9fc380f0be2654c242c371eab5d404f965fb0e446af6d1ad56e5b6",
+      "log_sha256": "0958536e5fcc4a8877917873aa057cc5dad4339043267019e0a6ee42cf05b756",
+      "terminal": null,
+      "video": {
+        "vis": 363,
+        "presents": 341,
+        "repeats": 22,
+        "native_refresh_hz": 59.82614447262751,
+        "presented_fps": 56.200317534892505
+      },
+      "work": {
+        "average_ms": 17.681235706744868,
+        "p95_ms": 20.265536,
+        "max_ms": 24.905194666666667,
+        "over_budget_frames": 225
+      },
+      "slots_ms": {
+        "input": 0.05353415444770284,
+        "gameplay": 0.5944547722385142,
+        "audio_events": 0.0024873040078201365,
+        "audio_mix": 0.41800814858260016,
+        "cache": 0.0,
+        "transforms": 2.354147972629521,
+        "lighting": 6.059032899315738,
+        "triangles": 6.421428801564026,
+        "hud": 0.1614805083088954,
+        "debug_hud": 0.0,
+        "render_setup": 1.0178001955034213,
+        "other": 0.5988609501466275
+      },
+      "heap_peak_bytes": 1611752
+    },
+    {
+      "start": "glass",
+      "frames": 360,
+      "rom_sha256": "2a5e17b6666c69f89d002e220082908282c825730342add226c190f13347c0ac",
+      "build_id": "82a02c6a7f6dd106f46529a38b5bc010d2766c5f7cf4a3417e200b8cf74ac8df",
+      "log_sha256": "490b75f051697edc8eef23b4efd7bca5e3eba413adc3cb194b9bc2273b07b625",
+      "terminal": null,
+      "video": {
+        "vis": 361,
+        "presents": 359,
+        "repeats": 2,
+        "native_refresh_hz": 59.826403861755374,
+        "presented_fps": 59.49495564091462
+      },
+      "work": {
+        "average_ms": 15.90788,
+        "p95_ms": 18.974378666666667,
+        "max_ms": 20.913514666666668,
+        "over_budget_frames": 80
+      },
+      "slots_ms": {
+        "input": 0.053366637037037035,
+        "gameplay": 0.5307438222222223,
+        "audio_events": 0.002287111111111111,
+        "audio_mix": 0.39690127407407405,
+        "cache": 0.0,
+        "transforms": 2.319942874074074,
+        "lighting": 6.412112177777778,
+        "triangles": 4.948868088888888,
+        "hud": 0.11208035555555555,
+        "debug_hud": 0.0,
+        "render_setup": 0.5397870222222222,
+        "other": 0.591790637037037
+      },
+      "heap_peak_bytes": 1611752
+    },
+    {
+      "start": "sun-dial",
+      "frames": 361,
+      "rom_sha256": "9f7555496bad9358f860987d4548fa64185442c9314e36d473fd771c76287456",
+      "build_id": "949d25c29ada61edf7176f8ab98a2e68c8d6a15835df2a716faa8b5db32477b3",
+      "log_sha256": "89f7d78233ff301fec83c16d32e0118428d191e291974bd9c95ab36042f9b78a",
+      "terminal": null,
+      "video": {
+        "vis": 361,
+        "presents": 361,
+        "repeats": 0,
+        "native_refresh_hz": 59.82620165589487,
+        "presented_fps": 59.82620165589487
+      },
+      "work": {
+        "average_ms": 11.906746917820868,
+        "p95_ms": 14.982698666666666,
+        "max_ms": 18.709546666666668,
+        "over_budget_frames": 3
+      },
+      "slots_ms": {
+        "input": 0.05414364542936288,
+        "gameplay": 0.45184661865189285,
+        "audio_events": 0.0020327534626038784,
+        "audio_mix": 0.21821547553093257,
+        "cache": 0.0,
+        "transforms": 2.5268078744228992,
+        "lighting": 4.398556011080332,
+        "triangles": 3.0870503416435824,
+        "hud": 0.0739124949215143,
+        "debug_hud": 0.0,
+        "render_setup": 0.5185642253000923,
+        "other": 0.5756174773776547
+      },
+      "heap_peak_bytes": 1611752
+    },
+    {
+      "start": "eclipse",
+      "frames": 360,
+      "rom_sha256": "3319281129ef8af2c5858a63ed19f8742ad2dc016bbf8d61d7cbf025d7e331ec",
+      "build_id": "34aff167512cf23d1ef286a1bf3ab2b2d168739c58bd89861b03fab24cc19ff6",
+      "log_sha256": "6997efe9b8e9ca97c40a2c24bb43ec79ab30b6cadc5d6de7ef47a9e87ae2b542",
+      "terminal": null,
+      "video": {
+        "vis": 360,
+        "presents": 360,
+        "repeats": 0,
+        "native_refresh_hz": 59.82617141620113,
+        "presented_fps": 59.82617141620113
+      },
+      "work": {
+        "average_ms": 15.209845451851852,
+        "p95_ms": 17.547306666666667,
+        "max_ms": 21.706944,
+        "over_budget_frames": 31
+      },
+      "slots_ms": {
+        "input": 0.05328474074074074,
+        "gameplay": 0.5434136888888889,
+        "audio_events": 0.0025332740740740744,
+        "audio_mix": 0.3958471703703704,
+        "cache": 0.0,
+        "transforms": 2.2949006814814816,
+        "lighting": 6.459496888888889,
+        "triangles": 4.267167822222222,
+        "hud": 0.0756042074074074,
+        "debug_hud": 0.0,
+        "render_setup": 0.5225801481481481,
+        "other": 0.5950168296296297
+      },
+      "heap_peak_bytes": 1611752
+    }
+  ]
+}

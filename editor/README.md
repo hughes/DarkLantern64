@@ -32,6 +32,27 @@ workspace stores the complete split/join graph and editor assignments in
 
 **File → Save + Cook** and **Ctrl+S** save canonical content. **Build → Run level in Ares** saves and launches the current level at the selected **Test start**. **Build → Run game menu in Ares** saves the current level and launches the saved bundle. **Build → Build ROM** saves and builds without launching. The separate **Launch game** task builds the saved bundle without requiring the editor.
 
+## Checking performance while you build
+
+In a resident level, open **Build → Build diagnostics**. **Performance** counts placements against the compiler limits, including repeated meshes. Geometry estimates use the last cooked mesh sizes. Refresh draft diagnostics after a mesh import. Select one of the five largest placements to frame it and inspect its properties.
+
+Walk to a costly view in Native Play, pause and use **Keep test start + stop**. This records the grounded player position, facing, crouch and door state. It returns to editing with a new start selected. Guard AI and time restart on the next run. Save to keep the new start. **Remove selected test start** and Undo let you manage the list. Resident levels support up to 16 starts in addition to the default spawn.
+
+Choose **Test start → View from test start** to move the editing camera to the player's eye height and facing. The two **View** overlays follow that camera as you move through the level.
+
+- **View → Geometry heatmap** counts triangle centres in each screen tile before occlusion. The legend names the object with the most centres in view. If one large object spans several rooms, splitting it along walls may help the renderer skip hidden sections.
+- **View → Light overlap** samples the nearest preview surface in each tile. It counts point light radii and projected light volumes before shadows, masking and falloff. Look for lights spilling into neighbouring rooms. The colours show estimated coverage, independent of whether the runtime can bake the lighting.
+
+Use **Build → Benchmark level in Ares** to save any edits and measure the default spawn and each authored **Test start** in turn. To iterate faster, choose a start and click **Test this start** in the diagnostics panel. The editor builds the same level configuration as **Run level in Ares**. Ares uses a private NTSC 8 MiB session with no host input or sound. Guest audio and simulation continue running.
+
+Each sample skips two warm-up windows and measures six more. The worst live start ranks by repeated refreshes, then 95th percentile work time and peak work time. A frame above 16.67 ms can still present on time. Check both repeats and work time. The editor excludes caught or completed starts from the ranking and flags results when the saved level, draft, assets or recorded project sources change.
+
+Choose **Inspect worst start in paused Play** to look around from the measured spawn. This opens the beginning of the scenario. The peak work frame may occur later as guards move. Results apply only to the sampled stationary viewpoints. Test moving routes separately and remeasure after SDK or emulator changes. Ares timing does not establish console performance.
+
+Build manifests and profiles are retained under `build/level-benchmarks/`. The matching command line is `python tools/benchmark_level.py --level content/first_room.json`. Add `--preset default` or another test start ID to sample a single viewpoint. For a streaming mission use the [working-set and traversal tools](../docs/streaming-editor.md).
+
+## Project files
+
 Generated previews use real level names and distinct asset paths under `build/project/editor-assets/`. Texture paths include pixel hashes so edited images refresh. Runtime outputs retain `build/` for Lantern Store and `build/scenes/<stem>/` for other levels. Shared source models and images stay under `content/`.
 
 `MODULE.bazel` and the pinned engine revision define dependencies. The generated `MODULE.bazel.lock` stays local because LightEngine's module extension caches absolute Vulkan SDK and Bazel checkout paths.
@@ -39,6 +60,10 @@ Generated previews use real level names and distinct asset paths under `build/pr
 For isolated developer checks, the executable also accepts an absolute source path after its repository argument. Those sessions retain the old per-level queues: `.dev/editor/` for first_room, `.dev/editor/scenes/<stem>/` otherwise. Everyday editing uses the project session. Do not edit one source from two sessions.
 
 ## 3D content
+
+Open **Vesper Hall** from Levels for a [walkthrough of window lighting and material authoring](../docs/vesper-hall.md). Try **Environment / Projected lights** to move the rose window beam. The wall decoration and its projection share a texture. **Inspector / Material / Replace image** can change both with one edit.
+
+Use **Inspector → Material** for [brass, steel and near texture detail](../docs/editor-materials.md). **Make unique for this object** creates a level-local copy. Set ROM antialiasing under **Environment**.
 
 **Objects** and **Inspector** edit the selected canonical version-2 level. The project restores the last opened level on launch. Models are freely positioned in XYZ metres, with Euler XYZ rotation in degrees and positive XYZ scale. The Y axis points up. There is no authoritative tile grid or map brush.
 
@@ -113,7 +138,7 @@ The default queue stays fixed across level switches. Use `list_levels`, then `op
 
 `create_level` takes `name`, `title`, and optional `in_bundle`; `duplicate_level` also takes saved source `file`. `update_level` takes `file` with `title` and/or `in_bundle`. `delete_level` requires `file` and `confirmed:true`. Command switching refuses unsaved edits; save/apply them first. `play_level` accepts optional `start_preset`; `play_menu` opens the bundled selector. Both save current content.
 
-Content operations: `import_asset_pack`, `add_prop`, `set_entity`, `add_enemy`, `duplicate_enemy`, `add_waypoint`, `delete_entity`, `set_environment`, `set_material`, `set_preview_transform`, `save`, `build`, `capture`, `get_layout`, `set_area_editor`, `split_area`, `join_areas`, `reset_layout`, `reload`, `get_audio_memory`, `set_audio_config`, `recalculate_audio`, and `quit`.
+Content operations include `import_asset_pack`, `add_prop`, `set_entity`, `add_enemy`, `duplicate_enemy`, `add_waypoint`, `delete_entity`, `set_environment`, `set_render_settings`, `set_material`, `make_material_unique`, `set_preview_transform`, `save`, `build`, `capture`, `get_layout`, `set_area_editor`, `split_area`, `join_areas`, `reset_layout`, `reload`, `get_audio_memory`, `set_audio_config`, `recalculate_audio`, and `quit`.
 
 `inspect` also includes code-owned `enemy_types` and `preview_refresh_pending`. `report.enemy_instances` describes the last cook; recook after edits before treating it as current.
 

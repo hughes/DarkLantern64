@@ -4,6 +4,8 @@ For artists and level/game designers with the Windows environment already set up
 
 ## 1. Open the editor
 
+For a playable interior with a rose window, a guard patrol and polished metal, try [Vesper Hall](vesper-hall.md). Its walkthrough covers placing light from a window, changing the artwork and measuring a viewpoint that you select during Play.
+
 Open the **DarkLantern64 repository folder** in VS Code. Choose **Terminal → Run Task → DarkLantern64: Launch editor** and wait for the editor. Choose **File → Open level** to switch directly to a level. For the full catalog with titles and source filenames, choose **File → Levels**, select a **Project level** and click **Open**. Keep one project editor open and switch levels inside it. **File → Exit** or the window close button asks how to handle unsaved changes.
 
 The default workspace shows **Objects**, **Viewport** and **Inspector**. Use the selector at the top left of any area to change its editor. To keep a tool visible while opening another, drag inward from a corner to split that area. Choose a different editor in the new area. See [workspace controls](editor-workspace.md) for resizing and joining areas.

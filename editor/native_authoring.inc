@@ -56,9 +56,10 @@ void NativeAuthorRgb(BKNode* parent, const std::string& label, std::function<std
 
 Json NativeAuthorMaterial(const std::string& id)
 {
-    for (const auto& material : ResolvedDefinitions("materials"))
-        if (material.at("id") == id)
-            return material;
+    if (auto* local = Material(id)) return *local;
+    if (report_.contains("resolved_catalog"))
+        for (const auto& material : report_.at("resolved_catalog").at("materials"))
+            if (material.at("id") == id) return material;
     return Json::object();
 }
 
@@ -591,7 +592,40 @@ void BuildNativeFloor(BKNode* parent, const std::string& id)
                       [this, id] { return floorVertexInputs_.contains(id) && floorVertexInputs_.at(id).pending; });
 }
 
-void BuildNativeMaterial(BKNode* parent, const std::string& id)
+void SelectMaterialImage(const std::string& id)
+{
+    const auto base=fs::canonical(root_/"content");
+    std::vector<wchar_t> file(32768);
+    OPENFILENAMEW dialog{};
+    dialog.lStructSize=sizeof dialog;
+    dialog.hwndOwner=GetActiveWindow();
+    dialog.lpstrFile=file.data();
+    dialog.nMaxFile=static_cast<DWORD>(file.size());
+    dialog.lpstrFilter=L"PNG or JPEG\0*.png;*.jpg;*.jpeg\0";
+    dialog.lpstrTitle=L"Choose a texture inside the project content folder";
+    dialog.lpstrInitialDir=base.c_str();
+    dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_EXPLORER;
+    if (!GetOpenFileNameW(&dialog))
+    {
+        if (CommDlgExtendedError()) throw std::runtime_error("Could not open the image picker.");
+        return;
+    }
+    const auto path=fs::canonical(file.data());
+    auto relative=path.lexically_relative(base);
+    if (relative.empty() || relative.is_absolute() || *relative.begin()=="..")
+        throw std::runtime_error("Put the image in this project's content folder before selecting it.");
+    auto ext=relative.extension().string();
+    std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char ch){return char(std::tolower(ch));});
+    int w=0,h=0,channels=0;
+    if ((ext!=".png" && ext!=".jpg" && ext!=".jpeg") || fs::file_size(path)>16*1024*1024 ||
+        !stbi_info(path.string().c_str(),&w,&h,&channels) || int64_t(w)*h>16*1024*1024)
+        throw std::runtime_error("Choose a readable PNG or JPEG within 16 MiB and 16 megapixels.");
+    auto texture=NativeAuthorMaterial(id).value("texture",Json{{"width",32},{"height",32},{"format","RGBA16"}});
+    texture["uri"]=relative.generic_string();
+    SetMaterial({{"id",id},{"patch",{{"texture",texture}}}});
+}
+
+void BuildNativeMaterial(BKNode* parent, const std::string& id, const std::string& object)
 {
     const auto material = NativeAuthorMaterial(id);
     if (material.empty())
@@ -599,12 +633,44 @@ void BuildNativeMaterial(BKNode* parent, const std::string& id)
     auto* body = nativeUi_.Section(parent, "Material", false);
     const auto origin = DefinitionOrigin(id);
     nativeUi_.Label(body, id + (origin.empty() ? " (level material)" : " (linked shared material)"));
+    std::vector<std::pair<std::string, std::string>> choices;
+    const bool hasUVs = HasMaterialUVs(NativeAuthorEntity(object));
+    if (!hasUVs) nativeUi_.Label(body, "Mesh has no complete UVs. Showing untextured materials.");
+    for (const auto& entry : ResolvedDefinitions("materials"))
+    {
+        if (!hasUVs && entry.contains("texture")) continue;
+        const std::string key = entry.at("id");
+        choices.emplace_back(key, key + (entry.contains("texture") ? " (UVs)" : ""));
+    }
+    nativeUi_.Choice(
+        body, "Use material", choices,
+        [this, object] { return NativeAuthorEntity(object).value("material", std::string()); },
+        [this, object](const std::string& value) { SetEntity({{"id", object}, {"patch", {{"material", value}}}}); });
+    const auto& objects = document_.at("entities");
+    const auto uses = std::count_if(objects.begin(), objects.end(), [&id](const Json& row)
+                                    { return row.contains("material") && row.at("material") == id; });
+    if (uses > 1) nativeUi_.Label(body, "Shared by " + std::to_string(uses) + " objects.");
+    nativeUi_.Button(body, "Make unique for this object", [this, object] { MakeMaterialUnique({{"id", object}}); });
     if (!origin.empty())
         nativeUi_.Label(body, "Source: " + origin +
                                   ". Edit the shared resource, then Save + Cook or reopen the level to refresh. "
                                   "The level retains its link.");
     auto* edit = nativeUi_.Column(body);
     nativeUi_.Enabled(edit, [this, id] { return DefinitionOrigin(id).empty(); });
+    nativeUi_.Toggle(edit, "Draw both sides (ROM)",
+        [this,id]{ return NativeAuthorMaterial(id).value("double_sided",true); },
+        [this,id](bool enabled){ SetMaterial({{"id",id},{"patch",{{"double_sided",enabled}}}}); });
+    nativeUi_.Label(edit,"Use both sides for thin sheets. Check winding in Ares.");
+    nativeUi_.Choice(
+        edit, "Finish", {{"matte", "Matte"}, {"brass", "Brass"}, {"steel", "Steel"}},
+        [this, id] { return NativeAuthorMaterial(id).value("finish", std::string("matte")); },
+        [this, id](const std::string& value) { SetMaterial({{"id", id}, {"patch", {{"finish", value}}}}); });
+    auto* metal = nativeUi_.Column(edit);
+    nativeUi_.Visible(metal, [this, id] { return NativeAuthorMaterial(id).value("finish", "matte") != "matte"; });
+    nativeUi_.Number(
+        metal, "Polish", [this, id] { return NativeAuthorMaterial(id).value("polish", .8); },
+        [this, id](double value) { SetMaterial({{"id", id}, {"patch", {{"polish", value}}}}); }, 0, 1, .05, 2);
+    nativeUi_.Label(metal, "Use a light tint on curved shapes. Check highlights in Build > Run level in Ares.");
     nativeUi_.Color(
         edit, "Surface RGBA",
         [this, id] { return NativeAuthorColor(NativeAuthorMaterial(id).value("color", Json::array({1, 1, 1, 1}))); },
@@ -619,8 +685,20 @@ void BuildNativeMaterial(BKNode* parent, const std::string& id)
         [this, id] { return NativeAuthorColor(NativeAuthorMaterial(id).value("emissive", Json::array({0, 0, 0}))); },
         [this, id](std::array<float, 4> value)
         { SetMaterial({{"id", id}, {"patch", {{"emissive", {value[0], value[1], value[2]}}}}}); });
+    if (HasMaterialUVs(NativeAuthorEntity(object)))
+    {
+        auto* images=nativeUi_.Row(edit);
+        nativeUi_.Button(images,material.contains("texture") ? "Replace image..." : "Choose image...",
+                         [this,id]{ SelectMaterialImage(id); });
+        if (material.contains("texture"))
+            nativeUi_.Button(images,"Remove image",[this,id]{ SetMaterial({{"id",id},{"patch",{{"texture",nullptr}}}}); });
+    }
     if (material.contains("texture"))
     {
+        nativeUi_.Toggle(
+            edit, "Stream extra detail (ROM)", [this, id] { return NativeAuthorMaterial(id).value("detail", false); },
+            [this, id](bool value) { SetMaterial({{"id", id}, {"patch", {{"detail", value}}}}); });
+        nativeUi_.Text(edit, [this, id] { return TextureDetailHint(NativeAuthorMaterial(id)); });
         nativeUi_.Text(edit,
                        [this, id]
                        {
@@ -745,7 +823,7 @@ void BuildNativeInspector(BKNode* parent)
             [this, id](std::array<float, 4> value)
             { SetEntity({{"id", id}, {"patch", {{"color", {value[0], value[1], value[2]}}}}}); });
     if (entity.contains("material"))
-        BuildNativeMaterial(edit, entity.at("material"));
+        BuildNativeMaterial(edit, entity.at("material"), id);
     if (entity.at("kind") == "guard")
         BuildNativeEnemy(nativeUi_.Section(edit, "Behavior"), id);
     BuildNativeInteractions(edit, id);
@@ -880,11 +958,14 @@ void BuildNativeBlockout(BKNode* parent)
 void BuildNativeEnvironment(BKNode* parent)
 {
     nativeUi_.Enabled(parent, [this] { return NativeAuthorEditable(); });
+    nativeUi_.Toggle(parent, "Hardware antialiasing (ROM)", [this] { return RenderAA(); },
+                     [this](bool value) { SetRenderSettings({{"hardware_aa", value}}); });
     if (!document_.contains("environment"))
     {
         nativeUi_.Button(parent, "Add night environment", [this] { SetEnvironment(Json::object()); });
         return;
     }
+    BuildNativeProjectors(parent);
     for (const auto& [key, label] : std::vector<std::pair<std::string, std::string>>{{"ambient", "Shadow fill RGB"},
                                                                                      {"moon_color", "Moon RGB"},
                                                                                      {"fog_color", "Distant fog RGB"},

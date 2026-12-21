@@ -4,14 +4,17 @@
     void AdoptDiagnostics(const Json& snapshot) {
         diagnosticsSnapshot_=snapshot;diagnosticsChecked_={};
     }
-    bool DiagnosticHashesCurrent(const Json& dependencies,bool mission=false) const {
+    static bool DiagnosticFilesCurrent(const fs::path& root,const fs::path& source,const Json& dependencies,bool mission=false) {
         if(!dependencies.is_array())return false;
         try {for(const auto& item:dependencies) {
             const auto uri=item.value(mission?"path":"uri",std::string());
-            const fs::path path=uri.starts_with("code:")?root_/uri.substr(5):source_.parent_path()/uri;
+            const fs::path path=uri.starts_with("code:")?root/uri.substr(5):source.parent_path()/uri;
             if(DlStreamPlay::FileSha256(path.string())!=item.at("sha256").get<std::string>())return false;
         }}catch(const std::exception&){return false;}
         return true;
+    }
+    bool DiagnosticHashesCurrent(const Json& dependencies,bool mission=false) const {
+        return DiagnosticFilesCurrent(root_,source_,dependencies,mission);
     }
     void CheckDiagnosticDependencies(bool force=false) {
         const auto now=std::chrono::steady_clock::now();

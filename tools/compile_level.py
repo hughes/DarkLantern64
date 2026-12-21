@@ -31,14 +31,14 @@ try:
     from cook_textures import prepare_texture, validate_texture, texture_memory_summary
     from cook_lighting import prepare_lighting
     from cook_identity import recipe_sources
-    from asset_pack import resolve_asset_packs
+    from asset_pack import resolve_asset_packs, validate_surface
     from content_profile import content_limits, is_study, is_streamed, STUDY_PLAY_REASON, STREAM_PLAY_REASON
     import cook_diagnostics as diagnostics
 except ModuleNotFoundError:
     from tools.cook_textures import prepare_texture, validate_texture, texture_memory_summary
     from tools.cook_lighting import prepare_lighting
     from tools.cook_identity import recipe_sources
-    from tools.asset_pack import resolve_asset_packs
+    from tools.asset_pack import resolve_asset_packs, validate_surface
     from tools.content_profile import content_limits, is_study, is_streamed, STUDY_PLAY_REASON, STREAM_PLAY_REASON
     from tools import cook_diagnostics as diagnostics
 
@@ -129,7 +129,7 @@ def quaternion(degrees):
     return [cx*cy*cz+sx*sy*sz, sx*cy*cz-cx*sy*sz, cx*sy*cz+sx*cy*sz, cx*cy*sz-sx*sy*cz]
 
 
-def read_obj(path, textured=False):
+def read_obj(path, textured=False, *, inspect_uvs=False):
     require(path.stat().st_size <= 8*1024*1024, f"{path.name}: OBJ exceeds 8 MiB source limit")
     vertices, texcoords, source_normals, corners = [], [], [], []
 
@@ -223,6 +223,9 @@ def read_obj(path, textured=False):
     require(3 <= len(vertices) <= LIMITS["mesh_vertices"], f"{path.name}: expected 3-{LIMITS['mesh_vertices']} vertices")
     require(indices and len(indices)//3 <= LIMITS["scene_triangles"], f"{path.name}: expected 1-{LIMITS['scene_triangles']} triangles")
     result = {"vertices":vertices,"indices":indices}
+    # Dormant UVs are intentionally omitted from untextured ROM geometry.
+    # The editor still needs to know which meshes can accept a texture.
+    if inspect_uvs: result["supports_uvs"] = all(c[1] is not None for c in corners)
     if textured: result["uvs"] = seam_uvs
     if source_normals: result["normals"] = seam_normals
     return result
@@ -350,6 +353,80 @@ def validate_test_starts(data, boxes, *, validate_placement=True, floors=()):
     return result
 
 
+PROJECTOR_DEFAULTS = dict(pattern="rose", color=[.63, .77, 1.0], width=3.5, height=5,
+                          intensity=1, shaft=.45, dust=.35, shadow=.72, softness=.65)
+
+
+def validate_projectors(data, materials, unique):
+    rows = data.get("projectors", [])
+    require(isinstance(rows, list) and len(rows) <= 4, "projectors: expected at most four projected lights")
+    if rows:
+        require(not is_streamed(data) and not is_study(data), "projectors require a resident level")
+        require(isinstance(data.get("environment"), dict), "projectors require a night environment")
+    result = []
+    for row in rows:
+        name = unique(row, "projector")
+        unknown = row.keys() - PROJECTOR_DEFAULTS.keys() - {"id", "position", "target", "texture", "open_intensity"}
+        require(not unknown, f"{name}: unknown projector properties {sorted(unknown)}")
+        light = {**PROJECTOR_DEFAULTS, **row}
+        source = vector(light.get("position"), name+".position")
+        target = vector(light.get("target"), name+".target")
+        require(source[1] > target[1]+.25, f"{name}: source must be more than 0.25 m above the receiving floor")
+        vector(light["color"], name+".color", 0, 1)
+        for key in ("width", "height"):
+            number(light[key], name+"."+key, .25, 32)
+        for key in ("intensity", "open_intensity"):
+            number(light.get(key, light["intensity"]), name+"."+key, 0, 4)
+        for key in ("shaft", "dust", "shadow", "softness"):
+            number(light[key], name+"."+key, 0, 1)
+        require(light["pattern"] in ("clear", "rose", "lattice", "material"), f"{name}: unknown window pattern")
+        if light["pattern"] == "material":
+            texture = identifier(light.get("texture"), name+".texture")
+            require("texture" in materials.get(texture, {}), f"{name}: choose a textured material for the window")
+        else:
+            require("texture" not in light, f"{name}: texture requires the material pattern")
+        result.append(light)
+    return result
+
+
+def projector_mask(light, materials, source_dir):
+    """Row zero is the near edge of the footprint. Opaque dark leading attenuates the beam."""
+    if light["pattern"] == "clear":
+        return None
+    if light["pattern"] == "material":
+        from PIL import Image
+        # Already validated and tracked as a material dependency. Preserve
+        # the full source color before the ordinary N64 palette reduction.
+        path = source_dir / materials[light["texture"]]["texture"]["uri"]
+        with Image.open(path) as image:
+            tile = image.convert("RGBA").resize((32, 32), Image.Resampling.LANCZOS)
+        # Black leading transmits no light. Give it zero coverage so it
+        # leaves existing floor lighting intact, like the procedural masks.
+        return [(r >> 3) << 11 | (g >> 3) << 6 | (b >> 3) << 1 | 1
+                if a >= 128 and max(r, g, b) >= 8 else 0 for r, g, b, a in tile.getdata()]
+
+    def pane(x, y):
+        # Ivory bosses, gold tracery and alternating cobalt/violet panes.
+        if light["pattern"] == "lattice":
+            if abs(x) + abs(y)*.32 > 1:
+                return 0
+            if min(abs((q*2+.5) % 1 - .5) for q in (x-y, x+y)) < .085:
+                return 0
+            return 0xAAF9 if x*y < 0 else 0xFFB5
+        r = math.hypot(x, y)
+        if r >= .98 or .82 < r < .87 or .22 < r < .28:
+            return 0
+        if r <= .22:
+            return 0xFFF5
+        sector = (math.atan2(y,x) / math.pi + 1)*6
+        if abs(sector - round(sector))*r < .05:
+            return 0
+        if r >= .87 or (r < .46 and int(sector) % 3 == 0):
+            return 0xFDD5
+        return 0x76FF if int(sector) % 2 else 0xB47F
+    return [pane((i-15.5)/16, (j-15.5)/16) for j in range(32) for i in range(32)]
+
+
 def validate(data, source_dir=None, *, authoring=False, streaming=False):
     source_dir = Path(source_dir or ROOT/"content").resolve()
     enemy_types = read_enemy_types()
@@ -378,6 +455,10 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
     require(isinstance(data.get("title"),str) and 0<len(data["title"])<=120 and
             all(32<=ord(c)<127 for c in data["title"]), "title: expected 1-120 printable ASCII characters")
     assets, materials, entities = data.get("assets"),data.get("materials"),data.get("entities")
+    settings = data.get("render_settings", {})
+    require(isinstance(settings, dict) and set(settings) <= {"hardware_aa"},
+            "render_settings: expected an object with optional hardware_aa")
+    require(type(settings.get("hardware_aa", False)) is bool, "render_settings.hardware_aa: expected a boolean")
     # Several linked packs can supply one mesh per placed model. The render
     # instance and vertex limits below still bound actual scene memory/work.
     require(isinstance(assets,list) and 1<=len(assets)<=limits["models"],
@@ -431,7 +512,7 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
                 raise ContentError(f"{ident}: {error}") from error
             meshes[ident] = characters[ident]["mesh"]
         else:
-            meshes[ident]=read_obj(path)
+            meshes[ident]=read_obj(path, inspect_uvs=authoring)
         require(len(meshes[ident]["vertices"]) <= LIMITS["mesh_vertices"],
                 f"{ident}: maximum {LIMITS['mesh_vertices']} vertices per mesh")
         mesh_paths[ident]=path
@@ -439,6 +520,10 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
     material_map={}
     for material in materials:
         ident=unique(material,"material")
+        try:
+            validate_surface(material)
+        except ValueError as error:
+            raise ContentError(str(error)) from error
         vector(material.get("color"),ident+".color",0,1,4)
         vector(material.get("emissive", [0,0,0]), ident+".emissive", 0, 1)
         require(type(material.get("double_sided", True)) is bool,
@@ -450,6 +535,8 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
                 raise ContentError(str(error)) from error
             dependencies.append((material["texture"]["uri"], path))
         material_map[ident]=material
+    projectors = validate_projectors(data, material_map, unique)
+    masks = [projector_mask(p, material_map, source_dir) for p in projectors]
     by_id, kinds = {},{kind:[] for kind in KINDS}
     for e in entities:
         eid=unique(e,"entity"); kind=e.get("kind")
@@ -585,6 +672,7 @@ def validate(data, source_dir=None, *, authoring=False, streaming=False):
     dependencies.append(("code:src/content_limits.h", CONTENT_LIMITS_PATH))
     return {"by_id":by_id,"kinds":kinds,"meshes":meshes,"materials":material_map,"models":models,"colliders":boxes,"floors":floors,"dependencies":dependencies,
             "textures":textures,"texture_artifacts":texture_artifacts,"texture_indices":texture_indices,
+            "projectors":projectors, "projector_masks":masks,
             "enemy_types":enemy_types,"enemies":enemies,"test_starts":test_starts,"characters":characters,
             "resolved_document":data,"resolved_catalog":resolved_catalog,"objects":object_rows,"object_indices":object_indices,"foot_contacts":contacts,
             "limits":limits, "authoring_only":study, "streamed_source":is_streamed(data)}
@@ -605,6 +693,28 @@ def f(value):
 
 
 def vec(values): return "{"+", ".join(f(v) for v in values)+"}"
+
+
+def projector_header(state, lines):
+    masks, rows = {}, []
+    for light, tile in zip(state.get("projectors", []), state.get("projector_masks", [])):
+        name = "NULL"
+        if tile:
+            key = tuple(tile)
+            if key not in masks:
+                name = masks[key] = f"dl_demo_pane_{len(masks)}"
+                values = [", ".join(f"0x{word:04x}" for word in tile[i:i+16]) for i in range(0, 1024, 16)]
+                lines.append(f"static const uint16_t {name}[1024] __attribute__((aligned(16))) = {{\n    "+
+                             ",\n    ".join(values)+"\n};")
+            name = masks[key]
+        fields = ["."+k+"="+vec(light[k]) for k in ("position", "target", "color")]
+        fields += ["."+k+"="+f(light[k]) for k in ("width","height","intensity","shaft","dust","shadow","softness")]
+        fields += [".open_intensity="+f(light.get("open_intensity", light["intensity"])), ".transmission="+name]
+        rows.append("    {"+", ".join(fields)+"}")
+    if not rows:
+        return ""
+    lines.append("static const DlProjector dl_demo_projectors[] = {\n"+",\n".join(rows)+"\n};")
+    return f"    .projectors=dl_demo_projectors, .projector_count={len(rows)},\n"
 
 
 def header(data, state):
@@ -641,6 +751,13 @@ def header(data, state):
                              (f"dl_uvs_{i}" if "uvs" in mesh else "NULL")+", "+
                              (f"dl_normals_{i}" if "normals" in mesh else "NULL")+", NULL, 0}")
     lines.append("static const DlMesh dl_demo_meshes[] = {\n"+",\n".join(mesh_rows)+"\n};")
+    surfaces = [state["materials"][e["material"]] for e in state["models"]]
+    has_surfaces = any(m.get("finish", "matte") != "matte" or m.get("detail") for m in surfaces)
+    if has_surfaces:
+        lines.append("static const DlSurface dl_demo_surfaces[] = {\n"+",\n".join(
+            "    {DL_FINISH_%s, %d, %d}" % (m.get("finish", "matte").upper(),
+                                           round(m.get("polish", .8)*255), m.get("detail", False))
+            for m in surfaces)+"\n};")
     if state["textures"]:
         lines.append("static const DlTexture dl_demo_textures[] = {\n"+",\n".join(
             "    {"+json.dumps("rom:/textures/"+t["id"]+".sprite")+f", {t['width']}, {t['height']}"+"}"
@@ -690,16 +807,19 @@ def header(data, state):
     if not state["objects"]: lines.append("static const DlObjectDef dl_objects[1] = {{0}};")
     if state["foot_contacts"]:
         lines.append("static const DlFootContacts dl_contacts[] = {"+",".join("{"+f(row["stride"])+",{"+(",".join(map(str,row["phases"])) or "0")+"},"+str(len(row["phases"]))+"}" for row in state["foot_contacts"])+"};")
+    projector_fields=projector_header(state, lines)
     env=data.get("environment")
     environment="{.enabled=false}"
     if env is not None:
         direction=env["moon_direction"]; length=math.sqrt(sum(v*v for v in direction))
         env=dict(env,moon_direction=[v/length for v in direction])
         environment="{.enabled=true, "+", ".join("."+key+"="+(vec(value) if isinstance(value,list) else f(value)) for key,value in env.items() if key in ("ambient","moon_direction","moon_color","moon_intensity","fog_color","fog_near","fog_far","sky_top","sky_bottom","exposure"))+"}"
-    lines.append("static const DlLevel dl_demo_level = {\n    "+f".version=2, .title={json.dumps(data['title'])}, .colliders=dl_demo_colliders, .collider_count={len(state['colliders'])},\n    .meshes=dl_demo_meshes, .mesh_count={len(mesh_ids)}, .models=dl_demo_models, .model_count={len(state['models'])},\n    .spawn={vec(spawn['transform']['position'])}, .spawn_yaw={f(math.radians(spawn['transform']['rotation'][1]))},\n    .enemies="+("dl_demo_enemies" if state["enemies"] else "NULL")+f", .enemy_count={len(state['enemies'])}, .control={vec(kinds['control'][0]['transform']['position'] if kinds['control'] else [0,0,0])}, .objective={vec(kinds['objective'][0]['transform']['position'] if kinds['objective'] else [0,0,0])},\n    .lights=dl_demo_lights, .light_count={len(kinds['light'])},\n    .environment={environment}, .textures="+("dl_demo_textures" if state["textures"] else "NULL")+f", .texture_count={len(state['textures'])},\n    .test_starts="+("dl_demo_test_starts" if state["test_starts"] else "NULL")+f", .test_start_count={len(state['test_starts'])}, .floors="+('dl_demo_floors' if state.get('floors') else 'NULL')+f", .floor_count={len(state.get('floors',[]))}\n"+"};\n#endif\n")
+    lines.append("static const DlLevel dl_demo_level = {\n"+projector_fields+f"    .version=2, .title={json.dumps(data['title'])}, .colliders=dl_demo_colliders, .collider_count={len(state['colliders'])},\n    .meshes=dl_demo_meshes, .mesh_count={len(mesh_ids)}, .models=dl_demo_models, .model_count={len(state['models'])},\n    .spawn={vec(spawn['transform']['position'])}, .spawn_yaw={f(math.radians(spawn['transform']['rotation'][1]))},\n    .enemies="+("dl_demo_enemies" if state["enemies"] else "NULL")+f", .enemy_count={len(state['enemies'])}, .control={vec(kinds['control'][0]['transform']['position'] if kinds['control'] else [0,0,0])}, .objective={vec(kinds['objective'][0]['transform']['position'] if kinds['objective'] else [0,0,0])},\n    .lights=dl_demo_lights, .light_count={len(kinds['light'])},\n    .environment={environment}, .textures="+("dl_demo_textures" if state["textures"] else "NULL")+f", .texture_count={len(state['textures'])},\n    .test_starts="+("dl_demo_test_starts" if state["test_starts"] else "NULL")+f", .test_start_count={len(state['test_starts'])}, .floors="+('dl_demo_floors' if state.get('floors') else 'NULL')+f", .floor_count={len(state.get('floors',[]))}\n"+"};\n#endif\n")
     lines[-1]=lines[-1].replace("\n};\n#endif", ", .objects="+"dl_objects"+", .object_count="+str(len(state["objects"]))+", .collider_objects=dl_collider_objects, .foot_contacts="+("dl_contacts" if state["foot_contacts"] else "NULL")+"\n};\n#endif")
     if state.get("baked_lighting"):
         lines[-1] = lines[-1].replace("\n};\n#endif", ", .baked_lighting=" + json.dumps(state["baked_lighting"]) + "\n};\n#endif")
+    if has_surfaces:
+        lines[-1] = lines[-1].replace("\n};\n#endif", ", .surfaces=dl_demo_surfaces\n};\n#endif")
     lines[-1] = lines[-1].replace("\n};\n#endif", ", .renderer_source_sha256=" + json.dumps(
         state.get("renderer_source_sha256", diagnostics.source_identity(data))) + "\n};\n#endif")
     return "\n".join(lines)
@@ -739,6 +859,8 @@ def play_package(data, state):
                               color=e.get("color", [1,.75,.4])) for e in kinds["light"]],
               "environment": environment, "test_starts": starts, "door_hinges": hinges,
               "entities": data["entities"], "objects": state["objects"], "foot_contacts": state["foot_contacts"], "collider_objects": [state["object_indices"].get(box["id"],-1) for box in state["colliders"]]}
+    if state.get("projectors"):
+        result["projectors"] = state["projectors"]
     digest = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
     for uri, path in sorted(state["dependencies"]):
         digest.update(uri.encode()); digest.update(b"\0"); digest.update(path.read_bytes())
@@ -772,12 +894,47 @@ def mesh_gltf(mesh):
     return result
 
 
+def projector_preview(light, mask):
+    """Two editable scene handles. The desktop spotlight approximates the parallel ROM projection."""
+    dx,dy,dz = (b-a for a,b in zip(light["position"], light["target"]))
+    distance = math.hypot(dx,dy,dz)
+    size = max(light["width"], light["height"])
+    angle = min(80, math.degrees(math.atan2(size*.5, distance)))
+    rotation = [math.degrees(math.atan2(dy,math.hypot(dx,dz))), math.degrees(math.atan2(-dx,-dz)), 0]
+    spot = dict(type="spot", color=light["color"]+[light["intensity"]*(distance**2)*1.6],
+                radius=.15, range=distance+size, outerConeAngle=angle, innerConeAngle=angle*.72,
+                castShadows=light["shadow"]>0)
+    if mask:
+        spot["gelTextureUri"] = "file://textures/pane-"+light["id"]+".png"
+    return [dict(name="Projector "+light["id"], light=spot,
+                 transform=dict(position=light["position"], rotation=quaternion(rotation), scale=[1,1,1])),
+            dict(name="Receiver "+light["id"],
+                 transform=dict(position=light["target"], rotation=quaternion([0,0,0]), scale=[1,1,1]))]
+
+
+def projector_png(mask):
+    from io import BytesIO
+    from PIL import Image
+    # Use the same quantized transmission map as the N64 texture.
+    rgb = bytes(((word >> shift)&31)*255//31 for word in mask for shift in (11,6,1))
+    with BytesIO() as encoded:
+        Image.frombytes("RGB",(32,32),rgb).save(encoded,format="PNG")
+        return encoded.getvalue()
+
+
 def preview_scene(data,state):
     data=state["resolved_document"]
     mats=list(state["materials"])
     materials=[{"id":i+1,"name":m["id"],"shadingModel":"PBR","baseColor":m["color"],"roughness":.85,"metallic":0,"ambient":.3,"displacementIntensity":0} for i,m in enumerate(data["materials"])]
     environment=data.get("environment")
     for material,source in zip(materials,data["materials"]):
+        finish = source.get("finish", "matte")
+        if finish != "matte":
+            # Desktop PBR approximates the ROM's view-dependent reflection bands.
+            tint = (1, .73, .32) if finish == "brass" else (.81, .9, 1)
+            color = source["color"]
+            material.update(metallic=.9, roughness=.58-.48*source.get("polish", .8),
+                            baseColor=[color[i]*tint[i] for i in range(3)] + [color[3]])
         material["emissive"]=source.get("emissive",[0,0,0])+[1]
         # Preserve material intent in preview metadata. The current desktop
         # renderer remains two-sided; N64 rendering applies this culling flag.
@@ -786,6 +943,11 @@ def preview_scene(data,state):
         if source["id"] in state["texture_indices"]:
             texture=state["textures"][state["texture_indices"][source["id"]]]
             material["textures"]={"albedo":"file://textures/"+texture["id"]+".png"}
+            # The ROM modulates the texel by the emissive term. An untextured
+            # emissive factor would turn patterned glass into a solid white disc.
+            if any(light.get("texture") == source["id"] for light in state.get("projectors", [])):
+                material["textures"]["emissive"] = material["textures"]["albedo"]
+                material["emissive"][3] = max(material["emissive"][:3])
     entities=[]
     for e in data["entities"]:
         t=e["transform"]
@@ -795,7 +957,15 @@ def preview_scene(data,state):
         if e["kind"]=="light":
             out["light"]={"type":"point","color":e.get("color",[1,.75,.4])+[e["intensity"]*12],"radius":.15,"range":e["radius"]*2}
         entities.append(out)
-    entities.append({"name":"Editor camera","transform":{"position":[0,19,22],"rotation":quaternion([-42,0,0]),"scale":[1,1,1]},"camera":{"active":True,"fov":55,"nearPlane":.1,"farPlane":200,"exposure":environment["exposure"] if environment else 1,"orbitDistance":29}})
+    eye, angles, orbit = [0,19,22], [-42,0,0], 29
+    if state.get("projectors"):
+        # An overhead camera usually lands outside a closed room.
+        start = state["kinds"]["spawn"][0]["transform"]
+        x,y,z = start["position"]
+        eye, angles, orbit = [x,y+1.5,z], [0,start["rotation"][1]+180,0], 5
+    entities.append({"name":"Editor camera","transform":{"position":eye,"rotation":quaternion(angles),"scale":[1,1,1]},"camera":{"active":True,"fov":55,"nearPlane":.1,"farPlane":200,"exposure":environment["exposure"] if environment else 1,"orbitDistance":orbit}})
+    for light, mask in zip(state.get("projectors", []), state.get("projector_masks", [])):
+        entities.extend(projector_preview(light, mask))
     moon_rotation=[-25,0,0]; moon_color=[.75,.85,1,1.5]
     if environment:
         direction=environment["moon_direction"]; length=math.sqrt(sum(v*v for v in direction))
@@ -831,6 +1001,13 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
     state["renderer_source_sha256"] = diagnostics.source_identity(data)
     data=state["resolved_document"]
     state["shared_characters"] = shared_characters is not None
+    detail_advice = {}
+    if authoring and any(m.get("detail") for m in data["materials"]):
+        try:
+            from detail_pages import preview_choices
+        except ModuleNotFoundError:
+            from tools.detail_pages import preview_choices
+        detail_advice = preview_choices(state, asset_root or source.parent)
     if shared_characters is not None:
         for character in state["characters"].values():
             shared_characters[character["symbol"]] = character
@@ -866,6 +1043,9 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
         artifacts[output/lighting["path"]] = lighting_payload
     artifacts[output/"generated/lighting_report.json"] = json.dumps(lighting, indent=2)+"\n"
     artifacts.update((output/path,png) for path,png in state["texture_artifacts"].items())
+    for light, mask in zip(state["projectors"], state["projector_masks"]):
+        if mask:
+            artifacts[output / "editor-assets/textures" / ("pane-"+light["id"]+".png")] = projector_png(mask)
     for ident,mesh in state["meshes"].items(): artifacts[output/f"editor-assets/meshes/{ident}.gltf"]=json.dumps(mesh_gltf(mesh),separators=(",",":"))+"\n"
     for ident, character in state["characters"].items():
         preview = {k: character[k] for k in ("id", "head_bone", "bounds_center", "bounds_radius", "encoded_bytes")}
@@ -919,6 +1099,12 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
     report={
         "version":2, "source_sha256":digest.hexdigest(), "title":data["title"], "lighting":lighting,
         "resolved_catalog":state["resolved_catalog"], "limits":dict(state['limits']),
+        # Per-mesh costs let the editor account for edits and new instances
+        # immediately, even before a draft that exceeds a limit can cook.
+        "mesh_budgets": {ident: dict(vertices=len(mesh["vertices"]), triangles=len(mesh["indices"])//3,
+                                     minimum=[min(v[i] for v in mesh["vertices"]) for i in range(3)],
+                                     maximum=[max(v[i] for v in mesh["vertices"]) for i in range(3)])
+                         for ident, mesh in state["meshes"].items()} if not data.get("authoring_profile") else {},
         "authoring_only":state['authoring_only'], "authoring_profile":data.get('authoring_profile'),
         "playable":not (state['authoring_only'] or state['streamed_source']),
         "dependencies":[{"uri":uri,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()} for uri,path in state["dependencies"]],
@@ -951,6 +1137,17 @@ def compile_level(source=ROOT/"content/first_room.json",output=ROOT/"build",asse
     }
     texture_report={"version":1,"textures":state["textures"], **texture_memory_summary(state["textures"])}
     report["textures"]=texture_report
+    if authoring:
+        report["material_uvs"] = {name: bool(mesh.get("uvs") or mesh.get("supports_uvs"))
+                                  for name, mesh in state["meshes"].items()}
+    if detail_advice:
+        report["detail_advice"] = detail_advice
+    report["render_settings"] = {
+        "hardware_aa": data.get("render_settings", {}).get("hardware_aa", False),
+        "projectors": len(data.get("projectors", [])),
+        "detail": [m["id"] for m in data["materials"] if m.get("detail")],
+        "metals": [m["id"] for m in data["materials"] if m.get("finish", "matte") != "matte"],
+    }
     report["recipe_sources"] = recipe_sources(ROOT)
     report["renderer_diagnostics"] = diagnostics.resident_renderer(data, state,
         standalone_status="loaded" if lighting is not None else "unconfigured")

@@ -71,6 +71,27 @@ def _page(texture, source, png):
     return _Page("no_extra_detail")
 
 
+def preview_choices(state, root):
+    """Give authors the real page size or fallback reason before a ROM build."""
+    result = {}
+    root = Path(root).resolve()
+    for index, texture in enumerate(state["textures"]):
+        aliases = [state["materials"][name] for name, i in state["texture_indices"].items() if i == index]
+        chosen = [material for material in aliases if material.get("detail")]
+        if not chosen:
+            continue
+        source = _checked(root, texture["uri"], texture["source_sha256"])
+        resident = state["texture_artifacts"][texture["png_path"]]
+        page = _Page("nonopaque") if any(m["color"][3] != 1 for m in aliases) else _page(texture, source, resident)
+        for material in chosen:
+            name = material["id"]
+            has_receiver = any(e["kind"] == "static" and e["material"] == name and
+                               e["model"] not in state["characters"] and state["meshes"][e["model"]].get("uvs")
+                               for e in state["models"])
+            result[name] = dict(status=page.status, size=page.size) if has_receiver else dict(status="no_static_uvs")
+    return result
+
+
 def _level_inputs(level):
     """Use the same root and linked material definitions as the level compiler."""
     content = level["content"]
@@ -125,7 +146,7 @@ def _header(pages):
     return ("\n".join(rows + ["};", "#endif", ""])).encode("ascii")
 
 
-def prepare(catalog, bundle_output, work):
+def prepare(catalog, bundle_output, work, *, authored_only=False):
     """Publish a checked, deduplicated DFS file and a small sprite-path table."""
     bundle_output = Path(bundle_output).resolve()
     work = Path(work).resolve()
@@ -157,9 +178,12 @@ def prepare(catalog, bundle_output, work):
             # The runtime table addresses sprites, so all aliases must be safe.
             if any("color" in m and m["color"][3] != 1 for m in materials):
                 records[path] = _Page("nonopaque")
-            elif path not in records:
+            elif authored_only and not any(m.get("detail") for m in materials):
+                records.setdefault(path, _Page("resident"))
+            elif path not in records or records[path].status == "resident":
                 records[path] = _page(texture, source, png)
             info["materials"].append(dict(texture=index, ids=[m["id"] for m in materials],
+                                          selected=[m["id"] for m in materials if not authored_only or m.get("detail")],
                                           path=path, uri=uri, format=fmt, resident_size=[w, h],
                                           **identity))
     pages, indices, blob = [], {}, bytearray()
@@ -171,8 +195,9 @@ def prepare(catalog, bundle_output, work):
         blob.extend(block)
     for level in levels:
         for material in level["materials"]:
-            material["status"] = records[material["path"]].status
-            material["page"] = indices.get(material["path"])
+            disabled = authored_only and not material["selected"]
+            material["status"] = "resident" if disabled else records[material["path"]].status
+            material["page"] = None if disabled else indices.get(material["path"])
     if pages:
         cook_lighting.atomic(target, bytes(blob))
     else:

@@ -18,6 +18,9 @@ Examples:
   python tools/editorctl.py set_material --args-file material-patch.json
   python tools/editorctl.py save
   python tools/editorctl.py build --timeout 180
+  python tools/editorctl.py get_level_performance
+  python tools/editorctl.py set_performance_overlay --args '{"mode":"geometry"}'
+  python tools/editorctl.py benchmark_level --timeout 1800
   python tools/editorctl.py capture
   python tools/editorctl.py get_layout
   python tools/editorctl.py get_audio_memory
@@ -40,6 +43,10 @@ set_animation takes id plus clip/time/playing, blend_clip/blend, and bounded
 head_yaw/head_pitch in degrees. It changes preview playback only. Set playing
 false before deterministic captures; get_animation includes sampled matrices.
 focus_character takes id and frames its current pose in the editor viewport.
+The native resident editor accepts set_performance_overlay with mode geometry,
+lights or off. benchmark_level saves edits and measures all authored starts in
+Ares unless all_starts is false, which uses the selected Test start. During a
+run, get_level_performance returns progress and draft estimates.
 """
 import argparse
 import json
@@ -50,14 +57,16 @@ import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-OPERATIONS = ("pick_editor", "set_panel", "drop_selection", "save_prefab", "place_prefab", "inspect_scene", "query_play", "set_play_debug", "add_game_object", "set_game_object", "undo", "redo", "add_blockout", "select_entities", "transform_selection", "group_entities", "duplicate_entities", "delete_entities", "refresh_preview", "start_play", "stop_play", "inspect_play", "pause_play", "step_play", "restart_play", "set_play_input", "get_play_trace", "export_replay", "replay_play", "inspect", "list_levels", "open_level", "create_level", "duplicate_level", "delete_level", "update_level", "play_level", "play_menu", "import_asset_pack", "add_prop", "set_entity", "add_enemy", "duplicate_enemy", "add_waypoint", "delete_entity",
-              "set_environment", "set_material", "set_preview_transform", "get_animation", "set_animation", "focus_character", "save", "build", "capture",
+OPERATIONS = ("pick_editor", "set_panel", "drop_selection", "save_prefab", "place_prefab", "inspect_scene", "query_play", "set_play_debug", "add_game_object", "set_game_object", "undo", "redo", "add_blockout", "select_entities", "transform_selection", "group_entities", "duplicate_entities", "delete_entities", "refresh_preview", "start_play", "keep_test_start", "delete_test_start", "stop_play", "inspect_play", "pause_play", "step_play", "restart_play", "set_play_input", "get_play_trace", "export_replay", "replay_play", "inspect", "list_levels", "open_level", "create_level", "duplicate_level", "delete_level", "update_level", "play_level", "play_menu", "import_asset_pack", "add_prop", "set_entity", "add_enemy", "duplicate_enemy", "add_waypoint", "delete_entity",
+              "set_environment", "add_projector", "set_projector", "select_projector", "delete_projector", "set_material", "set_preview_transform", "get_animation", "set_animation", "focus_character", "save", "build", "capture",
               "get_layout", "reset_layout", "get_project_status", "reload", "get_audio_memory", "set_audio_config",
               "recalculate_audio", "quit")
 
 
 OPERATIONS += ("import_blender_scene",)
+OPERATIONS += ("set_render_settings", "make_material_unique")
 OPERATIONS += ("set_area_editor", "split_area", "join_areas")
+OPERATIONS += ("get_level_performance", "benchmark_level", "set_performance_overlay")
 OPERATIONS += ("get_streaming", "assign_region", "set_region", "set_streaming", "fit_region_bounds", "add_floor", "add_transition", "set_transition", "delete_transition")
 
 

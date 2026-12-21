@@ -129,6 +129,22 @@ class DetailPageTests(unittest.TestCase):
         self.assertEqual(report["page_count"], 0)
         self.assertTrue(all(row["materials"][0]["status"] == "nonopaque" for row in report["levels"]))
 
+    def test_authored_selection_is_per_material_even_for_shared_sprites(self):
+        tile = self.texture("stone")
+        a = self.level("hall", [tile])
+        b = self.level("vault", [tile, self.texture("wood", size=(32, 64))])
+        alias = dict(tile[0], id="polished", detail=True)
+        b["content"]["resolved_catalog"] = dict(materials=[tile[0], alias])
+        for levels in ((a, b), (b, a)):
+            _, report = detail_pages.prepare(dict(levels=levels), self.bundle, self.work, authored_only=True)
+            self.assertEqual(report["page_count"], 1)
+            rows = {level["id"]: level["materials"] for level in report["levels"]}
+            self.assertEqual(rows["hall"][0]["status"], "resident")
+            self.assertIsNone(rows["hall"][0]["page"])
+            self.assertEqual(rows["vault"][0]["selected"], ["polished"])
+            self.assertEqual(rows["vault"][0]["page"], 0)
+            self.assertEqual(rows["vault"][1]["status"], "resident")
+
     def test_stale_inputs_fail_before_replacing_an_existing_package(self):
         tile = self.texture("floor")
         level = self.level("room", [tile])

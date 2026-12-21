@@ -48,6 +48,11 @@
     void RestoreHistory(bool redo) {
         ObserveDocument();const auto restored=redo?history_.Redo():history_.Undo();
         document_=restored.at("scene");streamDraft_=restored.at("partition");
+        if (testStart_!="default") {
+            const auto rows=document_.value("test_starts",Json::array());
+            if (std::none_of(rows.begin(),rows.end(),[this](const Json& row){return row.at("id")==testStart_;}))
+                testStart_="default";
+        }
         UpdateAuthorDirty();selection_.clear();
         selected_=document_.at("entities").empty()?"":document_["entities"][0]["id"].get<std::string>();
         structureDirty_=true;lastPreviewDraft_.clear();

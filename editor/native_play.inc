@@ -4,8 +4,68 @@
     std::string nativeRequestId_, nativeStart_="default", nativeError_;
     bool debugCollision_=false,debugSight_=false;
 
+    bool CanKeepTestStart() const
+    {
+        return native_ && engine_.IsPlaying() && engine_.IsPlayPaused() && !Busy() &&
+               native_->game.grounded && !native_->game.complete && !native_->game.caught &&
+               streamDraft_.is_null() && !document_.contains("authoring_profile") &&
+               (!document_.contains("test_starts") || document_.at("test_starts").size()<16);
+    }
+
+    Json KeepTestStart(const Json& args)
+    {
+        if (!CanKeepTestStart())
+            throw std::runtime_error("Pause on solid ground in a resident level with fewer than 16 test starts.");
+        auto rows=document_.value("test_starts",Json::array());
+        auto folded=[](std::string key){
+            for (char& c : key) if (c>='A' && c<='Z') c+='a'-'A';
+            return key;
+        };
+        std::set<std::string> used{"default"};
+        for (const auto& row : rows) used.insert(folded(row.at("id")));
+        auto id=NewId(args,"id","view",used);
+        if (args.contains("id") && (folded(id)=="default" ||
+            std::any_of(rows.begin(),rows.end(),[&](const Json& r){return folded(r.at("id"))==folded(id); })))
+            throw std::runtime_error("Choose a unique test start ID.");
+        const auto& game=native_->game;
+        Json start={{"id",id},{"position",{game.player.x,game.player.y,game.player.z}},
+                    {"yaw",glm::degrees(std::remainder(game.yaw,glm::two_pi<float>()))},
+                    {"pitch",glm::degrees(std::clamp(game.pitch,-1.34999f,1.34999f))},
+                    {"crouched",game.crouched},{"door_open",game.door_open}};
+        rows.push_back(start);
+        // End the disposable play session before editing the canonical level.
+        engine_.ExitPlayMode();
+        ObserveDocument();
+        document_["test_starts"]=std::move(rows);
+        testStart_=id;
+        history_.Commit(AuthorSnapshot(),"keep_test_start");
+        UpdateAuthorDirty();
+        status_="Added "+id+" to Test start. Save to keep it.";
+#ifdef LE_BUI
+        ViewTestStart(id);
+        ShowPanel("Build & Diagnostics");
+#endif
+        return {{"start",start},{"dirty",dirty_}};
+    }
+
+    Json DeleteTestStart(const std::string& id)
+    {
+        auto rows=document_.value("test_starts",Json::array());
+        auto it=std::find_if(rows.begin(),rows.end(),[&](const Json& start){return start.at("id")==id;});
+        if (it==rows.end() || id=="default" || !streamDraft_.is_null() || document_.contains("authoring_profile"))
+            throw std::runtime_error("Choose an authored test start in a resident level.");
+        rows.erase(it);
+        ObserveDocument();
+        document_["test_starts"]=std::move(rows);
+        if (testStart_==id) testStart_="default";
+        history_.Commit(AuthorSnapshot(),"delete_test_start");
+        UpdateAuthorDirty();
+        return {{"removed",id},{"dirty",dirty_}};
+    }
+
     void DrawSimulationDebug(Scene& scene,DebugRenderer& renderer) {
         DrawStreamOverlays(scene,renderer);
+        DrawProjectors(scene,renderer);
         const auto line=[&](DlVec3 a,DlVec3 b,glm::vec4 color){renderer.DrawDebugLine({a.x,a.y,a.z},{b.x,b.y,b.z},color);};
         if(native_&&engine_.IsPlaying()) {
             const auto& g=native_->game;
@@ -94,6 +154,7 @@
     void SyncNative(Scene& scene) {
         if(!native_)return;
         const auto& g=native_->game;
+        SyncProjectors(scene,false,g.door_open);
         for(const auto& [id,name]:previewIds_) {
             if(id>=scene.transforms.size())continue;
             const auto* entity=Entity(name);if(!entity)continue;

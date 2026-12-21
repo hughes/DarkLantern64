@@ -59,6 +59,18 @@ def fields(item, required, optional, label):
     require(not (set(item) - set(required) - set(optional)), f"{label}: unknown fields")
 
 
+def validate_surface(item):
+    """Shared packs and local materials use the same optional surface fields."""
+    ident = item["id"]
+    require(item.get("finish", "matte") in ("matte", "brass", "steel"),
+            f"{ident}.finish: expected matte, brass or steel")
+    polish = item.get("polish", .8)
+    require(type(polish) in (int, float) and math.isfinite(polish) and 0 <= polish <= 1,
+            f"{ident}.polish: expected a number from 0 to 1")
+    require(type(item.get("detail", False)) is bool, f"{ident}.detail: expected a boolean")
+    require(not item.get("detail") or "texture" in item, f"{ident}.detail: expected a texture")
+
+
 def load_pack(uri, asset_root=ROOT / "content"):
     path = content_path(uri, asset_root, {".json"})
     require(path.stat().st_size <= 262144, "Asset pack manifest exceeds 256 KiB")
@@ -92,7 +104,8 @@ def load_pack(uri, asset_root=ROOT / "content"):
                 from tools.character_assets import load_character
             load_character(path)
     for item in pack["materials"]:
-        fields(item, {"id", "color"}, {"texture", "emissive", "double_sided"}, item["id"])
+        fields(item, {"id", "color"}, {"texture", "emissive", "double_sided", "finish", "polish", "detail"}, item["id"])
+        validate_surface(item)
         vector(item["color"], "Material RGBA", 4, 0, 1)
         if "emissive" in item:
             vector(item["emissive"], "Emission RGB", low=0, high=1)

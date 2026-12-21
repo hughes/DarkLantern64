@@ -1,5 +1,7 @@
 #define NOMINMAX
 #include <windows.h>
+#include <commdlg.h>
+#pragma comment(lib, "Comdlg32.lib")
 #include <algorithm>
 #include <chrono>
 #include <cctype>
@@ -344,7 +346,7 @@ class DemoEditor
                 Json args=Json::object();
                 if(id&&previewIds_.contains(*id)){selected_=previewIds_.at(*id);args["ids"]=Json::array({selected_});}
                 if(op=="select"){if(!id||!streamBoundsHandle_||*id!=*streamBoundsHandle_)ClearStreamBoundsHandle();selection_.clear();if(id&&previewIds_.contains(*id))selection_.insert(selected_);else if(!streamBoundsHandle_)selected_.clear();continue;}
-                if(id&&streamBoundsHandle_&&*id==*streamBoundsHandle_)continue;
+                if(id && (id==streamBoundsHandle_ || id==projectorHandle_))continue;
                 if(op=="add_box")AuthorCommand("add_blockout",args);
                 else if(op=="add_light")AuthorCommand("add_game_object",{{"kind","light"}});
                 else AuthorCommand(op=="duplicate"?"duplicate_entities":op=="delete"?"delete_entities":op,args);
@@ -436,6 +438,7 @@ class DemoEditor
     bool dirty_ = false, reloadPreview_ = false, structureDirty_ = false, captureEditor_ = false;
     int frame_ = 0, captureFrame_ = 0;
 
+#include "projectors.inc"
 #include "native_play.inc"
 #include "authoring.inc"
 #include "workspace.inc"
@@ -450,6 +453,7 @@ class DemoEditor
 #include "native_streaming.inc"
 #include "native_diagnostics.inc"
 #include "native_resources.inc"
+#include "native_performance.inc"
 #endif
 
     bool Busy() const { return job_.valid()||preparation_.valid(); }
@@ -498,9 +502,16 @@ class DemoEditor
                 "drop_selection","save_prefab","place_prefab","add_game_object","set_game_object","undo","redo","add_blockout","select_entities","transform_selection","group_entities","duplicate_entities","delete_entities","refresh_preview","add_floor","add_transition","set_transition","delete_transition","import_blender_scene","import_asset_pack","add_prop","set_entity","add_enemy","duplicate_enemy","add_waypoint","delete_entity","set_environment","set_material",
                 "set_preview_transform","get_animation","set_animation","focus_character","save","build","capture","get_layout","set_panel","reset_layout","get_project_status","get_streaming","get_render_diagnostics","refresh_render_diagnostics","select_resource_witness","assign_region","set_region","set_streaming","fit_region_bounds","create_region","rename_region","duplicate_region","delete_region","add_transition_pair","select_stream_bounds","move_stream_bounds","clear_stream_bounds","start_stream_preview","stop_stream_preview","inspect_stream_preview","step_stream_preview","set_stream_preview_camera","set_stream_preview_transport","select_stream_preview","start_play","stop_stream_preview","inspect_scene","query_play","set_play_debug","inspect_play","pause_play","step_play","restart_play","set_play_input","get_play_trace","export_replay","replay_play","reload","get_audio_memory","set_audio_config","recalculate_audio","quit"}}};
 #ifdef LE_BUI
-        for (const char* operation : {"set_area_editor", "split_area", "join_areas"})
+        for (const char* operation : {"set_area_editor", "split_area", "join_areas",
+                                      "get_level_performance", "benchmark_level", "set_performance_overlay"})
             session["operations"].push_back(operation);
 #endif
+        session["operations"].push_back("keep_test_start");
+        session["operations"].push_back("delete_test_start");
+        session["operations"].push_back("set_render_settings");
+        session["operations"].push_back("make_material_unique");
+        for (const char* operation : {"add_projector","set_projector","select_projector","delete_projector"})
+            session["operations"].push_back(operation);
         session.update(ProjectSessionIdentity());AtomicWrite(queue_/"session.json",session.dump(2));
     }
     void InvalidatePreviewAssets(const Json& cooked)
@@ -539,6 +550,7 @@ class DemoEditor
         streamDraft_=std::move(partition);streamSnapshot_=std::move(partitionSnapshot);
         streamSavedSha_=std::move(partitionSha);streamPath_=std::move(partitionPath);
         streamBoundsInputs_.clear();floorVertexInputs_.clear();
+        activeProjector_.clear();projectorHandle_.reset();projectorOpen_=false;projectorProxies_.clear();
         history_.Reset(AuthorSnapshot());selection_.clear();lastPreviewDraft_.clear();
         output_=output;scenePath_=scenePath;report_=report;catalog_=catalog;
         AdoptDiagnostics(AuthorSnapshot());
@@ -740,6 +752,9 @@ class DemoEditor
     {
         if (!job_.valid() || job_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
         auto result = job_.get();
+#ifdef LE_BUI
+        if (benchmarkRunning_) { FinishLevelBenchmark(result); return; }
+#endif
         if(result.project.is_object())for(const auto& warning:result.project.value("warnings",Json::array()))result.message+="\n"+warning.get<std::string>();
         status_ = result.message;
         if (!result.report.empty())
@@ -775,6 +790,18 @@ class DemoEditor
             }
             else { pendingAction_=Json::object(); actionRequestId_.clear(); }
         }
+#ifdef LE_BUI
+        if (benchmarkAfterSave_)
+        {
+            benchmarkAfterSave_ = false;
+            if (result.ok && !dirty_) { StartLevelBenchmark(); return; }
+            if (result.ok)
+            {
+                result.ok = false;
+                result.message = status_ = "Edited during save. Benchmark again to include the latest changes.";
+            }
+        }
+#endif
         if(!result.ok)ShowPanel("Build & Diagnostics");
         Respond(jobId_, result.ok, {{"message",result.message},{"report",result.report}});
         jobId_.clear();
@@ -823,6 +850,7 @@ class DemoEditor
                 scene.transforms[id] = PreviewTransform(entity->at("transform"));
                 previewTransforms_[id] = scene.transforms[id];
             }
+        BindProjectors(scene);
         BindCharacters(scene);
         BindStreamPreview(scene);
         scene.renderablesDirty = true;
@@ -1089,6 +1117,7 @@ class DemoEditor
     {
         if(engine_.IsPlaying())return;
         if (!scene_) return;
+        SyncProjectors(*scene_,true,projectorOpen_);
         for (const auto& [id, sourceId] : previewIds_)
         {
             if (id >= scene_->alive.size() || !scene_->alive[id]) continue;
@@ -1183,6 +1212,7 @@ class DemoEditor
             for (const auto& item : document_.at(group)) used.insert(item.at("id").get<std::string>());
         for (const char* group : {"assets","materials"})
             for (const auto& item : ResolvedDefinitions(group)) used.insert(item.at("id").get<std::string>());
+        for (const auto& item : document_.value("projectors", Json::array())) used.insert(item.at("id").get<std::string>());
         return used;
     }
     static std::string NewId(const Json& args, const char* key, const std::string& prefix, std::set<std::string>& used)
@@ -1476,6 +1506,12 @@ class DemoEditor
                     throw std::runtime_error(std::string(key) + (speed ? " must be 0.05-4" : " must be 0.1-128"));
             }
     }
+    bool HasMaterialUVs(const Json& entity) const
+    {
+        if (!report_.contains("material_uvs") || !entity.contains("model")) return true;
+        const std::string model = entity.at("model");
+        return report_.at("material_uvs").value(model,true);
+    }
     void SetEntity(const Json& args)
     {
         const std::string id = args.at("id");
@@ -1487,6 +1523,19 @@ class DemoEditor
         Json candidate = *entity;
         for (const auto& [key,value] : patch.items())
         {
+            if (key == "material")
+            {
+                if (!candidate.contains("model") || !value.is_string())
+                    throw std::runtime_error("Choose a material ID on a rendered object");
+                const auto definitions = ResolvedDefinitions("materials");
+                const auto found = std::find_if(definitions.begin(),definitions.end(),
+                    [&](const Json& material){ return material.at("id")==value; });
+                if (found == definitions.end()) throw std::runtime_error("Unknown material ID");
+                if (found->contains("texture") && !HasMaterialUVs(candidate))
+                    throw std::runtime_error("This mesh needs UV coordinates on every corner to use a texture");
+                candidate[key] = value;
+                continue;
+            }
             if (key == "loot_highlight")
             {
                 if (candidate.at("kind") != "static" || !candidate.contains("model") || !value.is_boolean())
@@ -1518,7 +1567,8 @@ class DemoEditor
         if (candidate.at("kind")=="guard" && patch.contains("enemy_type") && UsesTypeVisual(*entity))
         {
             const auto prefab=EnemyPrefab(candidate.at("enemy_type"));
-            candidate["model"]=prefab.at("model"); candidate["material"]=prefab.at("material");
+            candidate["model"]=prefab.at("model");
+            if (!patch.contains("material")) candidate["material"]=prefab.at("material");
         }
         CheckEnemy(candidate);
         if (candidate.value("model",std::string())!=entity->value("model",std::string()) ||
@@ -1568,6 +1618,60 @@ class DemoEditor
         for (auto& material : document_["materials"]) if (material["id"] == id) return &material;
         return nullptr;
     }
+    bool RenderAA() const
+    {
+        return document_.value("render_settings",Json::object()).value("hardware_aa",false);
+    }
+    std::string TextureDetailHint(const Json& material) const
+    {
+        if (!material.value("detail",false) || !material.contains("texture")) return {};
+        if (!report_.value("playable",true)) return "Extra detail is available on standalone ROM levels.";
+        const auto& texture = material.at("texture");
+        if (texture.value("format","RGBA16")!="RGBA16") return "Resident only. Choose RGBA16 for extra detail.";
+        if (material.at("color")[3]!=1) return "Resident only. Set surface alpha to 1 for extra detail.";
+        const std::string id = material.at("id");
+        if (!report_.contains("detail_advice") || !report_.at("detail_advice").contains(id) || dirty_)
+            return "Save + Cook checks the source image and reports the extra resolution here.";
+        const auto& advice = report_.at("detail_advice").at(id);
+        const std::string status = advice.at("status");
+        if (status=="streamed")
+        {
+            const auto& size = advice.at("size");
+            return "Near detail for static meshes: " + std::to_string(size[0].get<int>()) + " x " +
+                   std::to_string(size[1].get<int>()) + " (4 KiB page).";
+        }
+        if (status=="no_static_uvs") return "Resident only. Apply this to a static mesh with UVs.";
+        if (status=="nonopaque") return "Resident only. The source and all uses of this texture must be opaque.";
+        if (status=="no_larger_fit") return "Resident only. Use a larger source or reduce the resident size to 32 x 32 or less.";
+        return "Resident only. No additional detail survives conversion to RGBA16.";
+    }
+    void SetRenderSettings(const Json& patch)
+    {
+        if (!patch.is_object() || patch.size()!=1 || !patch.contains("hardware_aa") || !patch.at("hardware_aa").is_boolean())
+            throw std::runtime_error("Expected hardware_aa as a boolean");
+        document_["render_settings"]["hardware_aa"] = patch.at("hardware_aa");
+        dirty_ = true;
+    }
+    Json MakeMaterialUnique(const Json& args)
+    {
+        const std::string id = args.at("id");
+        Json* entity = Entity(id);
+        if (!entity || !entity->contains("material")) throw std::runtime_error("Select an object with a material");
+        const Json definitions = ResolvedDefinitions("materials");
+        if (definitions.size() >= AuthorLimit("materials",64)) throw std::runtime_error("Material limit reached");
+        for (auto copy : definitions)
+            if (copy.at("id") == entity->at("material"))
+            {
+                auto used = UsedIds();
+                for (const auto& prefab : PrefabCatalog()) used.insert(prefab.at("id").get<std::string>());
+                copy["id"] = NewId(args,"material",id+"-surface",used);
+                document_.at("materials").push_back(copy);
+                (*entity)["material"] = copy.at("id");
+                structureDirty_ = dirty_ = true;
+                return copy;
+            }
+        throw std::runtime_error("Unresolved material on " + id);
+    }
     void SetMaterial(const Json& args)
     {
         const std::string id = args.at("id");
@@ -1588,15 +1692,48 @@ class DemoEditor
                     if (!channel.is_number() || !std::isfinite(channel.get<float>()) || channel.get<float>() < 0 || channel.get<float>() > 1)
                         throw std::runtime_error("Material RGBA channels must be in 0..1");
             }
+            else if (key == "finish")
+            {
+                if (value!="matte" && value!="brass" && value!="steel")
+                    throw std::runtime_error("Choose matte, brass or steel");
+            }
+            else if (key == "polish")
+            {
+                if (!value.is_number() || !std::isfinite(value.get<double>()) || value.get<double>()<0 || value.get<double>()>1)
+                    throw std::runtime_error("Polish must be in 0..1");
+            }
+            else if (key == "detail" || key == "double_sided")
+            {
+                if (!value.is_boolean()) throw std::runtime_error(key+" must be a boolean");
+            }
             else if (key == "texture")
             {
-                if (value.is_null()) { candidate.erase(key); continue; }
+                if (value.is_null()) { candidate.erase(key); if (!patch.contains("detail")) candidate.erase("detail"); continue; }
                 if (!value.is_object() || !value.contains("uri") || !value.at("uri").is_string())
                     throw std::runtime_error("Texture requires a content-relative URI, width, height and format");
                 TextureFootprint(value);
             }
             else throw std::runtime_error("Unsupported material field: " + key);
             candidate[key] = value;
+        }
+        if (candidate.value("detail",false) && !candidate.contains("texture"))
+            throw std::runtime_error("Extra detail requires a texture");
+        if (candidate != *material && (patch.contains("finish") || patch.contains("polish") ||
+            (patch.contains("color") && candidate.value("finish","matte")!="matte"))) structureDirty_ = true;
+        if (candidate != *material && patch.contains("texture"))
+        {
+            if (candidate.contains("texture"))
+                for (const auto& row : document_.at("entities"))
+                    if (row.value("material","")==id && !HasMaterialUVs(row))
+                        throw std::runtime_error("A shared object has no UVs. Make this material unique first.");
+            for (const auto& light : document_.value("projectors",Json::array()))
+                if (light.value("texture","")==id)
+                {
+                    if (!candidate.contains("texture"))
+                        throw std::runtime_error("Choose another window pattern before removing its texture.");
+                    structureDirty_=true;
+                }
+            structureDirty_=true;
         }
         *material = candidate;
         dirty_ = true;
@@ -1721,6 +1858,12 @@ class DemoEditor
                 if (op == "set_area_editor" || op == "split_area" || op == "join_areas") {
                     Respond(id,true,NativeAreaCommand(op,args));continue;
                 }
+                if (op == "get_level_performance") { Respond(id,true,LevelPerformance()); continue; }
+                if (op == "set_performance_overlay") {
+                    SetPerformanceOverlay(args);
+                    Respond(id,true,LevelPerformance()); continue;
+                }
+                if (op == "benchmark_level") { BeginLevelBenchmark(args.value("all_starts",true),id); continue; }
 #endif
                 if(op=="get_project_status") {
                     if(args.contains("include_doctor")&&!args.at("include_doctor").is_boolean())throw std::runtime_error("include_doctor must be a boolean");
@@ -1739,6 +1882,7 @@ class DemoEditor
                     ShowPanel(name,args.value("visible",true)); Respond(id,true,Layout()); continue;
                 }
                 if (op == "reset_layout") { ResetWorkspace(); Respond(id,true,{{"scheduled",true}}); continue; }
+                if (op=="keep_test_start") { Respond(id,true,KeepTestStart(args)); continue; }
                 if (op=="inspect_scene"||op=="query_play"||op=="set_play_debug"||op=="inspect_play"||op=="get_play_trace"||op=="export_replay"||op=="stop_play"||op=="pause_play"||op=="restart_play"||op=="set_play_input"||op=="step_play"||op=="replay_play"||op=="start_play") {
                     if(Busy())throw std::runtime_error("Editor build is busy");
                     Respond(id,true,NativeCommand(op,args));continue;
@@ -1746,6 +1890,7 @@ class DemoEditor
                 if(engine_.IsPlaying()&&op!="capture"&&op!="quit")throw std::runtime_error("Stop native Play before authoring changes");
                 if (Busy()) throw std::runtime_error("Editor build is busy; inspect remains available");
                 if (!pendingAction_.empty()) throw std::runtime_error("A level action needs attention; inspect remains available");
+                if(op=="delete_test_start"){Respond(id,true,DeleteTestStart(args.at("id")));continue;}
                 if(op=="refresh_render_diagnostics"){RefreshDraft();Respond(id,true,RenderDiagnostics(true));}
                 else if(op=="select_resource_witness")Respond(id,true,SelectResourceWitness(args));
                 else if(op=="pick_editor") {
@@ -1789,8 +1934,12 @@ class DemoEditor
                 else if (op == "duplicate_enemy") Respond(id,true,DuplicateEnemy(args));
                 else if (op == "add_waypoint") Respond(id,true,AddWaypoint(args));
                 else if (op == "delete_entity") Respond(id,true,DeleteEntity(args));
+                else if (op=="add_projector" || op=="set_projector" || op=="select_projector" || op=="delete_projector")
+                    Respond(id,true,ProjectorCommand(op,args));
                 else if (op == "set_environment") { SetEnvironment(args.at("patch")); Respond(id,true,{{"environment",document_["environment"]},{"dirty",true},{"validation","pending save"}}); }
                 else if (op == "set_material") { SetMaterial(args); Respond(id,true,{{"material",*Material(args.at("id"))},{"dirty",true},{"validation","pending save"}}); }
+                else if (op == "make_material_unique") Respond(id,true,{{"material",MakeMaterialUnique(args)},{"dirty",true}});
+                else if (op == "set_render_settings") { SetRenderSettings(args.at("patch")); Respond(id,true,{{"render_settings",document_.at("render_settings")},{"dirty",true}}); }
                 else if (op == "set_preview_transform") { SetPreviewTransform(args); Respond(id,true,{{"entity",*Entity(args.at("id"))},{"dirty",dirty_}}); }
                 else if (op == "set_animation") { SetAnimation(args); Respond(id,true,AnimationState()); }
                 else if (op == "focus_character") { FocusCharacter(args.at("id").get<std::string>()); Respond(id,true,AnimationState()); }
@@ -2287,6 +2436,8 @@ class DemoEditor
     {
 
         ImGui::BeginDisabled(Busy());
+        bool aa = RenderAA();
+        if (ImGui::Checkbox("Hardware antialiasing (ROM)",&aa)) SetRenderSettings({{"hardware_aa",aa}});
         if (!document_.contains("environment"))
         {
 
@@ -2294,6 +2445,7 @@ class DemoEditor
         }
         else
         {
+            DrawProjectorControls();
             const Json environment = document_.at("environment");
             for (const auto& [key,label] : std::vector<std::pair<const char*,const char*>>{
                 {"ambient","Shadow fill RGB"},{"moon_color","Moon RGB"},{"fog_color","Distant fog RGB"},
@@ -2339,8 +2491,45 @@ class DemoEditor
         if (!material) return;
         const std::string origin=DefinitionOrigin(id);
         ImGui::TextWrapped("%s (%s)",id.c_str(),origin.empty()?"level material":"linked shared material");
+        const bool hasUVs = HasMaterialUVs(*Entity(selected_));
+        if (!hasUVs) ImGui::TextWrapped("Mesh has no complete UVs. Showing untextured materials.");
+        if (ImGui::BeginCombo("Use material",id.c_str()))
+        {
+            for (const auto& entry : definitions)
+            {
+                if (!hasUVs && entry.contains("texture")) continue;
+                const std::string key = entry.at("id");
+                if (ImGui::Selectable(key.c_str(),key==id))
+                    try { SetEntity({{"id",selected_},{"patch",{{"material",key}}}}); }
+                    catch (const std::exception& error) { status_=error.what(); }
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("Make unique for this object"))
+        {
+            try { MakeMaterialUnique({{"id",selected_}}); }
+            catch (const std::exception& error) { status_=error.what(); }
+            return;
+        }
         if (!origin.empty()) ImGui::TextWrapped("Source: %s. Edit this resource, then Save + Cook or reopen the level to refresh. The level retains its link.",origin.c_str());
         ImGui::BeginDisabled(!origin.empty());
+        bool both=material->value("double_sided",true);
+        if (ImGui::Checkbox("Draw both sides (ROM)",&both)) SetMaterial({{"id",id},{"patch",{{"double_sided",both}}}});
+        const std::string finish = material->value("finish","matte");
+        if (ImGui::BeginCombo("Finish",finish.c_str()))
+        {
+            for (const char* option : {"matte","brass","steel"})
+                if (ImGui::Selectable(option,finish==option))
+                    SetMaterial({{"id",id},{"patch",{{"finish",option}}}});
+            ImGui::EndCombo();
+        }
+        if (finish!="matte")
+        {
+            float polish = material->value("polish",.8f);
+            if (ImGui::SliderFloat("Polish",&polish,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp))
+                SetMaterial({{"id",id},{"patch",{{"polish",polish}}}});
+            ImGui::TextWrapped("Use a light tint. Check moving highlights in Build > Run level in Ares.");
+        }
         const auto& color = material->at("color");
         float rgba[4] = {color[0],color[1],color[2],color[3]};
         if (ImGui::ColorEdit4("Surface RGBA",rgba))
@@ -2355,6 +2544,10 @@ class DemoEditor
         if (material->contains("texture"))
         {
             Json texture = material->at("texture");
+            bool detail = material->value("detail",false);
+            if (ImGui::Checkbox("Stream extra detail (ROM)",&detail))
+                SetMaterial({{"id",id},{"patch",{{"detail",detail}}}});
+            if (detail) ImGui::TextWrapped("%s",TextureDetailHint(*material).c_str());
             ImGui::TextWrapped("Texture: %s",texture.at("uri").get<std::string>().c_str());
             if (ImGui::BeginCombo("Pixel format",texture.value("format","RGBA16").c_str()))
             {

@@ -634,6 +634,9 @@ void BuildNativeDiagnostics()
         nativeUi_.Choice(
             panel, "Test start", starts, [this] { return testStart_; },
             [this](const std::string& value) { testStart_ = value; });
+        NativeBuildPerformance(panel);
+        nativeUi_.Button(panel,"Remove selected test start",[this]{ DeleteTestStart(testStart_); },
+            [this]{ return NativeStreamEditable() && ResidentPerformanceAvailable() && testStart_!="default"; });
         nativeUi_.Button(panel, "Restore workspace",
                          [this]
                          {

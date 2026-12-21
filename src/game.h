@@ -19,6 +19,17 @@ typedef struct {
     float radius, intensity;
     DlVec3 color; /* linear RGB; all zero preserves legacy white lights */
 } DlLight;
+
+/* Presentation only. A parallel beam ends on the horizontal plane
+ * through target. Width runs across the beam, height along its footprint.
+ * Optional RGBA5551 glass runs from the near edge to the far edge. */
+#define DL_MAX_PROJECTORS 4
+#define DL_PROJECTOR_SIZE 32
+typedef struct {
+    DlVec3 position, target, color;
+    float width, height, intensity, shaft, dust, shadow, softness, open_intensity;
+    const uint16_t *transmission;
+} DlProjector;
 typedef struct {
     DlVec3 center, half_size;
     float yaw; /* radians; collision proxies remain upright */
@@ -95,6 +106,10 @@ typedef struct {
 } DlModelInstance;
 
 typedef struct { const char *path; uint16_t width, height; } DlTexture;
+typedef enum { DL_FINISH_MATTE, DL_FINISH_BRASS, DL_FINISH_STEEL } DlFinish;
+/* Optional model-order table. Two materials can share a sprite while
+ * requesting different levels of detail or different surface finishes. */
+typedef struct { uint8_t finish, polish, detail; } DlSurface;
 typedef struct {
     bool enabled; /* false preserves the first playable's scalar lighting */
     DlVec3 ambient, moon_direction, moon_color; /* direction points toward moon */
@@ -174,6 +189,9 @@ typedef struct {
     int floor_count;
     const DlQueryCache *query_cache; /* NULL retains scalar queries */
     const char *renderer_source_sha256; /* canonical authored source bound to renderer diagnostics */
+    const DlSurface *surfaces; /* NULL retains the legacy material defaults */
+    const DlProjector *projectors;
+    int projector_count;
 } DlLevel;
 
 /* Optional scratch for one resident scene with immutable lights and collision

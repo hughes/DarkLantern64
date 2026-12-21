@@ -42,6 +42,17 @@ int main(void){
         CHECK(fabsf(near-dl_loot_highlight_lift(t+3.6f,3,0))<.000001f);
     }
     CHECK(dl_loot_highlight_lift(1.8f,3,0)-dl_loot_highlight_lift(0,3,0)>.639f);
-    puts("render shading: packed normal transforms, tangent orthogonality, bounded pulse and distance fade passed");
+    DlSurface brass={DL_FINISH_BRASS,255,0},steel={DL_FINISH_STEEL,255,0},rough={DL_FINISH_BRASS,0,0};
+    DlVec3 lit={52,52,52},moon={0,0,1},side={0,.7f,1},back={0,0,-1},zero={0};
+    DlVec3 gold=dl_metal_color(brass,lit,moon,moon,moon);
+    DlVec3 silver=dl_metal_color(steel,lit,moon,moon,moon);
+    CHECK(gold.x>gold.y&&gold.y>gold.z&&silver.x<silver.y&&silver.y<silver.z);
+    CHECK(gold.x>dl_metal_color(brass,lit,moon,side,moon).x+50);
+    CHECK(gold.x>dl_metal_color(rough,lit,moon,moon,moon).x+50);
+    CHECK(gold.x==dl_metal_color(brass,lit,back,moon,moon).x);
+    CHECK(dl_metal_color(brass,zero,moon,moon,moon).x==0);
+    CHECK(isfinite(dl_metal_color(steel,lit,moon,zero,moon).x));
+    CHECK(dl_metal_color((DlSurface){0},lit,moon,moon,moon).x==lit.x);
+    puts("render shading: packed normals, tangent orthogonality, loot pulse and directional metals passed");
     return 0;
 }

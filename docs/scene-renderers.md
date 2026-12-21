@@ -49,9 +49,11 @@ Model order, framebuffer ownership and retirement fences are preserved.
   fades in and out over 16 steps and can reverse mid-fade. Missing storage
   or invalid page data leaves the resident sprite available.
 
-These options intentionally change the image. The ordinary build keeps both
-off. Meridian's authored detail, brass, moon shafts, guard shadows and palette
-transitions remain scene-specific. Lantern Lab owns its texture bindings.
+The ordinary build reads [material and image settings](editor-materials.md)
+from the level. Unspecified options stay off. Use `--no-hardware-aa` or
+`--no-detail-pages` to compare against a level with these options enabled.
+Meridian retains its dedicated texture, metal and lighting passes. Lantern
+Lab owns its texture bindings.
 
 ## Reproducing a comparison
 
@@ -70,7 +72,11 @@ The district uses its own continuous route, movement, frame, service, heap
 and audio checks. A completed route can still fail the timing check.
 No emulator result certifies original hardware.
 
-## Measured results
+## Initial renderer comparison
+
+The [subsequent Sponza study](sponza-study.md#resident-hybrid-performance)
+measured the faster resident path, including a complete mission route. The
+table below preserves the first comparison that led to that work.
 
 The [recorded comparisons](evidence/scene-renderers.json) include ROM, build,
 source and log hashes. Each timing pair used the same authored content,

@@ -174,6 +174,11 @@ class CompileLevelTests(unittest.TestCase):
             report = compiler.compile_level(source, output, ROOT/"content")
             self.assertEqual(report["version"], 2)
             self.assertEqual(report["counts"]["models"], sum("model" in e for e in self.level["entities"]))
+            costs = [report["mesh_budgets"][e["model"]] for e in self.level["entities"] if "model" in e]
+            for key in ("triangles", "vertices"):
+                self.assertEqual(sum(mesh[key] for mesh in costs), report["counts"]["instanced_"+key])
+            for mesh in costs:
+                self.assertTrue(all(a <= b for a,b in zip(mesh["minimum"], mesh["maximum"])))
 
     def test_invalid_build_preserves_previous_artifacts(self):
         with tempfile.TemporaryDirectory() as td:

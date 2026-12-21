@@ -171,7 +171,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
               meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
               meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False,
-              scene_hybrid=None, hardware_aa=False, scene_detail=False):
+              scene_hybrid=None, hardware_aa=None, scene_detail=None):
     scene_default = default_scene_hybrid(renderer, bundle=bundle, meridian=meridian, lantern_lab=lantern_lab)
     if scene_hybrid is None:
         scene_hybrid = scene_default
@@ -472,13 +472,25 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         if renderer == "t3d":
             t3d_library = build_library(sdk, **tiny3d_options)
     content = catalog["levels"][0]["content"]
+    # Resolve authored defaults from the same cooked snapshot as the ROM.
+    # VI filtering is a display-wide setting, so a bundle uses one AA mode.
+    # Explicit comparison flags override the source in either direction.
+    settings = [item["content"].get("render_settings", {}) for item in catalog["levels"]
+                if item["content"].get("playable", True) and renderer == "t3d" and not (meridian or lantern_lab)]
+    if hardware_aa is None:
+        hardware_aa = any(s.get("hardware_aa") for s in settings)
+    authored_detail = scene_detail is None
+    if authored_detail:
+        scene_detail = any(s.get("detail") for s in settings)
+    scene_metals = any(s.get("metals") for s in settings)
+    scene_projectors = any(s.get("projectors") for s in settings)
     detail_report = None
     if scene_detail:
         try:
             from detail_pages import prepare as prepare_pages
         except ModuleNotFoundError:
             from tools.detail_pages import prepare as prepare_pages
-        detail_header, detail_report = prepare_pages(catalog, bundle_output, work)
+        detail_header, detail_report = prepare_pages(catalog, bundle_output, work, authored_only=authored_detail)
         if detail_report["page_count"]:
             catalog["rom_assets"].append(dict(kind="detail", **{
                 key: detail_report[key] for key in ("path", "bytes", "sha256")}))
@@ -552,10 +564,16 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         common += ["-DDL_RENDER_HYBRID=1", "-DDL_RENDER_PRELIT=1"]
     if hardware_aa and not meridian:
         common += ["-DDL_RENDER_AA=1"]
+    if scene_metals:
+        common += ["-DDL_RENDER_METALS=1"]
+    if scene_projectors:
+        common += ["-DDL_RENDER_PROJECTORS=1"]
     if scene_detail:
         extra_headers.append(detail_header)
         if detail_report["page_count"]:
             common += ["-DDL_RENDER_DETAIL=1"]
+            if authored_detail:
+                common += ["-DDL_RENDER_AUTHORED_DETAIL=1"]
     if meridian:
         common += ["-DDL_MERIDIAN=1"]
         if meridian_hybrid:
@@ -954,6 +972,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
     report = {"signature": signature, "compiler": compiler_version, "sdk": str(sdk),
               "renderer": renderer, "renderer_dependency": renderer_dependency, "kernel_flags": kernel_flags,
               "scene_hybrid": scene_hybrid, "hardware_aa": hardware_aa or meridian,
+              "scene_metals": scene_metals, "scene_projectors": scene_projectors,
               "scene_detail": scene_detail, "detail_pages": detail_report,
               "source_sha256": source_sha256, "rom": str(rom.relative_to(ROOT)),
               "rom_bytes": rom.stat().st_size, "rom_sha256": rom_sha256,
@@ -1173,10 +1192,10 @@ def main():
     fixtures.add_argument("--meridian", action="store_true", help="Build the standalone Meridian Chamber with dust")
     parser.add_argument("--hybrid", action=argparse.BooleanOptionalAction,
                         help="Use static packets and the prelit overlay (default for standalone Tiny3D levels and Meridian)")
-    parser.add_argument("--hardware-aa", action="store_true",
-                        help="Use RDP coverage and VI antialiasing on Tiny3D scenes (already on for Meridian)")
-    parser.add_argument("--detail-pages", action="store_true",
-                        help="Cook and stream extra texture detail for eligible scene materials")
+    parser.add_argument("--hardware-aa", action=argparse.BooleanOptionalAction,
+                        help="Override authored RDP coverage and VI antialiasing (always on for Meridian)")
+    parser.add_argument("--detail-pages", action=argparse.BooleanOptionalAction,
+                        help="Override authored detail choices for all eligible materials")
     parser.add_argument("--moonlab", action="store_true", help="Use with --meridian to compare live window lighting and guard shadows")
     parser.add_argument("--lantern-patches", type=int, choices=(1, 2), default=1,
                         help="Split the Lantern Lab wall across independently fitted palettes")

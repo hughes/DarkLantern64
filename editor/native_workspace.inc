@@ -289,6 +289,7 @@ std::string NativeWorkspaceSignature() const
     return Json{{"source", source_.filename().string()},
                 {"selection", selected_},
                 {"selected", selected},
+                {"projector", activeProjector_},
                 {"revision", history_.Revision()},
                 {"entities", document_.contains("entities") ? document_.at("entities").size() : 0},
                 {"materials", document_.contains("materials") ? document_.at("materials").size() : 0},
@@ -370,9 +371,15 @@ void BuildNativeMenu(BKNode* header)
         {{"Transform mode", "Ctrl+T", {}, !playing, -1, std::move(modes)},
          {"Collision proxies", "", [this] { debugCollision_ = !debugCollision_; }, true, debugCollision_ ? 1 : 0},
          {"Guard sight", "", [this] { debugSight_ = !debugSight_; }, true, debugSight_ ? 1 : 0},
+         {"Geometry heatmap", "", [this] { TogglePerformanceOverlay("geometry"); },
+          ResidentPerformanceAvailable() && !playing, performanceOverlay_ == "geometry" ? 1 : 0},
+         {"Light overlap", "", [this] { TogglePerformanceOverlay("lights"); },
+          ResidentPerformanceAvailable() && !playing, performanceOverlay_ == "lights" ? 1 : 0},
          {"Restore default workspace", "", [this] { ResetWorkspace(); }, !playing && !NativeConfirmation()}});
     nativeUi_.Menu(header, "Build",
                    {{"Build ROM", "", [this] { Save(true); }, !locked},
+                    {dirty_ ? "Save + benchmark level in Ares" : "Benchmark level in Ares", "",
+                     [this] { BeginLevelBenchmark(true); }, !locked && ResidentPerformanceAvailable()},
                     {"Run level in Ares", "", [this] { Save(true, {}, "level"); }, !locked},
                     {"Run game menu in Ares", "", [this] { Save(true, {}, "menu"); }, !locked},
                     {"Build diagnostics...", "", [this] { ShowPanel("Build & Diagnostics"); },
@@ -396,6 +403,9 @@ void BuildNativeMenu(BKNode* header)
         nativeUi_.Button(header, "Step", [this] { engine_.StepPlayMode(); }, [this] { return engine_.IsPlayPaused(); });
         nativeUi_.Button(header, "Restart", [this] { NativeCommand("restart_play", Json::object()); });
         nativeUi_.Button(header, "Stop", [this] { engine_.ExitPlayMode(); });
+        if (ResidentPerformanceAvailable())
+            nativeUi_.Button(header, "Keep test start + stop", [this] { KeepTestStart(Json::object()); },
+                             [this] { return CanKeepTestStart(); });
         nativeUi_.Button(header, nativeRuntimePanel_ == "Play Inspector" ? "Hide inspector" : "Inspect",
                          [this] { ShowPanel("Play Inspector", nativeRuntimePanel_ != "Play Inspector"); });
     }
@@ -673,6 +683,8 @@ void FinishNativeWorkspace(NativeEditorHost& host)
                 selected = id;
                 break;
             }
+        if (selected || !selected_.empty()) projectorHandle_.reset();
+        else if (projectorHandle_) selected = projectorHandle_;
         engine_.SetEditorSelection(Busy() ? std::nullopt : streamBoundsHandle_ ? streamBoundsHandle_ : selected);
     }
     for (auto& [id, area] : nativePanels_)
@@ -784,7 +796,7 @@ void ConfigureNativeWorkspace()
         nativeScreen_ = nullptr;
     };
     nativeExtension_->overlay = [this](uint32_t id, BKNode* node, BuiRaster* raster, const int* rect)
-    { NativeStreamOverlay(id, node, raster, rect); };
+    { NativePerformanceOverlay(id, raster, rect); NativeStreamOverlay(id, node, raster, rect); };
     nativeExtension_->viewportEvent = [this](uint32_t id, BKNode* node, const BKCustomEvent& event)
     { return NativeConfirmation() || NativeStreamViewportEvent(id, node, event); };
     nativeExtension_->selectionChanged = [this](std::optional<EntityId> id, int mods)
@@ -794,8 +806,9 @@ void ConfigureNativeWorkspace()
         Defer(
             [this, id, mods]
             {
-                if (streamBoundsHandle_ && id == streamBoundsHandle_)
+                if ((streamBoundsHandle_ && id == streamBoundsHandle_) || (projectorHandle_ && id == projectorHandle_))
                     return;
+                projectorHandle_.reset();
                 ClearStreamBoundsHandle();
                 if (!id || !previewIds_.contains(*id))
                 {

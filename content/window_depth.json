@@ -1,0 +1,2920 @@
+{
+  "version": 2,
+  "title": "01  Layered roofs",
+  "views": [
+    {
+      "id": "slide-0",
+      "position": [
+        -1.2,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-1",
+      "position": [
+        -0.8,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-2",
+      "position": [
+        -0.4,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-3",
+      "position": [
+        0,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-4",
+      "position": [
+        0.4,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-5",
+      "position": [
+        0.8,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "slide-6",
+      "position": [
+        1.2,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "at-sill",
+      "position": [
+        0.55,
+        0,
+        1.19
+      ],
+      "yaw": 180,
+      "pitch": -16
+    }
+  ],
+  "test_starts": [
+    {
+      "id": "slide-0",
+      "position": [
+        -1.2,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0,
+      "label": "Left"
+    },
+    {
+      "id": "slide-6",
+      "position": [
+        1.2,
+        0,
+        3.32
+      ],
+      "yaw": 180,
+      "pitch": 0,
+      "label": "Right"
+    },
+    {
+      "id": "at-sill",
+      "position": [
+        0.55,
+        0,
+        1.19
+      ],
+      "yaw": 180,
+      "pitch": -16,
+      "label": "At the sill"
+    }
+  ],
+  "environment": {
+    "ambient": [
+      0.09,
+      0.114,
+      0.2
+    ],
+    "moon_direction": [
+      0.3,
+      0.68,
+      -0.77
+    ],
+    "moon_color": [
+      0.37,
+      0.57,
+      1
+    ],
+    "moon_intensity": 0.56,
+    "exposure": 1,
+    "fog_color": [
+      0.04,
+      0.08,
+      0.17
+    ],
+    "fog_near": 61,
+    "fog_far": 64,
+    "sky_top": [
+      0.02,
+      0.04,
+      0.13
+    ],
+    "sky_bottom": [
+      0.12,
+      0.18,
+      0.29
+    ]
+  },
+  "assets": [
+    {
+      "id": "room-mesh-tiles",
+      "uri": "window_study/room-tiles.obj"
+    },
+    {
+      "id": "room-mesh-walnut",
+      "uri": "window_study/room-walnut.obj"
+    },
+    {
+      "id": "room-mesh-ebony",
+      "uri": "window_study/room-ebony.obj"
+    },
+    {
+      "id": "room-mesh-filigree",
+      "uri": "window_study/room-filigree.obj"
+    },
+    {
+      "id": "room-mesh-damask",
+      "uri": "window_study/room-damask.obj"
+    },
+    {
+      "id": "room-mesh-stone",
+      "uri": "window_study/room-stone.obj"
+    },
+    {
+      "id": "room-mesh-brass",
+      "uri": "window_study/room-brass.obj"
+    },
+    {
+      "id": "room-mesh-gold",
+      "uri": "window_study/room-gold.obj"
+    },
+    {
+      "id": "room-mesh-wax",
+      "uri": "window_study/room-wax.obj"
+    },
+    {
+      "id": "room-mesh-flame",
+      "uri": "window_study/room-flame.obj"
+    },
+    {
+      "id": "room-mesh-glass",
+      "uri": "window_study/room-glass.obj"
+    },
+    {
+      "id": "room-mesh-leather",
+      "uri": "window_study/room-leather.obj"
+    },
+    {
+      "id": "room-mesh-vellum",
+      "uri": "window_study/room-vellum.obj"
+    },
+    {
+      "id": "room-mesh-manuscript",
+      "uri": "window_study/room-manuscript.obj"
+    },
+    {
+      "id": "mesh-quay-slate",
+      "uri": "window_study/quay-slate.obj"
+    },
+    {
+      "id": "mesh-quay-walk",
+      "uri": "window_study/quay-walk.obj"
+    },
+    {
+      "id": "mesh-quay-stone",
+      "uri": "window_study/quay-stone.obj"
+    },
+    {
+      "id": "mesh-quay-wharf",
+      "uri": "window_study/quay-wharf.obj"
+    },
+    {
+      "id": "mesh-quay-shops-0",
+      "uri": "window_study/quay-shops-0.obj"
+    },
+    {
+      "id": "mesh-quay-water-0",
+      "uri": "window_study/quay-water-0.obj"
+    },
+    {
+      "id": "mesh-quay-shops-1",
+      "uri": "window_study/quay-shops-1.obj"
+    },
+    {
+      "id": "mesh-quay-water-1",
+      "uri": "window_study/quay-water-1.obj"
+    },
+    {
+      "id": "mesh-quay-shops-2",
+      "uri": "window_study/quay-shops-2.obj"
+    },
+    {
+      "id": "mesh-quay-water-2",
+      "uri": "window_study/quay-water-2.obj"
+    },
+    {
+      "id": "mesh-roof-0-0",
+      "uri": "window_study/roof-0-0.obj"
+    },
+    {
+      "id": "mesh-roof-0-1",
+      "uri": "window_study/roof-0-1.obj"
+    },
+    {
+      "id": "mesh-roof-1-1",
+      "uri": "window_study/roof-1-1.obj"
+    },
+    {
+      "id": "mesh-roof-2-1",
+      "uri": "window_study/roof-2-1.obj"
+    },
+    {
+      "id": "mesh-roof-2-0",
+      "uri": "window_study/roof-2-0.obj"
+    },
+    {
+      "id": "mesh-stars",
+      "uri": "window_study/stars.obj"
+    },
+    {
+      "id": "mesh-sky-1-0",
+      "uri": "window_study/sky-1-0.obj"
+    },
+    {
+      "id": "mesh-sky-1-1",
+      "uri": "window_study/sky-1-1.obj"
+    },
+    {
+      "id": "mesh-sky-1-2",
+      "uri": "window_study/sky-1-2.obj"
+    },
+    {
+      "id": "mesh-sky-1-3",
+      "uri": "window_study/sky-1-3.obj"
+    },
+    {
+      "id": "mesh-sky-0-0",
+      "uri": "window_study/sky-0-0.obj"
+    },
+    {
+      "id": "mesh-sky-0-1",
+      "uri": "window_study/sky-0-1.obj"
+    },
+    {
+      "id": "mesh-sky-0-2",
+      "uri": "window_study/sky-0-2.obj"
+    },
+    {
+      "id": "mesh-sky-0-3",
+      "uri": "window_study/sky-0-3.obj"
+    },
+    {
+      "id": "mesh-sky-2-0",
+      "uri": "window_study/sky-2-0.obj"
+    },
+    {
+      "id": "mesh-sky-2-1",
+      "uri": "window_study/sky-2-1.obj"
+    },
+    {
+      "id": "mesh-sky-2-2",
+      "uri": "window_study/sky-2-2.obj"
+    },
+    {
+      "id": "mesh-sky-2-3",
+      "uri": "window_study/sky-2-3.obj"
+    },
+    {
+      "id": "mesh-sky-3-0",
+      "uri": "window_study/sky-3-0.obj"
+    },
+    {
+      "id": "mesh-sky-3-1",
+      "uri": "window_study/sky-3-1.obj"
+    },
+    {
+      "id": "mesh-sky-3-2",
+      "uri": "window_study/sky-3-2.obj"
+    },
+    {
+      "id": "mesh-sky-3-3",
+      "uri": "window_study/sky-3-3.obj"
+    },
+    {
+      "id": "mesh-sky-4-0",
+      "uri": "window_study/sky-4-0.obj"
+    },
+    {
+      "id": "mesh-sky-4-1",
+      "uri": "window_study/sky-4-1.obj"
+    },
+    {
+      "id": "mesh-sky-4-2",
+      "uri": "window_study/sky-4-2.obj"
+    },
+    {
+      "id": "mesh-sky-4-3",
+      "uri": "window_study/sky-4-3.obj"
+    }
+  ],
+  "materials": [
+    {
+      "id": "room-mat-walnut",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-walnut.png",
+        "width": 64,
+        "height": 32,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "room-mat-tiles",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-tiles.png",
+        "width": 32,
+        "height": 32,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "room-mat-damask",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-damask.png",
+        "width": 32,
+        "height": 32,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "room-mat-filigree",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-filigree.png",
+        "width": 32,
+        "height": 16,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "room-mat-manuscript",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-manuscript.png",
+        "width": 32,
+        "height": 32,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "room-mat-ebony",
+      "color": [
+        0.145,
+        0.124,
+        0.14,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-stone",
+      "color": [
+        0.38,
+        0.355,
+        0.34,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-brass",
+      "color": [
+        0.71,
+        0.452,
+        0.168,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-gold",
+      "color": [
+        0.92,
+        0.65,
+        0.31,
+        1
+      ],
+      "emissive": [
+        0.18,
+        0.09,
+        0.01
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-wax",
+      "color": [
+        0.9,
+        0.725,
+        0.472,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.114,
+        0.025
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-flame",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        0.925,
+        0.56
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-glass",
+      "color": [
+        0.4,
+        0.2,
+        0.04,
+        1
+      ],
+      "emissive": [
+        0.86,
+        0.55,
+        0.18
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-vellum",
+      "color": [
+        0.8,
+        0.635,
+        0.36,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "room-mat-leather",
+      "color": [
+        0.5,
+        0.095,
+        0.047,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false
+    },
+    {
+      "id": "mat-quay-slate",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-slate.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-walk",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-walk.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-stone",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-stone.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-wharf",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-wharf.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-shops-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-shops-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-water-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-water-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-shops-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-shops-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-water-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-water-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-shops-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-shops-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-water-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-water-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-roof-0-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/roof-0-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-roof-0-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/roof-0-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-roof-1-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/roof-1-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-roof-2-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/roof-2-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-roof-2-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/roof-2-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-stars",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/stars.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-1-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-1-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-1-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-1-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-1-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-1-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-1-3",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-1-3.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-3",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-3.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-3",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-3.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-3",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-3.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-3",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-3.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "id": "reader",
+      "kind": "spawn",
+      "transform": {
+        "position": [
+          0,
+          0,
+          3.32
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-solid-floor",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          -0.1,
+          2.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.55,
+          0.1,
+          2.3
+        ]
+      }
+    },
+    {
+      "id": "room-solid-ceiling",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          3.75,
+          2.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.55,
+          0.1,
+          2.3
+        ]
+      }
+    },
+    {
+      "id": "room-solid-back",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          1.825,
+          4.699999999999999
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.55,
+          1.825,
+          0.1
+        ]
+      }
+    },
+    {
+      "id": "room-solid-left",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -2.65,
+          1.825,
+          2.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.1,
+          1.825,
+          2.3
+        ]
+      }
+    },
+    {
+      "id": "room-solid-left-jamb",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -2.235,
+          1.825,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.315,
+          1.825,
+          0.06
+        ]
+      }
+    },
+    {
+      "id": "room-solid-right",
+      "kind": "static",
+      "transform": {
+        "position": [
+          2.65,
+          1.825,
+          2.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.1,
+          1.825,
+          2.3
+        ]
+      }
+    },
+    {
+      "id": "room-solid-right-jamb",
+      "kind": "static",
+      "transform": {
+        "position": [
+          2.235,
+          1.825,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.315,
+          1.825,
+          0.06
+        ]
+      }
+    },
+    {
+      "id": "room-solid-window",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          1.825,
+          -0.07
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.92,
+          1.825,
+          0.03
+        ]
+      }
+    },
+    {
+      "id": "room-solid-desk",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          0.375,
+          0.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.55,
+          0.375,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "room-light-wick",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -1.28,
+          1.346,
+          0.48
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.41,
+        0.094
+      ],
+      "radius": 2.15,
+      "intensity": 3.8
+    },
+    {
+      "id": "room-light-blue",
+      "kind": "light",
+      "transform": {
+        "position": [
+          0.76,
+          2.03,
+          0.48
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        0.22,
+        0.49,
+        1
+      ],
+      "radius": 3.7,
+      "intensity": 1.25
+    },
+    {
+      "id": "room-light-pendant",
+      "kind": "light",
+      "transform": {
+        "position": [
+          0.45,
+          2.79,
+          3.58
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.52,
+        0.19
+      ],
+      "radius": 3.9,
+      "intensity": 2.35
+    },
+    {
+      "id": "room-tiles",
+      "kind": "static",
+      "model": "room-mesh-tiles",
+      "material": "room-mat-tiles",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-walnut",
+      "kind": "static",
+      "model": "room-mesh-walnut",
+      "material": "room-mat-walnut",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-ebony",
+      "kind": "static",
+      "model": "room-mesh-ebony",
+      "material": "room-mat-ebony",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-filigree",
+      "kind": "static",
+      "model": "room-mesh-filigree",
+      "material": "room-mat-filigree",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-damask",
+      "kind": "static",
+      "model": "room-mesh-damask",
+      "material": "room-mat-damask",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-stone",
+      "kind": "static",
+      "model": "room-mesh-stone",
+      "material": "room-mat-stone",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-brass",
+      "kind": "static",
+      "model": "room-mesh-brass",
+      "material": "room-mat-brass",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-gold",
+      "kind": "static",
+      "model": "room-mesh-gold",
+      "material": "room-mat-gold",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-wax",
+      "kind": "static",
+      "model": "room-mesh-wax",
+      "material": "room-mat-wax",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-flame",
+      "kind": "static",
+      "model": "room-mesh-flame",
+      "material": "room-mat-flame",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-glass",
+      "kind": "static",
+      "model": "room-mesh-glass",
+      "material": "room-mat-glass",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-leather",
+      "kind": "static",
+      "model": "room-mesh-leather",
+      "material": "room-mat-leather",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-vellum",
+      "kind": "static",
+      "model": "room-mesh-vellum",
+      "material": "room-mat-vellum",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "room-manuscript",
+      "kind": "static",
+      "model": "room-mesh-manuscript",
+      "material": "room-mat-manuscript",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-slate",
+      "kind": "static",
+      "material": "mat-quay-slate",
+      "model": "mesh-quay-slate",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-walk",
+      "kind": "static",
+      "material": "mat-quay-walk",
+      "model": "mesh-quay-walk",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-stone",
+      "kind": "static",
+      "material": "mat-quay-stone",
+      "model": "mesh-quay-stone",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-wharf",
+      "kind": "static",
+      "material": "mat-quay-wharf",
+      "model": "mesh-quay-wharf",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-shops-0",
+      "kind": "static",
+      "material": "mat-quay-shops-0",
+      "model": "mesh-quay-shops-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-water-0",
+      "kind": "static",
+      "material": "mat-quay-water-0",
+      "model": "mesh-quay-water-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-shops-1",
+      "kind": "static",
+      "material": "mat-quay-shops-1",
+      "model": "mesh-quay-shops-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-water-1",
+      "kind": "static",
+      "material": "mat-quay-water-1",
+      "model": "mesh-quay-water-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-shops-2",
+      "kind": "static",
+      "material": "mat-quay-shops-2",
+      "model": "mesh-quay-shops-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-water-2",
+      "kind": "static",
+      "material": "mat-quay-water-2",
+      "model": "mesh-quay-water-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "roof-0-0",
+      "kind": "static",
+      "material": "mat-roof-0-0",
+      "model": "mesh-roof-0-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "roof-0-1",
+      "kind": "static",
+      "material": "mat-roof-0-1",
+      "model": "mesh-roof-0-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "roof-1-1",
+      "kind": "static",
+      "material": "mat-roof-1-1",
+      "model": "mesh-roof-1-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "roof-2-1",
+      "kind": "static",
+      "material": "mat-roof-2-1",
+      "model": "mesh-roof-2-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "roof-2-0",
+      "kind": "static",
+      "material": "mat-roof-2-0",
+      "model": "mesh-roof-2-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stars",
+      "kind": "static",
+      "material": "mat-stars",
+      "model": "mesh-stars",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-1-0",
+      "kind": "static",
+      "material": "mat-sky-1-0",
+      "model": "mesh-sky-1-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-1-1",
+      "kind": "static",
+      "material": "mat-sky-1-1",
+      "model": "mesh-sky-1-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-1-2",
+      "kind": "static",
+      "material": "mat-sky-1-2",
+      "model": "mesh-sky-1-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-1-3",
+      "kind": "static",
+      "material": "mat-sky-1-3",
+      "model": "mesh-sky-1-3",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-0-0",
+      "kind": "static",
+      "material": "mat-sky-0-0",
+      "model": "mesh-sky-0-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-0-1",
+      "kind": "static",
+      "material": "mat-sky-0-1",
+      "model": "mesh-sky-0-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-0-2",
+      "kind": "static",
+      "material": "mat-sky-0-2",
+      "model": "mesh-sky-0-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-0-3",
+      "kind": "static",
+      "material": "mat-sky-0-3",
+      "model": "mesh-sky-0-3",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-0",
+      "kind": "static",
+      "material": "mat-sky-2-0",
+      "model": "mesh-sky-2-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-1",
+      "kind": "static",
+      "material": "mat-sky-2-1",
+      "model": "mesh-sky-2-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-2",
+      "kind": "static",
+      "material": "mat-sky-2-2",
+      "model": "mesh-sky-2-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-3",
+      "kind": "static",
+      "material": "mat-sky-2-3",
+      "model": "mesh-sky-2-3",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-0",
+      "kind": "static",
+      "material": "mat-sky-3-0",
+      "model": "mesh-sky-3-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-1",
+      "kind": "static",
+      "material": "mat-sky-3-1",
+      "model": "mesh-sky-3-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-2",
+      "kind": "static",
+      "material": "mat-sky-3-2",
+      "model": "mesh-sky-3-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-3",
+      "kind": "static",
+      "material": "mat-sky-3-3",
+      "model": "mesh-sky-3-3",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-0",
+      "kind": "static",
+      "material": "mat-sky-4-0",
+      "model": "mesh-sky-4-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-1",
+      "kind": "static",
+      "material": "mat-sky-4-1",
+      "model": "mesh-sky-4-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-2",
+      "kind": "static",
+      "material": "mat-sky-4-2",
+      "model": "mesh-sky-4-2",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-3",
+      "kind": "static",
+      "material": "mat-sky-4-3",
+      "model": "mesh-sky-4-3",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

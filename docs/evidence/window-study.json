@@ -1,0 +1,489 @@
+{
+  "experiment": "The Belfry",
+  "emulator": "Ares, 8 MiB, NTSC, isolated settings",
+  "start_utc": "2026-12-21T23:33:04Z",
+  "playable": {
+    "rom_sha256": "98583092f15c6758ecfe3e823876319b244a33a19a0158f087f070e13286b2a8",
+    "rom_bytes": 802816,
+    "build_id": "a7e73e6cb77851e6db8e232f7d1bf0e1a76dbe7a2682d2417a8b85aa83b55f73",
+    "project_sha256": "cd1aacbc959314aae3b0b0598030460052f43f7afe265620e2a97b672f1c61a5",
+    "default_start": "window-depth",
+    "default_timing": {
+      "work_ms": {
+        "average_ms": 2.89626,
+        "p50_ms": 2.74251,
+        "p95_ms": 4.57244,
+        "max_ms": 7.63618
+      },
+      "frames": 360,
+      "submitted": 1560,
+      "presented": 360,
+      "repeats": 0,
+      "presented_fps": 59.82614,
+      "log_sha256": "fc1cb3b5aa0c9197672fb689d9b7a1c23889e359696036f6c95255c4b8b95fbe"
+    }
+  },
+  "authoring_sha256": {
+    "art/window_study/belfry.png": "317b88d82a8c2f02416d256cd92d06a7449d373fae742b4fefa5103220c52622",
+    "art/window_study/gables.png": "7b281d6240ebb51de590750225d5d4ebd1035685183380bcf0f51154704f13d5",
+    "tests/test_window_study.py": "34515bc6abc486bef0ca9380c78ffed13de8fb16ace74a4a2da3d924cc37460a",
+    "tools/window_motion.py": "9bfbdba9736b74a07165f525cd9b4863915a3ec7ed921d0bdbc2d0d33029f740",
+    "tools/window_quay.py": "2eea0a54f4e3733c06c739662cde9a5c6ab85328598dd64e6d3fd8b33d009392",
+    "tools/window_room.py": "4bdc2654522c190f2611a429d1b8341e22b6c254cf1a9152b7c65d5668e4d5bb",
+    "tools/window_study.py": "8149def724f67e1d9f1480694e7c3e506ff304fbb7477a1d781d2c62ff9ab8bf"
+  },
+  "timing": "Stationary default gameplay, 512x240 AA and dedither. Two warmup windows then six measured. CPU work excludes display wait. No console timings.",
+  "motion": "320x240 pre-VI capture diagnostics. Normalized correlation of 15x15 RGB patches at spawn against the same rows after a 1.20 m positive X strafe. Integer offsets up to 44 pixels. Positive right.",
+  "patches_xy": {
+    "clock": [
+      101,
+      93
+    ],
+    "gable": [
+      79,
+      90
+    ]
+  },
+  "scenes": {
+    "flat": {
+      "source_sha256": "2006a26048e67ff0a15d8a057463ea7475c1b25f84c3e16fb79658e1332c80f7",
+      "content_sha256": "802d9670a57e3b21463d46f5668e764972fd24cba675564e4f9a4a15a51e90bf",
+      "capture_rom_sha256": "26c54c82e455f58c45823c882b0b6057022bfaf6e4c4d8c967fb00bfb23e6be2",
+      "timing_rom_sha256": "502c847cb080d42519c5a8e10a4fab13a7407650f6f7dc476cc264597218af1f",
+      "compiled_geometry_bytes": 42666,
+      "lighting_bytes": 30898,
+      "level_triangles": 1683,
+      "exterior_triangles": 651,
+      "exterior_tiles": 31,
+      "exterior_decoded_bytes": 79360,
+      "exterior_sprite_bytes": 83576,
+      "heap_peak_bytes": 1774752,
+      "timing": {
+        "work_ms": {
+          "average_ms": 2.70004,
+          "p50_ms": 2.49299,
+          "p95_ms": 3.00311,
+          "max_ms": 5.97126
+        },
+        "frames": 360,
+        "submitted": 1401,
+        "presented": 360,
+        "repeats": 0,
+        "presented_fps": 59.82618,
+        "log_sha256": "6999f7b13bb145054f9c6ba991fc58e8953a9edb9c6969f57a32888e11299946"
+      },
+      "motion": {
+        "clock": {
+          "dx_px": -4,
+          "correlation": 0.99957
+        },
+        "gable": {
+          "dx_px": -4,
+          "correlation": 0.98468
+        }
+      },
+      "capture_sha256": {
+        "slide-0": "1dc3acbf80a4edfaaaf4abda7903fa769f2c4f47ffc870b00238cf9c430019f2",
+        "slide-1": "a6b0cbd8c4ebbc0385b4544bd9514e69fb49fd80fa9c16a2399c395a2c936f46",
+        "slide-2": "1f49b8ddf78f7fd6253a20b9d876726ca3024fc8cfe167fc7d1a5af6bd95fb6f",
+        "slide-3": "bd08618df0fc9b31dc2070af35a62f3bf441611d769ea93d7fd1192770494158",
+        "slide-4": "050822efbe43d76680372bd96dc2512b8b187854aefa07b898d170bf5d98f4b6",
+        "slide-5": "4e89cd978b041da9af687c814599902a768aa2b3f45badebd04e95f1202b874d",
+        "slide-6": "badfbf1d2e2f6e63043a678714bf9bf5400609baf61454a5c3d5859cd6b3f722",
+        "at-sill": "2f54ff15068d31e5ea965db6564a96818ad7c5e368c8ba07d7418160731b0d7f"
+      },
+      "sweep_rom_sha256": [
+        "26c54c82e455f58c45823c882b0b6057022bfaf6e4c4d8c967fb00bfb23e6be2",
+        "d6643eb9eedb2790dab69b04617821ba2f7388084bd1bc9c4bdae613cea727f7",
+        "820bbe07819e7ccf3fa87df0bf5fb8103201b41954cf3578efeef8634f11a919",
+        "99eb02c3ed3015f3dcab8ec83251bcf4adc59e384017668001e4fed87fcd71e6"
+      ]
+    },
+    "depth": {
+      "source_sha256": "c46534e9939ce7aafe80c458d942ff7a253a0ef1648c4f43ceda516560643da2",
+      "content_sha256": "c1d9da658041d8c7288741dc708f24e17f3209656b9a4831ab47fbbd8afa0b0f",
+      "capture_rom_sha256": "b372c6f47905cd5cdfb9df64690f7d415f77a5f74029739b38d158a17dc9ff2b",
+      "timing_rom_sha256": "0e87bb594497da1e25c4e6c284b78d1733ee67b74de27a2421b0053b110ad4d4",
+      "compiled_geometry_bytes": 47040,
+      "lighting_bytes": 33820,
+      "level_triangles": 1842,
+      "exterior_triangles": 810,
+      "exterior_tiles": 36,
+      "exterior_decoded_bytes": 92160,
+      "exterior_sprite_bytes": 97056,
+      "heap_peak_bytes": 1833840,
+      "timing": {
+        "work_ms": {
+          "average_ms": 2.97517,
+          "p50_ms": 2.83447,
+          "p95_ms": 4.6019,
+          "max_ms": 7.67812
+        },
+        "frames": 360,
+        "submitted": 1560,
+        "presented": 360,
+        "repeats": 0,
+        "presented_fps": 59.82619,
+        "log_sha256": "b1a57d8270321c7491019c1c6d43094dfc5c450af7ae9a86a5e443cd2ae0a093"
+      },
+      "motion": {
+        "clock": {
+          "dx_px": -4,
+          "correlation": 0.99772
+        },
+        "gable": {
+          "dx_px": -9,
+          "correlation": 0.98214
+        }
+      },
+      "capture_sha256": {
+        "slide-0": "ba46f7edfb79a2d92a2d50d29c717b93f66905832709c4adab392a6bd811f8ee",
+        "slide-1": "ac4dedbc982a868789d6db3b3c1d0eeec3ab27d6d27773edd08b7b33a4ccd951",
+        "slide-2": "592da99e617ccea7a6c21e379cec630616e5e95c50aa5e427bc78b45a3366d11",
+        "slide-3": "adebd009d23e0f8f52fd7f8d22158badad66529a1f34a224d3407807076cf091",
+        "slide-4": "6e327493a78bf432566c3dbc3be44bfd4d951a249bc564e5b351952f861ef983",
+        "slide-5": "d7d9d5957aaebdfe7efb44173c7ebe4efcc89afe3981ec15f41a5def818e11e4",
+        "slide-6": "fdb27729b52b27e5650092435ffb1a458242e2f517e26706063807691bf33e26",
+        "at-sill": "719f3d81ff95058e09b7f4412ce751f11916bbe2a15aab0656a00ae21697ce2e"
+      },
+      "sweep_rom_sha256": [
+        "b372c6f47905cd5cdfb9df64690f7d415f77a5f74029739b38d158a17dc9ff2b",
+        "db108e64dbed0fae517571acb7c4d80bc007f5c3f56cdf94b7d483d30670028f",
+        "aaf1a286cf53ff6626158a08f39ba177b642e948233347806661a342a2f13a72",
+        "ba6aa8f8acd3e8fc46003200c517683b381a671b6e7d93213b8b4bf1c7ad64b5"
+      ]
+    }
+  },
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "settings_sha256": "ed7f4923c07b3bfea5e7c113ee3d86e683d2f1980696f6220751c8983a55ed0c",
+  "comparison_sha256": "0342495ba52d50c1ff2874e608e12459efe2e2b3fe0ed99cb45de86f261aff0b",
+  "movie_sha256": "aea864a72b30ebbe07944a83826f4fb13ab85847e2fdf2b040969b6b6a09d9a4",
+  "sill_comparison": {
+    "old-views": {
+      "rom_sha256": "3540ae2d87793a37836355ceefa421feaa5a992a2b5375ed6c27920ef15d46ee",
+      "scene_with_extra_views_sha256": "69cd722c84974689e2c60769adfdc07568b0e2a36340b02ebf52826765b2d9ef",
+      "shots": [
+        {
+          "id": "close",
+          "position": [
+            0.55,
+            0,
+            1.18
+          ],
+          "yaw": 180,
+          "pitch": -10,
+          "image_sha256": "dfe7d3be2f31cc0c61cbac227ff3abf6320876d45459387ed208646844daf807"
+        },
+        {
+          "id": "look-down",
+          "position": [
+            0.55,
+            0,
+            1.18
+          ],
+          "yaw": 180,
+          "pitch": -24,
+          "image_sha256": "23180ad624f6159f4830db9280ac4778e2fa1dc7e75dddfa2c686fd0a82b3720"
+        },
+        {
+          "id": "over",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": -53,
+          "image_sha256": "2492e21dc2636c3f564bf8dcd26acc3c1864de72e42401ab30664fd345b52807"
+        },
+        {
+          "id": "down",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": -70,
+          "image_sha256": "9bcfe3df5fd837580679499e90207bf3430d0088a7ee05b2a054d226502fb60f"
+        },
+        {
+          "id": "sky",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": 65,
+          "image_sha256": "b0c7554abdef80b6ce08683920b44750b038289712bf93b415839f7c0593a09f"
+        },
+        {
+          "id": "jamb",
+          "position": [
+            1.64,
+            0.75,
+            0.15
+          ],
+          "yaw": 225,
+          "pitch": -38,
+          "image_sha256": "69bfa76800a7152da58d4b7d46e289765d6dcb73c859b16395361102d58fa483"
+        },
+        {
+          "id": "far-left",
+          "position": [
+            -1.3,
+            0,
+            1.18
+          ],
+          "yaw": 126,
+          "pitch": -12,
+          "image_sha256": "f51375159ae7684b033881888a70b851f3d758e5b3df559418fd3daa519762e6"
+        },
+        {
+          "id": "overlook",
+          "position": [
+            0,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "image_sha256": "482b132c0859dcdd5b76f445d20a20c036da2c2a8fd3641da373261ba5a05037"
+        }
+      ]
+    },
+    "quay-views": {
+      "rom_sha256": "bc1fcd6437cc8099ab5569ad944c83547bea072eab754ccf32aca385debbb188",
+      "scene_with_extra_views_sha256": "223b1bc44bdf7917f4fc87707970325bd8fdf69d92e25025a864ec2a34a119ae",
+      "shots": [
+        {
+          "id": "close",
+          "position": [
+            0.55,
+            0,
+            1.18
+          ],
+          "yaw": 180,
+          "pitch": -10,
+          "image_sha256": "021ccb8cabcf35f300fd229b2c4917fd7a96e254af19a19583415aec3297cf6f"
+        },
+        {
+          "id": "look-down",
+          "position": [
+            0.55,
+            0,
+            1.18
+          ],
+          "yaw": 180,
+          "pitch": -24,
+          "image_sha256": "4f183473388be3ba2f9f2f316f51ff82a88037062b7eb326d6dabe3268069db0"
+        },
+        {
+          "id": "over",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": -53,
+          "image_sha256": "c59355882b9d7e974db4d99b82d9537fd83ae4b9c9e1615cb94edd79e516b246"
+        },
+        {
+          "id": "down",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": -70,
+          "image_sha256": "cc78960c108d8db9782c4ded74623dd562a16ac89a7de1f74f7360bf1d3de535"
+        },
+        {
+          "id": "sky",
+          "position": [
+            0,
+            0.75,
+            0.15
+          ],
+          "yaw": 180,
+          "pitch": 65,
+          "image_sha256": "b57a379a78a5ed69b17acb967689331aef0c2accca86d1dc4bc99eb88216cadf"
+        },
+        {
+          "id": "jamb",
+          "position": [
+            1.64,
+            0.75,
+            0.15
+          ],
+          "yaw": 225,
+          "pitch": -38,
+          "image_sha256": "f6ae0391312c1e54ec2f6519218bdfc293573896f8e13bd38ca7706b0c03735a"
+        },
+        {
+          "id": "far-left",
+          "position": [
+            -1.3,
+            0,
+            1.18
+          ],
+          "yaw": 126,
+          "pitch": -12,
+          "image_sha256": "725b59f9596451ac91a34e91ed943a32ebd5259ea4440dd1d0e65c1dfe6e8303"
+        },
+        {
+          "id": "overlook",
+          "position": [
+            0,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "image_sha256": "adebd009d23e0f8f52fd7f8d22158badad66529a1f34a224d3407807076cf091"
+        }
+      ]
+    },
+    "comparison_sha256": "bc99b46e88892c64ccaaf5a2512f8ec5bbf3bdf79695a8dbda2d58eecc3b98d4",
+    "original_playable_sha256": "24c96110b242c20f16c3ee7331f903b37a4e11fff0f61157db064f8a8a239558",
+    "original_motion": {
+      "clock": {
+        "dx_px": -11,
+        "correlation": 0.99908
+      },
+      "gable": {
+        "dx_px": -31,
+        "correlation": 0.8512
+      }
+    },
+    "original_timing": {
+      "work_ms": {
+        "average_ms": 2.38991,
+        "p50_ms": 2.22249,
+        "p95_ms": 2.57139,
+        "max_ms": 5.37803
+      },
+      "frames": 360,
+      "submitted": 1178,
+      "presented": 360,
+      "repeats": 0,
+      "presented_fps": 59.8262,
+      "log_sha256": "195823a8471ee043524ca09ed24854b1370a41848b198fb79831548495ffd991"
+    },
+    "original_heap_bytes": 1663336,
+    "video_sha256": "c845afcb99f5100a164ee8d459e05f7c023abf42e24a00df722315488ed56db8",
+    "original_sweep_rom_sha256": [
+      "5556d41f65e8dc549c9f212e5b331924eb566276e2740dbe8035aa580ea8d79c",
+      "6544d2fb7687d9db000c476990b9ce859b25cde780c2db0b27c07fb529b487c4",
+      "d77a0628b80c079e0325af8d087fcbc4dd1d3df3bddee70918b7035573ce40b5",
+      "f3a13eb3fed504870243165acab63fe51bcb6cadc0f50e6a43a0cc862fa56718"
+    ]
+  },
+  "tests": [
+    {
+      "test": "city-test-benchmark_level",
+      "tests_run": 7,
+      "source_sha256": "a19f4b969195f048163cbe78a6fee0b1b87e55ae05f57dc66b80a41dd8573713",
+      "run_id": "382969fe73e2415c95d5180901a78cc4"
+    },
+    {
+      "test": "city-test-bundle",
+      "tests_run": 24,
+      "source_sha256": "a19f4b969195f048163cbe78a6fee0b1b87e55ae05f57dc66b80a41dd8573713",
+      "run_id": "50c06e66841d4e8b9f42ea6fe2da71a4"
+    },
+    {
+      "test": "city-test-capture_ares",
+      "tests_run": 10,
+      "source_sha256": "a19f4b969195f048163cbe78a6fee0b1b87e55ae05f57dc66b80a41dd8573713",
+      "run_id": "016d9d391335419d89a6d730c40a4b87"
+    },
+    {
+      "test": "city-test-cook_textures",
+      "tests_run": 12,
+      "source_sha256": "a19f4b969195f048163cbe78a6fee0b1b87e55ae05f57dc66b80a41dd8573713",
+      "run_id": "6ba11f054b714fada54c24e6b658b027"
+    },
+    {
+      "test": "city-tests",
+      "tests_run": 5,
+      "source_sha256": "a19f4b969195f048163cbe78a6fee0b1b87e55ae05f57dc66b80a41dd8573713",
+      "run_id": "1f23f52293344099a7ab9f09c7873d9d"
+    }
+  ],
+  "coverage": {
+    "scope": "Host check of authored exterior fronts. Each sample needs a front-facing triangle within 58 m from the opening. No rasterization or VI simulation.",
+    "origins": [
+      [
+        -1.83,
+        0.76,
+        0
+      ],
+      [
+        1.83,
+        0.76,
+        0
+      ],
+      [
+        -1.83,
+        2.02,
+        0
+      ],
+      [
+        1.83,
+        2.02,
+        0
+      ],
+      [
+        0,
+        3.08,
+        0
+      ],
+      [
+        0,
+        1.5,
+        0
+      ],
+      [
+        0,
+        2.25,
+        0
+      ]
+    ],
+    "yaw_pitch_degrees_from_forward": [
+      -89,
+      89
+    ],
+    "step_degrees": 1,
+    "samples_per_origin": 32041,
+    "results": {
+      "depth": {
+        "uncovered": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "scene_sha256": "c46534e9939ce7aafe80c458d942ff7a253a0ef1648c4f43ceda516560643da2"
+      },
+      "flat": {
+        "uncovered": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "scene_sha256": "2006a26048e67ff0a15d8a057463ea7475c1b25f84c3e16fb79658e1332c80f7"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "The Belfry  /  Window study",
+  "levels": [
+    {
+      "id": "window-depth",
+      "source": "window_depth.json"
+    },
+    {
+      "id": "window-flat",
+      "source": "window_flat.json"
+    }
+  ]
+}

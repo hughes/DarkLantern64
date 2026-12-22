@@ -1,5 +1,14 @@
 # Editable art sources
 
+## Canal Gallery
+
+Open [Canal.blend](window_study/Canal.blend) to edit the six architectural
+parts of the waterfront. Keep each object's `capture_box` tag. The
+[bake guide](../docs/gallery-bake.md#rebuild) explains how to turn the
+edited scene into color and depth captures, then rebuild the ROM.
+The separate [Belfry study](../docs/window-study.md) uses two painted
+plates in the same directory.
+
 ## Guard model and animation
 
 Open [guard.blend](guard.blend) and follow the [Blender export guide](../docs/guard-animation-prototype.md#edit-and-export-in-blender).

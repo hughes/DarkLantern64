@@ -1,0 +1,44 @@
+[
+  {
+    "start": "gallery-painted",
+    "project_sha256": "f445221653ce67e8ad55e44e3b78cb70bcd12e7e76aa26b15721450b92eb0caf",
+    "rom_bytes": 950272,
+    "rom_sha256": "f40c1cace9db285e16b91be6db131f40fc07c830138b36aa9e11955a98f7432b",
+    "build_id": "34292d60d938605747516eca17e236bfcaed656499ea7f7ca432f332b7099631",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"01  Blender impostors\" meshes=64 models=64 colliders=10 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "log_sha256": "5399f8af575930e3748bb395cf05b28895555efa30ca4bed74be6b65b9497116",
+    "video": {
+      "vis": 361,
+      "presents": 361,
+      "repeats": 0,
+      "ticks": 282850746,
+      "tracked": true,
+      "max_gap_vis": 1,
+      "max_interval_ms": 17.051456,
+      "seconds": 6.034149248,
+      "native_refresh_hz": 59.82616358381462,
+      "presented_fps": 59.82616358381462
+    }
+  },
+  {
+    "start": "window-depth",
+    "project_sha256": "f445221653ce67e8ad55e44e3b78cb70bcd12e7e76aa26b15721450b92eb0caf",
+    "rom_bytes": 802816,
+    "rom_sha256": "f8c8e1cfe4c096b12a5e5d52f6706ea2e6bf27af34b61d8cf015223e42f62028",
+    "build_id": "39ee533d9fe636562216f2a19e6130d18a1d44420a543304b015487e8f1bfd01",
+    "boot": "DL64 boot_ok memory=8388608 scene=\"01  Layered roofs\" meshes=50 models=50 colliders=9 version=2 world=3d renderer=rsp-tiny3d depth=hardware",
+    "log_sha256": "ae3fe0f3b0eca14f9108bca7abd79fdc0d7c87852ca31fd616366fa882032fc9",
+    "video": {
+      "vis": 360,
+      "presents": 360,
+      "repeats": 0,
+      "ticks": 282066920,
+      "tracked": true,
+      "max_gap_vis": 1,
+      "max_interval_ms": 17.032384,
+      "seconds": 6.017427626666667,
+      "native_refresh_hz": 59.826228470889106,
+      "presented_fps": 59.826228470889106
+    }
+  }
+]

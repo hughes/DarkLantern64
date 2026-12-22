@@ -1,0 +1,426 @@
+{
+  "source": "ff321e60c3126e8883e06e720b5449e267ade7a84b4dd4447577d4455a47f098",
+  "blender": "5.3.1",
+  "boxes": [
+    {
+      "id": "crown",
+      "min": [
+        -3.614315986633301,
+        8.538000106811523,
+        -1.1299999952316284
+      ],
+      "max": [
+        1.294316291809082,
+        13.569999694824219,
+        5.28000020980835
+      ],
+      "triangles": 125806,
+      "faces": {
+        "front": {
+          "rgb": "79df33e3a46dba51d57cd64417d1f4f70bf34611fc187e41602bae0633b4404e",
+          "z16": "10a9b3f6919b2c04e2fc616709651f1fa9b9bd4d4d2d79236dc40f86415dfd87",
+          "size": [
+            279,
+            363
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "e79e1506de4b7f967c687f110e10b16c98e50c05c93bc78cd1d975c581285647",
+          "z16": "41cec2391cbd853e055f23ecf3ca907deb79e713c97db8d67ada338495c0fedd",
+          "size": [
+            286,
+            363
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "2934b00efbef2e5ec1fbede30841c9caddbebb77c26bdf5cc45a8581b331ee37",
+          "z16": "bb73bd12444ae900f2ceb363ea72e7283c71b04127f4388833dc0e3ad5e3ca22",
+          "size": [
+            286,
+            363
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "cfaf87cf867423be9ccee1d4816ee821c950b9e466a6faa4ed5efed80333d614",
+          "z16": "0f14b19540768174b016e2c245370a6531b759ab56c0bdddad0a3c1916675252",
+          "size": [
+            122,
+            158
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "4897c92179bdb5fde63a3743a4b07c88bfc1c703cd6855d6485d3a1f0706e18b",
+          "z16": "5dd3d1c9ca87bba6846c6ac2356123ac525f2d04c37828ceb13a2892d50987c1",
+          "size": [
+            122,
+            125
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "8f4000db3fb6c51e206a2163f77acec522918b5049a3e0914f10cc12ed596b54",
+          "z16": "c9954ff7c73e56a6099f90dee29065f45b08a20a3bf62e3bff86b681df5aa269",
+          "size": [
+            122,
+            125
+          ],
+          "scale": 24
+        }
+      }
+    },
+    {
+      "id": "guild",
+      "min": [
+        -14.33899974822998,
+        17.459999084472656,
+        -4.25
+      ],
+      "max": [
+        -8.56100082397461,
+        21.604999542236328,
+        5.5
+      ],
+      "triangles": 123795,
+      "faces": {
+        "front": {
+          "rgb": "6f0241255a709c8eb3e81478a0e66cc046bc8866bfbebdbffa0e311c3a2adf65",
+          "z16": "280c60cfdea01afce3581c6e7dbdbca865399fa5e5b553dcfa357b602220b79a",
+          "size": [
+            328,
+            550
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "66b28490ef3739f6f0fbd037abbaef3ce47f4ff9f2bfcd604a183377c659b4b1",
+          "z16": "8d92528e8e2ed87cfa9eb40b040336d595323387c85b582d785e68de115e2a4a",
+          "size": [
+            237,
+            550
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "2fbdbdcb5975990ba063ff486e15ee8b6b52aba17dd0a365e221e22942c52827",
+          "z16": "71afc157af299a8ba5668094b50aab8d4f23635ae644d2d3e0c2b62e38d47bb1",
+          "size": [
+            237,
+            550
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "17ce2e95369e01ff7fc5e488dd2de3e06ccfe400dc9e0063a13b89ef1355effd",
+          "z16": "893702da18278de02158289cb56b8ef47dee9af48070d0d594845446f62d7329",
+          "size": [
+            143,
+            238
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "fe0195753983f79f65c3e3f8e039f0d1216d44b75ad9af33f51a8f9fcc9c4ebf",
+          "z16": "0b81f160ec8dbefa64ce0f3a3ddefa950645bb91767f2e7f846046480cc8b474",
+          "size": [
+            143,
+            104
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "2eb348357dcf0b25febf96780862339d5c69e499398320268fc361705b3aac5c",
+          "z16": "3fe159355176e5316bf9e18b259b489780eb94064d0664549605de452f1f71c0",
+          "size": [
+            143,
+            104
+          ],
+          "scale": 24
+        }
+      }
+    },
+    {
+      "id": "guild-wing",
+      "min": [
+        -9.069999694824219,
+        18.042499542236328,
+        -4.25
+      ],
+      "max": [
+        -2.5299999713897705,
+        22.309999465942383,
+        2.2100000381469727
+      ],
+      "triangles": 37492,
+      "faces": {
+        "front": {
+          "rgb": "3e1dc364a5b5e5d3dfd113557799cbe2ec536aa152d56f7ab93d3d1332bcb55b",
+          "z16": "a58492c90709968b8c7f99ad4bc4d1cd70e13ef647fc20f3177ca6f5127a90d6",
+          "size": [
+            371,
+            366
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "57985379ffd1ce3b80de7fd1d38b0936ac619f76b6bf2c75af5847c9009e2aa6",
+          "z16": "2417bd45eab58286189b795686db7de1f0da1cebc8160d4ecd6981c0e123e475",
+          "size": [
+            243,
+            366
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "06ba7b83912cd5dc801d177ef5c0f1b3fb5b04251181bbcc16c0d2382afbf622",
+          "z16": "2089d28e175567ac7027ae154889dc5c4662d37fa4c6048acb0486f590421759",
+          "size": [
+            243,
+            366
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "47d4a0017af21359734194a706c68dffee13354215a4d99876bf036fc82764f7",
+          "z16": "3981bb998a9a046cdc8819f01a444fcb0cf3ca0adb2ccc95edd382a31d3640f8",
+          "size": [
+            161,
+            160
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "18ffba50dc2d3ef8d7eface087dcbb6fb7c96fff93c4fe63f234aa69c96c4ec1",
+          "z16": "06ad663a671963e5f93e7832396d128685e0550031d6f7ccaed6aee5551e4dd2",
+          "size": [
+            161,
+            107
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "d9279b5a408b0a7a15308fcbbc800427c82f7a735aa5148c225b66ec1e790dff",
+          "z16": "9112cf77fa92caf2125ef68c3f0fc3ea4c40109a9efd9cae4f1eb4c72d95025e",
+          "size": [
+            161,
+            107
+          ],
+          "scale": 24
+        }
+      }
+    },
+    {
+      "id": "lock",
+      "min": [
+        -3.180000066757202,
+        8.737062454223633,
+        -7.96150016784668
+      ],
+      "max": [
+        0.8600000143051147,
+        13.229999542236328,
+        -0.7835000157356262
+      ],
+      "triangles": 47324,
+      "faces": {
+        "front": {
+          "rgb": "415dae562f1c81579e3b7f6766ee41ec4bff81bcb9f3511e6922c3ad49776f6f",
+          "z16": "098f8f485aeb71996809c535de47eeb4ceba88b6bfa49b8ca3143cc58a3dc563",
+          "size": [
+            231,
+            406
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "b8933e1b142d39b414387b32fd1262a4652527ae9f0c6dc170cd10e532713f71",
+          "z16": "1148a5483bcd7cc866f1b07f2ba03b668c7b5c7b4cebe74dfefd22fbec2c61ae",
+          "size": [
+            256,
+            406
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "1fb3dce846b2ad8df51c169c5c7c9c9a3b1c243feb578c7cd5fabfb419d7d80d",
+          "z16": "633919650d47ab5db3592bd04ae276973aec85e48f9634a67c121f1e993aa47e",
+          "size": [
+            256,
+            406
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "3ff0ce18149d5668e68d7e4bfca25f609013e311da336e03283ffd8f1f39d24c",
+          "z16": "ed9fedde8d662ff39e6fe370b1556831fab0b5493665e2c64fda9a39f7156e64",
+          "size": [
+            101,
+            177
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "d0aea84a5b1947f2ac23258893e44246d9201e8e2257b6cd2e220e5b3288bf5b",
+          "z16": "50842cbe8936e8ab6ac738fb70a3ee5bd6c1a95516338838dc8646346003bd7b",
+          "size": [
+            101,
+            112
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "6b1e46e7a4e36b03e9d34e27a7ead08ab7dcfaeea39ed04c5994750a5cfa9606",
+          "z16": "1848816aaffaae180043f4a3c6a4b121da649c1c4a2f24d4a07f6425ea3f81e1",
+          "size": [
+            101,
+            112
+          ],
+          "scale": 24
+        }
+      }
+    },
+    {
+      "id": "oriel",
+      "min": [
+        6.759999752044678,
+        16.720998764038086,
+        -4.25
+      ],
+      "max": [
+        12.4399995803833,
+        21.434999465942383,
+        4.75
+      ],
+      "triangles": 68756,
+      "faces": {
+        "front": {
+          "rgb": "05cda82282250b72d844b33176eeb9e565f2f5ef247a0151fbe1563d2b2c2874",
+          "z16": "7f1981f1c0dbf4544848ee8c4ebfa387ba62cbbce6596a8304b493410b4c1d4f",
+          "size": [
+            323,
+            508
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "ed13a8ef20bce3bb0249c99b68bcca293409099913ca455ec29cc2bb70261003",
+          "z16": "6572103fc3ac786cf3007df5d9271edc0e52df86ace918d27507bea4c3329d3e",
+          "size": [
+            268,
+            508
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "106fc3df57a900eccdf47018dec7eceec69cd1f0385fd302c5b82a9466ac92db",
+          "z16": "a91b50704a2a4f900ab0b9a248482b99103a6d941d37ed9fe927b39f0bd83ed2",
+          "size": [
+            268,
+            508
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "4fb5bcd0eb6c3b86654f912166bbfba477019b7f5c088b535cb0f8f0066bd7f9",
+          "z16": "4a56c539444e269c198ca6d21ee1027c93be2214d3579847e3de65506e2f7bba",
+          "size": [
+            141,
+            220
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "071c2004e55deec12abca109147fe21bfc76158be1f76dd005a67b5bdd8ae414",
+          "z16": "bdef07e40389ffb3e70e13d355584b584634d38851d4ea2744a3b64b9a35f242",
+          "size": [
+            141,
+            118
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "859d86ad5e4d4f8acb6a708626d9cb200a1144dc1afa19071e9cfe0ce5c2f4be",
+          "z16": "80ec97b8c97c3524609098fa106953dbdf75637fbf7f28fa475b6d9d3733a726",
+          "size": [
+            141,
+            118
+          ],
+          "scale": 24
+        }
+      }
+    },
+    {
+      "id": "oriel-wing",
+      "min": [
+        0.9049999713897705,
+        17.842498779296875,
+        -4.25
+      ],
+      "max": [
+        7.494999885559082,
+        22.110000610351562,
+        2.060000419616699
+      ],
+      "triangles": 51423,
+      "faces": {
+        "front": {
+          "rgb": "ae1c44913328b06cd60d7f342ffa461fd89991e4271dc82a654fec1d3820cc78",
+          "z16": "6bb1088e1a357892006a59bc2d9e8ff216c24e65d104be26f768ec9d6fb6151b",
+          "size": [
+            374,
+            358
+          ],
+          "scale": 56
+        },
+        "right": {
+          "rgb": "7f68a88c73138fecd0cd1c657de06d29981cadc4e0729b1b5b3c2fcef6e2d527",
+          "z16": "a68932ff3e1603cfb061f1ff1f3c11baacf7fda618223367e0f8de19f8ad984c",
+          "size": [
+            243,
+            358
+          ],
+          "scale": 56
+        },
+        "left": {
+          "rgb": "11ba86c784622b6fcb075fd0f847720ec6f23df73e35800d00e63f0b9f6828ee",
+          "z16": "1d2bcec05b9cc6a2bb243cdc597d5131c38ef31620647e60eefe60635d9ce621",
+          "size": [
+            243,
+            358
+          ],
+          "scale": 56
+        },
+        "back": {
+          "rgb": "b1b3aa3adb57ba94e094b5c0de1279b0c9f2e7d8267107e460e9b68f1f4b7165",
+          "z16": "69f1763425c87593bce337680ae4da0bdd2acd46bc5c8b9f1a67e3dd17798165",
+          "size": [
+            163,
+            156
+          ],
+          "scale": 24
+        },
+        "top": {
+          "rgb": "9730bfcec4e384fcfe48dd13741889cc7802bdeabaada2e5cf8df9802bf1861a",
+          "z16": "8bd17700be61ec5cec388e6ea437e809c283d1f3bfa9a83e7b645ee0c7aac8c8",
+          "size": [
+            163,
+            107
+          ],
+          "scale": 24
+        },
+        "bottom": {
+          "rgb": "3487d4a1eb0792cfc41f642728f49773e4d56b40e0dbe919716f5a1abd9498a9",
+          "z16": "26b706eda9adcfdf29f674fdd54c55221354d6713905d5ac570f31faec2c62b1",
+          "size": [
+            163,
+            107
+          ],
+          "scale": 24
+        }
+      }
+    }
+  ]
+}

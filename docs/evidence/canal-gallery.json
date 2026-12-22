@@ -1,0 +1,406 @@
+{
+  "experiment": "The Canal Gallery",
+  "scope": "Eight 320x240 diagnostic views per treatment. Separate stationary 512x240 Ares NTSC 8 MiB default gameplay timings, two warmup and six measured windows per run. No moving or console timing. Initial house-order runs are marked separately.",
+  "motion": "West to east in design pixels. Normalized RGB correlation over the same rows, with patch coordinates [x,y,width] in the west frame. Positive right.",
+  "rom_sha256": "2170107e11887ffa260978cc1db12ce1ebffcdcd4d98d8e41d4ea7e5d23eafdd",
+  "rom_bytes": 802816,
+  "build_id": "381e1d4a7a4795b6d09ab7d719ac07cb11d7eaf79407cc66f70cc36c65921b57",
+  "project_sha256": "44df83e87e948246ed3d11c936e25245d83450bcae3c77e16ed3d04e3dc5db76",
+  "results": {
+    "houses": {
+      "scene_sha256": "09be2666b31e992a04e39da77506ef24e0e8537511d4e885a1ad6820822b2be7",
+      "cooked_sha256": "50c020a157b477bc71cbedc420dfc348f229c215bb4ca9b2092f1880f9164b2a",
+      "project_sha256": "44df83e87e948246ed3d11c936e25245d83450bcae3c77e16ed3d04e3dc5db76",
+      "capture_rom_sha256": "117e3835f8ed78a59eb9c042558ebf4997c1b41a2ea1b83522475e3aaa8b0adb",
+      "views": [
+        {
+          "id": "west",
+          "position": [
+            -3.5,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "57e0028608e5923771a480928174501c4e5ff477990680a61b10f70223559a13"
+        },
+        {
+          "id": "east",
+          "position": [
+            3.5,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "f2ce5ce6508f19b3fb4830e1f5916827ac6b2b735dc3332248e71d34c772aef0"
+        },
+        {
+          "id": "middle",
+          "position": [
+            0,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "910bb51cb0ffc9246c9b2cf81faf57c244dd662093a00149db6b95a92fa0c510"
+        },
+        {
+          "id": "west-sill",
+          "position": [
+            -3.5,
+            0,
+            1.19
+          ],
+          "yaw": 180,
+          "pitch": -9,
+          "sha256": "297c2fa0a023687da0fbfe58515d1920651995380d6d146d28c8aea313ccbedc"
+        },
+        {
+          "id": "east-sill",
+          "position": [
+            3.5,
+            0,
+            1.19
+          ],
+          "yaw": 180,
+          "pitch": -9,
+          "sha256": "a5b05aebdb659f120c2962dccd8f375a0fbf61e9ed978c16368ac270b31c8702"
+        },
+        {
+          "id": "oblique",
+          "position": [
+            -3.5,
+            0.75,
+            0.17
+          ],
+          "yaw": 163,
+          "pitch": -34,
+          "sha256": "b57c5c3cfc866d7ea9d6ae855cffeecd12d3d9c50b650cba3e54c2b915a88daf"
+        },
+        {
+          "id": "west-inner",
+          "position": [
+            -2.3,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "fd634da49c363864350f0463982e2666b28f27249e2d96e25b1839a7a934dcfe"
+        },
+        {
+          "id": "east-inner",
+          "position": [
+            2.3,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "56290bed0e530399aa09eb0225cda6f4680c7d42c9aa750be277e46dd9bc163b"
+        }
+      ],
+      "motion": {
+        "rose": {
+          "dx_px": -92,
+          "score": 0.97465,
+          "patch": [
+            182,
+            113,
+            20
+          ]
+        },
+        "moon": {
+          "dx_px": -23,
+          "score": 0.99493,
+          "patch": [
+            209,
+            69,
+            20
+          ]
+        }
+      },
+      "data": {
+        "scene_triangles": 2296,
+        "compiled_geometry_bytes": 60496,
+        "lighting_bytes": 42100,
+        "textures": 39,
+        "sprite_bytes": 103608,
+        "decoded_including_palettes": 98304
+      },
+      "timing": {
+        "default": {
+          "label": "release",
+          "rom_sha256": "ec21abec3f326ec38c9c34c42baa69c0efba07bc24c30a9dfe23f7c1573b78ca",
+          "log_sha256": "240d0f370a2a62703e17cf75a194218152601bf582878f12a7da98c05e9afddb",
+          "work_ms": {
+            "average_ms": 2.96647,
+            "p95_ms": 3.39603,
+            "max_ms": 5.89474
+          },
+          "submitted": 1588,
+          "uploads": 38,
+          "heap_peak_bytes": 1941304,
+          "fps": 59.8262,
+          "frames": 360,
+          "repeats": 0
+        },
+        "east": {
+          "label": "release",
+          "rom_sha256": "c4006e1172229dc2b37e8efa19a9d3115a0e27d02819123db6c7ea49affdaa24",
+          "log_sha256": "6f7b3cc07ee5d0a94c774fe56bcd4aacf0f7420a5eaaade037c949fadc3bab41",
+          "work_ms": {
+            "average_ms": 2.8971,
+            "p95_ms": 3.38583,
+            "max_ms": 6.08787
+          },
+          "submitted": 1457,
+          "uploads": 39,
+          "heap_peak_bytes": 1941304,
+          "fps": 59.8261,
+          "frames": 360,
+          "repeats": 0
+        }
+      },
+      "initial_by_house": {
+        "scene_sha256": "bd5b7c8518e1ed3233af05c02eabbb79aa3f169ddc0a65cd9abf8ed88e901b4d",
+        "project_sha256": "2109a2534b211bea6bc4648c2e685582704f396148fcaa293cc8de308f80266e",
+        "cooked_sha256": "e14b89c956df15e6041b54516395874b82245e0e20738b33e533585ee5e43475",
+        "default": {
+          "label": "initial",
+          "rom_sha256": "977bb48f69376292827fd13a3010018e2115123e12e313f123ae17d09a66bfd0",
+          "log_sha256": "82f850a31c5a96fd926a24e46083cb9ce83a10ae6c32b6ea1d75ec03bf08ce88",
+          "work_ms": {
+            "average_ms": 3.12479,
+            "p95_ms": 4.52173,
+            "max_ms": 6.77182
+          },
+          "submitted": 1588,
+          "uploads": 49,
+          "heap_peak_bytes": 1941312,
+          "fps": 59.8262,
+          "frames": 360,
+          "repeats": 0
+        },
+        "east": {
+          "label": "initial",
+          "rom_sha256": "5c9aed5093bd1affa18591019e9b1ff22fa825c505652563597eee90d2403055",
+          "log_sha256": "265955dc192b9e7305dfe34877fcd241adf2dfa0f79e22ec19ecc76bfd67703e",
+          "work_ms": {
+            "average_ms": 2.98499,
+            "p95_ms": 4.00832,
+            "max_ms": 7.3802
+          },
+          "submitted": 1457,
+          "uploads": 50,
+          "heap_peak_bytes": 1941312,
+          "fps": 59.8261,
+          "frames": 360,
+          "repeats": 0
+        }
+      }
+    },
+    "strip": {
+      "scene_sha256": "7d5a26f9e4d116fd6bd5b52716ea2a34919e03c1a91860fc39d464a6f34ddbc1",
+      "cooked_sha256": "1c69e69751234857dec3f4fc66b6035c23d2051f3bdc52841870289f6965744e",
+      "project_sha256": "44df83e87e948246ed3d11c936e25245d83450bcae3c77e16ed3d04e3dc5db76",
+      "capture_rom_sha256": "82c55ea2139a676eba27cbf658456b25b24a2dd4b263888f15636c31321db418",
+      "views": [
+        {
+          "id": "west",
+          "position": [
+            -3.5,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "a3298e189600c38b45de1ab5d22a2d2bfc51586a8a346d15b011b6979272727f"
+        },
+        {
+          "id": "east",
+          "position": [
+            3.5,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "e0bfafba5af5f25b8a8112eb451daead807c16ce74e53260e4f7034e9aaee901"
+        },
+        {
+          "id": "middle",
+          "position": [
+            0,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "026a3044eb6f79e01867b17413d3c2cf6d31d15110e10e31daabcb2f8d588a3c"
+        },
+        {
+          "id": "west-sill",
+          "position": [
+            -3.5,
+            0,
+            1.19
+          ],
+          "yaw": 180,
+          "pitch": -9,
+          "sha256": "153d144d9bf51efbbb4a7cebdbe3370404b6e3e7cb2f958c7f3bfa023216443e"
+        },
+        {
+          "id": "east-sill",
+          "position": [
+            3.5,
+            0,
+            1.19
+          ],
+          "yaw": 180,
+          "pitch": -9,
+          "sha256": "58d589e05186917507a8da5bfefcd1f5cc930bc6bb6e5d83ba298d2f4146262b"
+        },
+        {
+          "id": "oblique",
+          "position": [
+            -3.5,
+            0.75,
+            0.17
+          ],
+          "yaw": 163,
+          "pitch": -34,
+          "sha256": "958b8fcb9ae7328f8c3672f53de0ef8de11b677a19228736df0979c23b8e5e95"
+        },
+        {
+          "id": "west-inner",
+          "position": [
+            -2.3,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "d7d9077c9862356a3cb071a2698a7c2b678a001ecea879dcf7eb997d5e48e320"
+        },
+        {
+          "id": "east-inner",
+          "position": [
+            2.3,
+            0,
+            3.32
+          ],
+          "yaw": 180,
+          "pitch": 0,
+          "sha256": "2ed90c5f2ae6317f45cec0cad53d6d937e9c75d2b76c804cdec07b1f02176098"
+        }
+      ],
+      "motion": {
+        "moon": {
+          "dx_px": -23,
+          "score": 0.99493,
+          "patch": [
+            209,
+            69,
+            20
+          ]
+        }
+      },
+      "data": {
+        "scene_triangles": 2310,
+        "compiled_geometry_bytes": 58180,
+        "lighting_bytes": 42244,
+        "textures": 41,
+        "sprite_bytes": 109000,
+        "decoded_including_palettes": 103424
+      },
+      "timing": {
+        "default": {
+          "label": "release",
+          "rom_sha256": "0f9e2085720f01ed05835629ad7d27866503599390c966c87a616a534239e7a6",
+          "log_sha256": "a276b740cd2241e7b4c3e9c97add0e712051975333e90dc1d320342b0f4d3864",
+          "work_ms": {
+            "average_ms": 2.71164,
+            "p95_ms": 3.16819,
+            "max_ms": 5.78558
+          },
+          "submitted": 1602,
+          "uploads": 40,
+          "heap_peak_bytes": 1947992,
+          "fps": 59.8262,
+          "frames": 360,
+          "repeats": 0
+        },
+        "east": {
+          "label": "release",
+          "rom_sha256": "1f30174433e6ef77ab88a3af368a5a66e1460b804b49f2ee0b134e5af9038633",
+          "log_sha256": "a50528f9135e81808ace739e2329513e9313b30f42bc09346d11d150b3768059",
+          "work_ms": {
+            "average_ms": 2.64974,
+            "p95_ms": 3.16115,
+            "max_ms": 5.90598
+          },
+          "submitted": 1471,
+          "uploads": 41,
+          "heap_peak_bytes": 1947992,
+          "fps": 59.8262,
+          "frames": 360,
+          "repeats": 0
+        }
+      }
+    },
+    "canal-gallery.png": "d885b7ec05e1e1e9d6922d2bb40bb127e28de1d435a56a3ee2f406d5c67eba50",
+    "canal-edges.png": "3dd81ae172dae604e4b2277167dcca6e85d446c16952ff29089a93bd18232ff2"
+  },
+  "direct_playable": {
+    "log_sha256": "cb1b017b2c7bd8a91a6c623dfc185927681d23aaef1c8f1927cf036cc01796f4",
+    "presents": 360,
+    "repeats": 0,
+    "fps": 59.826135147292476,
+    "p95_work_ms": 3.3995093333333335
+  },
+  "tests": [
+    {
+      "name": "test-benchmark_level",
+      "tests_run": 7,
+      "run_id": "0f8c01989eda4272a61184361dcaf532",
+      "source_sha256": "83b2c1cba5671b3b3686482f9f1f4abd5c8b32749d580cb430eac631ee150c83"
+    },
+    {
+      "name": "test-bundle",
+      "tests_run": 24,
+      "run_id": "710206a9c1484bde8cdb181093fdffc6",
+      "source_sha256": "83b2c1cba5671b3b3686482f9f1f4abd5c8b32749d580cb430eac631ee150c83"
+    },
+    {
+      "name": "test-capture_ares",
+      "tests_run": 10,
+      "run_id": "e89ceb666d1447b5afadb22016bf21a1",
+      "source_sha256": "83b2c1cba5671b3b3686482f9f1f4abd5c8b32749d580cb430eac631ee150c83"
+    },
+    {
+      "name": "test-cook_textures",
+      "tests_run": 12,
+      "run_id": "04757431c88a435e9e9f6ac7285f1690",
+      "source_sha256": "83b2c1cba5671b3b3686482f9f1f4abd5c8b32749d580cb430eac631ee150c83"
+    },
+    {
+      "name": "test-window",
+      "tests_run": 8,
+      "run_id": "5f0590985cff4d75919491cca96d67b9",
+      "source_sha256": "83b2c1cba5671b3b3686482f9f1f4abd5c8b32749d580cb430eac631ee150c83"
+    }
+  ],
+  "authoring_sha256": {
+    "tools/window_gallery.py": "4a44d8dd6f9678785cadb2a8db9e5e109b251e69df8707969fc20a467ca1b9ee",
+    "tools/window_gallery_room.py": "ba78f8d4dffa67c790c7b9af58cb699ec8104272171654f51a5addbb7b26a373",
+    "tools/window_motion.py": "9bfbdba9736b74a07165f525cd9b4863915a3ec7ed921d0bdbc2d0d33029f740",
+    "tools/window_quay.py": "2eea0a54f4e3733c06c739662cde9a5c6ab85328598dd64e6d3fd8b33d009392",
+    "tools/window_room.py": "4bdc2654522c190f2611a429d1b8341e22b6c254cf1a9152b7c65d5668e4d5bb",
+    "tools/window_study.py": "8149def724f67e1d9f1480694e7c3e506ff304fbb7477a1d781d2c62ff9ab8bf",
+    "tests/test_window_gallery.py": "ace00fe4b6ac8826a5775b79eb4a435c153e7fcb985b8b5904098f2526f365d6",
+    "art/window_study/gables.png": "7b281d6240ebb51de590750225d5d4ebd1035685183380bcf0f51154704f13d5"
+  }
+}

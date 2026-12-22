@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "The Canal Gallery",
+  "levels": [
+    {
+      "id": "gallery-painted",
+      "source": "gallery_painted.json"
+    },
+    {
+      "id": "gallery-houses",
+      "source": "gallery_houses.json"
+    },
+    {
+      "id": "gallery-strip",
+      "source": "gallery_strip.json"
+    }
+  ]
+}

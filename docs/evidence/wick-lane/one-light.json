@@ -1,0 +1,60 @@
+{
+  "description": "Diagnostic Ares capture. Change only lamp-gate-north intensity from 7.5 to zero and rebake. Keep both lantern cases luminous. Compare RGB viewport rows 27 through 191.",
+  "baseline_level": "b78dce41cb60b57ba2aa6f598ee527fbb9ef1ddc957f8970d886626a93ea664d",
+  "baseline_capture_rom": "141739624ab1290c29d88e77f132ffb236172e90c2c9f1e74022a162d90ea366",
+  "test_level": "109addb808878571ad5bd814261049b7f4cd0a32c97f1ac4d730917e91c8b1aa",
+  "test_content": "6d362fa10af244cbdb6d61054d832d69af81dcfd017f721f8af5f672d234dcf7",
+  "test_capture_rom": "bea8fef10b3163f3253a9ce68305e7dcbc8d85e0bcb6c3cc274f401520fbea69",
+  "test_build": "b5379ff1966a8a1a2bc107fe73fec3f2471dc5afadefd625dd0aa0d639304b3b",
+  "test_log": "be090e40e53a9b3ba910b2c19655fd74dc603d3f9d03345e88e0d02700dc522d",
+  "views": {
+    "lane": {
+      "changed_pixels": 0,
+      "difference_bounds": null
+    },
+    "crossing": {
+      "changed_pixels": 2217,
+      "difference_bounds": [
+        171,
+        41,
+        316,
+        144
+      ]
+    },
+    "market": {
+      "changed_pixels": 0,
+      "difference_bounds": null
+    },
+    "fruit": {
+      "changed_pixels": 0,
+      "difference_bounds": null
+    },
+    "baker": {
+      "changed_pixels": 0,
+      "difference_bounds": null
+    },
+    "return": {
+      "changed_pixels": 245,
+      "difference_bounds": [
+        121,
+        85,
+        158,
+        126
+      ]
+    },
+    "treasury": {
+      "changed_pixels": 14296,
+      "difference_bounds": [
+        0,
+        0,
+        320,
+        165
+      ],
+      "image_sha256": "19e7969dc762ec6d16478c2e21909067f13efa5d117b5ed43c02c68d4d384a0a"
+    },
+    "reverse": {
+      "changed_pixels": 0,
+      "difference_bounds": null
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "scope": "Ares NTSC 8 MiB diagnostic replay, one simulation tick per frame with tick logging. Whole windows overlapping movement. Work excludes display wait.",
+  "corners": [
+    [
+      0,
+      12.6,
+      180
+    ],
+    [
+      0,
+      -11,
+      90
+    ],
+    [
+      10.25,
+      -11,
+      0
+    ],
+    [
+      10.25,
+      6,
+      -90
+    ],
+    [
+      0,
+      6,
+      0
+    ],
+    [
+      0,
+      12.6,
+      180
+    ]
+  ],
+  "corner_ticks": [
+    150,
+    866,
+    1200,
+    1727,
+    2061,
+    2332
+  ],
+  "measured_ticks": [
+    121,
+    2343
+  ],
+  "windows": [
+    3,
+    39
+  ],
+  "frames": 2223,
+  "audio_calls": 935,
+  "after_measurement": {
+    "switch_tick": 3243,
+    "relic_tick": 4015
+  },
+  "lowest_window_fps": 59.81780167568964,
+  "submitted_triangles_max": 2499,
+  "video": {
+    "vis": 2223,
+    "presents": 2223,
+    "repeats": 0,
+    "ticks": 1741765350,
+    "tracked": true,
+    "max_gap_vis": 1,
+    "max_interval_ms": 18.698090666666666,
+    "seconds": 37.1576608,
+    "native_refresh_hz": 59.82615568738923,
+    "presented_fps": 59.82615568738923
+  },
+  "work": {
+    "samples": 2223,
+    "average_ms": 7.905412280101965,
+    "min_ms": 3.479424,
+    "max_ms": 19.356437333333332,
+    "p50_ms": 6.405141333333333,
+    "p95_ms": 16.34026666666667,
+    "p99_ms": 17.603626666666667,
+    "over_budget_frames": 93,
+    "quantile_method": "nearest rank of every exact CP0-tick sample"
+  },
+  "log_sha256": "65e7a0a0c1323a29546c2ce697c32d143e68526bbc5a577d12f1112f41c97fd6",
+  "source_sha256": "2e9dcf009664847b9960be006df43dd32158d605b5e26a230eae4f713858440f",
+  "content_sha256": "addeb5e3a620cd6db433269ef3adca18035cda5bcb795640250aa9828a9e4443",
+  "project_sha256": "e4a98a5e34258fc944f8976e78312b9afc71bc33d9834b3bbccb68abe67370dc",
+  "replay_sha256": "7d37ca90f9c066de0604fdc76f1689556c47bbe3f1467d73eb9d6f9875931fa1",
+  "rom_sha256": "f532f911d39bd012c6464e962b40cecf5858896e503864bcc1680fa729840d07",
+  "build_id": "50587f9036ab7ab8e41d49c3a3e2a634f65400346930c0047a0a579a0d6367b9",
+  "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+  "settings_sha256": "426ac94a61d8c6bb0b67e11b6a17e715973de806ca6bfa32796bf138985a7425",
+  "renderer": {
+    "start_preset": "default",
+    "renderer": "t3d",
+    "scene_hybrid": true,
+    "display_mode": "512x240-dedither",
+    "display_bpp": 16,
+    "hardware_aa": true,
+    "capture": false,
+    "display_width": 512,
+    "display_height": 240,
+    "display_dedither": true
+  }
+}

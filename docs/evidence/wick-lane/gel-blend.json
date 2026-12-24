@@ -1,0 +1,2871 @@
+{
+  "level_sha256": "b78dce41cb60b57ba2aa6f598ee527fbb9ef1ddc957f8970d886626a93ea664d",
+  "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+  "playable_rom_sha256": "c61c0e039ca8264743cf8dfc7225c2dd4f02f22e78be9715c86dfad0642ce153",
+  "renderer_sha256": {
+    "render_projector.h": "38070d927580645947aaf7ad01de0a6474eee09e4b556a8ec86e836a4ed6e9da",
+    "render_projectors.inc": "be3e327ef06278a623d4f49c5c8a8458410bf3c12e543dfb48146610627f49a1"
+  },
+  "prior_study": "gel-depth.json",
+  "prior_projection": {
+    "rom_sha256": "1dd81a2ae3fdb4dda99071930e8fb71cd9f74d2f0d5990e88d0e91ee679cf654",
+    "build_id": "97049a9de1e0ce246a7d997ffc42599d487b01f7a224980d0e8794e55fbc5724",
+    "log_sha256": "39d8da94822e89cf178ba520d696fc5ac2fee9cec270e802c2d2cc48cc4b1278",
+    "terminal": "DL64 capture_complete views=243"
+  },
+  "diagnostic_builds": {
+    "add": {
+      "rom_sha256": "b0dad033b517be1ed1059e25a9442eaa4d30de30496bf9cf0d0ea415ad41bb4c",
+      "log_sha256": "2295511038077f73cadcfd5ac2987bac6df13a8980faf496c5e658c90aba31c3",
+      "build_id": "b16d01c9ae8a2fbde2d9c780c4092bd05041fdabab47cec6afb4696f6f2dd7b1",
+      "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+      "terminal": "DL64 capture_complete views=243"
+    },
+    "cargo": {
+      "rom_sha256": "909df5e1fbd01fe6545ede2be3121d1c4f2ef5e70bd7be705a1570dab3cb0117",
+      "log_sha256": "895b0b5df9cacc4084fd532d1c8d8915d59fa9a65e9752937777c6c023519843",
+      "build_id": "71592e3e9f6740db3ad534ea0bdb8a1b48e843fc0b92555ba1aa17896e9ed17e",
+      "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+      "terminal": "DL64 capture_complete views=42"
+    },
+    "vesper": {
+      "rom_sha256": "3106377f02fd3fc374208270ca63b15201d00f0c2ce450ecf5344aba1c646e3c",
+      "log_sha256": "e03a995a63cfae6eec9faec264cce063f40223c4611692357f3dcf27799b995c",
+      "build_id": "6be9c7a9fb96d14ee2ec02f0d0838933e48fe8fff84ac41ff023cefd0f1eac5e",
+      "content_sha256": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+      "terminal": "DL64 capture_complete views=26"
+    },
+    "vesperoff": {
+      "rom_sha256": "1a462605bbdceb2eef9ec8cc4a6dc49a66d7ed7247e067fffbbd6f3a0cea8d85",
+      "log_sha256": "7d5cd564ee7f0448fc91bff5bd8358635ccbdb0a99a288e2a7e73346e19086ac",
+      "build_id": "4982b07ab7b5c12ff40eb91a2ede699fa9b9b73e29ce051f64e7853257e35302",
+      "content_sha256": "2cc71b18aac59624ebf41a2502df6072016f0fbd5c297b7a686d66cbf73fd05e",
+      "terminal": "DL64 capture_complete views=26"
+    },
+    "trial": {
+      "rom_sha256": "4c4b47dc263a693577605f1c56a34a0e3613e94dc10a4623fd51774d4dd2e469",
+      "log_sha256": "b792a983351d114d5411cf2ee0c403ca0d2741fe349c8eabc09bceb463cfb503",
+      "build_id": "ef242d08304b9a3a1b554abfaaa146fa47bde5cc69b2bfd44c16dd43ca221b1f",
+      "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+      "terminal": "DL64 capture_complete views=60"
+    },
+    "blacksave": {
+      "rom_sha256": "09456ba3dc7caa8741c768edc9e3e4b26f863507a408a41a1912c2e7ac8f9daf",
+      "log_sha256": "821ef67ebb88125972375316dfee7a93b29d82762fd5079c921627180343db3d",
+      "build_id": "22530b224a3f16df15afb8101831ec7424d46a1e65028c48c8dc37d9d9ea620e",
+      "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+      "terminal": "DL64 capture_complete views=243"
+    },
+    "fill": {
+      "rom_sha256": "e277c41de24e4d0ca49550c14cb46a959a717bb4956d6abc620f477f5028a5bc",
+      "log_sha256": "991b700044f555f56d7a002eb46938b3faa9150e7ec980be528163851f3bf725",
+      "build_id": "97918c4e9dec5d4913e40ce0573b73b84021f1463e439126b115938a43d640da",
+      "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+      "terminal": "DL64 capture_complete views=81"
+    }
+  },
+  "viewport": "Ares diagnostic 512x240, hardware AA, RGB555 rows 27-191 before VI. One floor pool per pose. Shafts, dust and guard shadows omitted. Each Wick Lane pose at 1.25 s has three frames in order, floor, projected floor, projected floor with depth check disabled. The first frame matches the prior study at every pose.",
+  "metrics": "Each changed pixel counted once per pose, including a single 5-bit step. Dimmer means lower Rec.709 weighted RGB code values after expansion to 8-bit. Any_channel_lower counts losses even if other channels increased. Full_channel counts changed pixels with at least one channel at full scale. The depth mask follows gel-depth.json with an absolute 8-code error threshold versus the depth-disabled reference.",
+  "stats": {
+    "before": {
+      "changed": 445411,
+      "any_channel_lower": 357465,
+      "dimmer": 130172,
+      "full_channel": 0,
+      "min_delta": -25,
+      "max_delta": 132,
+      "max_unlit": 148,
+      "max_lit": 205
+    },
+    "after": {
+      "changed": 415177,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 83,
+      "max_unlit": 148,
+      "max_lit": 230
+    }
+  },
+  "occlusion": "All poses with depth differences repeated without the cargo draw. The two views through walls stay occluded.",
+  "rechecks": [
+    {
+      "id": "rose-13-1",
+      "mask": 307,
+      "hidden": 0
+    },
+    {
+      "id": "rose-13-2",
+      "mask": 324,
+      "hidden": 0
+    },
+    {
+      "id": "rose-18-0",
+      "mask": 110,
+      "hidden": 0
+    },
+    {
+      "id": "rose-18-1",
+      "mask": 122,
+      "hidden": 0
+    },
+    {
+      "id": "rose-18-2",
+      "mask": 127,
+      "hidden": 0
+    },
+    {
+      "id": "rose-23-0",
+      "mask": 70,
+      "hidden": 0
+    },
+    {
+      "id": "rose-23-1",
+      "mask": 69,
+      "hidden": 0
+    },
+    {
+      "id": "rose-23-2",
+      "mask": 67,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-9.7-0",
+      "mask": 218,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-9.7-1",
+      "mask": 207,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-9.7-2",
+      "mask": 193,
+      "hidden": 0
+    },
+    {
+      "id": "wall-blocks-underpass",
+      "mask": 189,
+      "hidden": 189
+    },
+    {
+      "id": "wall-blocks-bakery",
+      "mask": 212,
+      "hidden": 212
+    },
+    {
+      "id": "bakery-walk-0",
+      "mask": 1819,
+      "hidden": 0
+    }
+  ],
+  "vesper": {
+    "method": "Vesper Hall uses separate matched on and off ROMs at identical frame numbers, since the base colors can differ across consecutive frames. Odd frames are unlit controls. Even frames differ only by drawing the pool.",
+    "summary": {
+      "changed": 297777,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 83,
+      "max_unlit": 156,
+      "max_lit": 222
+    },
+    "poses": [
+      {
+        "id": "nave",
+        "position": [
+          1.93,
+          0,
+          5.37
+        ],
+        "yaw": 198,
+        "pitch": 8,
+        "animation_time": 2,
+        "door_open": false
+      },
+      {
+        "id": "glass",
+        "position": [
+          -2.5,
+          0,
+          3.1
+        ],
+        "yaw": 158,
+        "pitch": 11,
+        "animation_time": 1.25,
+        "door_open": false
+      },
+      {
+        "id": "sun-dial",
+        "position": [
+          0.75,
+          0,
+          0.82
+        ],
+        "yaw": 147,
+        "pitch": -4,
+        "animation_time": 1,
+        "door_open": false
+      },
+      {
+        "id": "eclipse",
+        "position": [
+          -1.8,
+          0,
+          2.5
+        ],
+        "yaw": 160,
+        "pitch": 4,
+        "animation_time": 0.5,
+        "door_open": true
+      },
+      {
+        "id": "v4",
+        "position": [
+          -1.0,
+          0,
+          -3.6
+        ],
+        "yaw": 0,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v5",
+        "position": [
+          -1.0,
+          0,
+          3.6
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v6",
+        "position": [
+          -1.0,
+          0,
+          5.0
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v7",
+        "position": [
+          0.0,
+          0,
+          -3.6
+        ],
+        "yaw": 0,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v8",
+        "position": [
+          0.0,
+          0,
+          3.6
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v9",
+        "position": [
+          0.0,
+          0,
+          5.0
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v10",
+        "position": [
+          1.0,
+          0,
+          -3.6
+        ],
+        "yaw": 0,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v11",
+        "position": [
+          1.0,
+          0,
+          3.6
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      },
+      {
+        "id": "v12",
+        "position": [
+          1.0,
+          0,
+          5.0
+        ],
+        "yaw": 180,
+        "pitch": -22,
+        "animation_time": 1.25
+      }
+    ],
+    "results": [
+      {
+        "id": "nave",
+        "control_differences": 0,
+        "after": {
+          "changed": 5499,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 139,
+          "max_lit": 213
+        }
+      },
+      {
+        "id": "glass",
+        "control_differences": 0,
+        "after": {
+          "changed": 490,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 74,
+          "max_unlit": 139,
+          "max_lit": 164
+        }
+      },
+      {
+        "id": "sun-dial",
+        "control_differences": 0,
+        "after": {
+          "changed": 0,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 0,
+          "max_unlit": 0,
+          "max_lit": 0
+        }
+      },
+      {
+        "id": "eclipse",
+        "control_differences": 0,
+        "after": {
+          "changed": 0,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 0,
+          "max_unlit": 0,
+          "max_lit": 0
+        }
+      },
+      {
+        "id": "v4",
+        "control_differences": 0,
+        "after": {
+          "changed": 32406,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 139,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v5",
+        "control_differences": 0,
+        "after": {
+          "changed": 37935,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 139,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v6",
+        "control_differences": 0,
+        "after": {
+          "changed": 35174,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 148,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v7",
+        "control_differences": 0,
+        "after": {
+          "changed": 32390,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 156,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v8",
+        "control_differences": 0,
+        "after": {
+          "changed": 36506,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 148,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v9",
+        "control_differences": 0,
+        "after": {
+          "changed": 34540,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 156,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v10",
+        "control_differences": 0,
+        "after": {
+          "changed": 26700,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 148,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v11",
+        "control_differences": 0,
+        "after": {
+          "changed": 29006,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 139,
+          "max_lit": 222
+        }
+      },
+      {
+        "id": "v12",
+        "control_differences": 0,
+        "after": {
+          "changed": 27131,
+          "any_channel_lower": 0,
+          "dimmer": 0,
+          "full_channel": 0,
+          "min_delta": 0,
+          "max_delta": 83,
+          "max_unlit": 148,
+          "max_lit": 222
+        }
+      }
+    ]
+  },
+  "poses": [
+    {
+      "id": "rose-3.9-0",
+      "after": {
+        "changed": 17942,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 15924,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 19254,
+        "any_channel_lower": 15537,
+        "dimmer": 3715,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-3.9-1",
+      "after": {
+        "changed": 17282,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 172
+      },
+      "mask": 15377,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 18520,
+        "any_channel_lower": 14854,
+        "dimmer": 3512,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-3.9-2",
+      "after": {
+        "changed": 16807,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 14834,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 17973,
+        "any_channel_lower": 14323,
+        "dimmer": 3516,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-6-0",
+      "after": {
+        "changed": 4286,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 3873,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4550,
+        "any_channel_lower": 3665,
+        "dimmer": 825,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-6-1",
+      "after": {
+        "changed": 4176,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 3714,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4484,
+        "any_channel_lower": 3646,
+        "dimmer": 878,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-6-2",
+      "after": {
+        "changed": 4095,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 3694,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4362,
+        "any_channel_lower": 3300,
+        "dimmer": 740,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-9-0",
+      "after": {
+        "changed": 1163,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "mask": 1058,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1257,
+        "any_channel_lower": 1024,
+        "dimmer": 238,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-9-1",
+      "after": {
+        "changed": 1164,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 1043,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1227,
+        "any_channel_lower": 944,
+        "dimmer": 240,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-9-2",
+      "after": {
+        "changed": 1168,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "mask": 1072,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1224,
+        "any_channel_lower": 985,
+        "dimmer": 231,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-13-0",
+      "after": {
+        "changed": 364,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 90,
+        "max_lit": 131
+      },
+      "mask": 301,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 393,
+        "any_channel_lower": 301,
+        "dimmer": 67,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 90,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-13-1",
+      "after": {
+        "changed": 375,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 90,
+        "max_lit": 131
+      },
+      "mask": 307,
+      "hidden": 1,
+      "outside": 0,
+      "before": {
+        "changed": 402,
+        "any_channel_lower": 307,
+        "dimmer": 69,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 90,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-13-2",
+      "after": {
+        "changed": 365,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 90,
+        "max_lit": 123
+      },
+      "mask": 324,
+      "hidden": 1,
+      "outside": 0,
+      "before": {
+        "changed": 395,
+        "any_channel_lower": 329,
+        "dimmer": 73,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 90,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-18-0",
+      "after": {
+        "changed": 115,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 82,
+        "max_unlit": 90,
+        "max_lit": 131
+      },
+      "mask": 110,
+      "hidden": 5,
+      "outside": 0,
+      "before": {
+        "changed": 119,
+        "any_channel_lower": 93,
+        "dimmer": 24,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 90,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-18-1",
+      "after": {
+        "changed": 126,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 82,
+        "max_lit": 123
+      },
+      "mask": 122,
+      "hidden": 5,
+      "outside": 0,
+      "before": {
+        "changed": 130,
+        "any_channel_lower": 111,
+        "dimmer": 10,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 82,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-18-2",
+      "after": {
+        "changed": 125,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 82,
+        "max_unlit": 82,
+        "max_lit": 123
+      },
+      "mask": 127,
+      "hidden": 5,
+      "outside": 0,
+      "before": {
+        "changed": 128,
+        "any_channel_lower": 104,
+        "dimmer": 8,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 82,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-23-0",
+      "after": {
+        "changed": 69,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 82,
+        "max_lit": 98
+      },
+      "mask": 70,
+      "hidden": 3,
+      "outside": 0,
+      "before": {
+        "changed": 70,
+        "any_channel_lower": 41,
+        "dimmer": 11,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 83,
+        "max_unlit": 82,
+        "max_lit": 115
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-23-1",
+      "after": {
+        "changed": 69,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 82,
+        "max_unlit": 82,
+        "max_lit": 106
+      },
+      "mask": 69,
+      "hidden": 4,
+      "outside": 0,
+      "before": {
+        "changed": 72,
+        "any_channel_lower": 49,
+        "dimmer": 12,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 132,
+        "max_unlit": 82,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-23-2",
+      "after": {
+        "changed": 68,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 82,
+        "max_unlit": 82,
+        "max_lit": 106
+      },
+      "mask": 67,
+      "hidden": 4,
+      "outside": 0,
+      "before": {
+        "changed": 71,
+        "any_channel_lower": 51,
+        "dimmer": 12,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 132,
+        "max_unlit": 82,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-2.5-0",
+      "after": {
+        "changed": 17193,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 15503,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 18412,
+        "any_channel_lower": 17578,
+        "dimmer": 8187,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 115,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-2.5-1",
+      "after": {
+        "changed": 16496,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 14868,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 17657,
+        "any_channel_lower": 16860,
+        "dimmer": 7874,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 115,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-2.5-2",
+      "after": {
+        "changed": 15846,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 14296,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 16938,
+        "any_channel_lower": 16219,
+        "dimmer": 7515,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 115,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-5.3-0",
+      "after": {
+        "changed": 2169,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 1983,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2322,
+        "any_channel_lower": 2196,
+        "dimmer": 1072,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-5.3-1",
+      "after": {
+        "changed": 2123,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 1921,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2277,
+        "any_channel_lower": 2168,
+        "dimmer": 963,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 99,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-5.3-2",
+      "after": {
+        "changed": 2093,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 1883,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2238,
+        "any_channel_lower": 2143,
+        "dimmer": 1088,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-9-0",
+      "after": {
+        "changed": 447,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 407,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 485,
+        "any_channel_lower": 476,
+        "dimmer": 254,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-9-1",
+      "after": {
+        "changed": 432,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 131,
+        "max_lit": 205
+      },
+      "mask": 400,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 467,
+        "any_channel_lower": 448,
+        "dimmer": 224,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 131,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-9-2",
+      "after": {
+        "changed": 436,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 131,
+        "max_lit": 205
+      },
+      "mask": 396,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 470,
+        "any_channel_lower": 450,
+        "dimmer": 226,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 131,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-2.65-0",
+      "after": {
+        "changed": 9971,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 8632,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 10829,
+        "any_channel_lower": 7255,
+        "dimmer": 3380,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-2.65-1",
+      "after": {
+        "changed": 9591,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 8298,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 10443,
+        "any_channel_lower": 6952,
+        "dimmer": 3266,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-2.65-2",
+      "after": {
+        "changed": 9285,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 8013,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 10045,
+        "any_channel_lower": 6720,
+        "dimmer": 3126,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-4.8-0",
+      "after": {
+        "changed": 2005,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 1745,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2169,
+        "any_channel_lower": 1434,
+        "dimmer": 692,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-4.8-1",
+      "after": {
+        "changed": 1979,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 1706,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2141,
+        "any_channel_lower": 1447,
+        "dimmer": 694,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-4.8-2",
+      "after": {
+        "changed": 1909,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 1664,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2078,
+        "any_channel_lower": 1415,
+        "dimmer": 669,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-9.7-0",
+      "after": {
+        "changed": 223,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 106,
+        "max_lit": 139
+      },
+      "mask": 218,
+      "hidden": 23,
+      "outside": 0,
+      "before": {
+        "changed": 235,
+        "any_channel_lower": 177,
+        "dimmer": 75,
+        "full_channel": 0,
+        "min_delta": -9,
+        "max_delta": 91,
+        "max_unlit": 106,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-9.7-1",
+      "after": {
+        "changed": 206,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 106,
+        "max_lit": 148
+      },
+      "mask": 207,
+      "hidden": 26,
+      "outside": 0,
+      "before": {
+        "changed": 224,
+        "any_channel_lower": 161,
+        "dimmer": 66,
+        "full_channel": 0,
+        "min_delta": -9,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-9.7-2",
+      "after": {
+        "changed": 204,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 106,
+        "max_lit": 148
+      },
+      "mask": 193,
+      "hidden": 23,
+      "outside": 0,
+      "before": {
+        "changed": 235,
+        "any_channel_lower": 168,
+        "dimmer": 68,
+        "full_channel": 0,
+        "min_delta": -9,
+        "max_delta": 91,
+        "max_unlit": 106,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "low-rose",
+      "after": {
+        "changed": 990,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 90,
+        "max_lit": 172
+      },
+      "mask": 865,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1067,
+        "any_channel_lower": 762,
+        "dimmer": 217,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 98,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "angled-bakery",
+      "after": {
+        "changed": 7015,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 230
+      },
+      "mask": 6342,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 7527,
+        "any_channel_lower": 7104,
+        "dimmer": 3424,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "low-bakery",
+      "after": {
+        "changed": 1260,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 1145,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1359,
+        "any_channel_lower": 1273,
+        "dimmer": 600,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 115,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "low-underpass",
+      "after": {
+        "changed": 1648,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 1458,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1775,
+        "any_channel_lower": 1191,
+        "dimmer": 539,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "wall-blocks-underpass",
+      "after": {
+        "changed": 0,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 0,
+        "max_unlit": 0,
+        "max_lit": 0
+      },
+      "mask": 189,
+      "hidden": 189,
+      "outside": 0,
+      "before": {
+        "changed": 0,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 0,
+        "max_unlit": 0,
+        "max_lit": 0
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "wall-blocks-bakery",
+      "after": {
+        "changed": 0,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 0,
+        "max_unlit": 0,
+        "max_lit": 0
+      },
+      "mask": 212,
+      "hidden": 212,
+      "outside": 0,
+      "before": {
+        "changed": 0,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 0,
+        "max_unlit": 0,
+        "max_lit": 0
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "spawn",
+      "after": {
+        "changed": 2430,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 2204,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2597,
+        "any_channel_lower": 2433,
+        "dimmer": 1154,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "square",
+      "after": {
+        "changed": 28865,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 180
+      },
+      "mask": 26717,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 30182,
+        "any_channel_lower": 23175,
+        "dimmer": 5243,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bridge",
+      "after": {
+        "changed": 2874,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 2466,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3095,
+        "any_channel_lower": 2078,
+        "dimmer": 987,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-0",
+      "after": {
+        "changed": 2014,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 1819,
+      "hidden": 1,
+      "outside": 0,
+      "before": {
+        "changed": 2145,
+        "any_channel_lower": 2029,
+        "dimmer": 917,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 148,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-1",
+      "after": {
+        "changed": 2596,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 2344,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2765,
+        "any_channel_lower": 2595,
+        "dimmer": 1271,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-2",
+      "after": {
+        "changed": 3439,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 213
+      },
+      "mask": 3085,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3686,
+        "any_channel_lower": 3538,
+        "dimmer": 1716,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-3",
+      "after": {
+        "changed": 4594,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 4130,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4931,
+        "any_channel_lower": 4675,
+        "dimmer": 2272,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 115,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-4",
+      "after": {
+        "changed": 6353,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 5723,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 6769,
+        "any_channel_lower": 6451,
+        "dimmer": 3034,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-walk-5",
+      "after": {
+        "changed": 9101,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 8219,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 9728,
+        "any_channel_lower": 9264,
+        "dimmer": 4375,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-0",
+      "after": {
+        "changed": 1193,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 213
+      },
+      "mask": 1080,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1262,
+        "any_channel_lower": 1213,
+        "dimmer": 596,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 139,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-1",
+      "after": {
+        "changed": 1550,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 222
+      },
+      "mask": 1405,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1662,
+        "any_channel_lower": 1602,
+        "dimmer": 766,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 98,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-2",
+      "after": {
+        "changed": 2071,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 1844,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2219,
+        "any_channel_lower": 2098,
+        "dimmer": 1030,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-3",
+      "after": {
+        "changed": 2856,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 2612,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3082,
+        "any_channel_lower": 2949,
+        "dimmer": 1372,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 197
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-4",
+      "after": {
+        "changed": 4132,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 139,
+        "max_lit": 222
+      },
+      "mask": 3718,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4459,
+        "any_channel_lower": 4214,
+        "dimmer": 2107,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 139,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "bakery-crouch-5",
+      "after": {
+        "changed": 6308,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 148,
+        "max_lit": 230
+      },
+      "mask": 5712,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 6768,
+        "any_channel_lower": 6446,
+        "dimmer": 2992,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 107,
+        "max_unlit": 148,
+        "max_lit": 205
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-0",
+      "after": {
+        "changed": 3954,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 3564,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4214,
+        "any_channel_lower": 3172,
+        "dimmer": 771,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-1",
+      "after": {
+        "changed": 5095,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 172
+      },
+      "mask": 4575,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 5448,
+        "any_channel_lower": 4382,
+        "dimmer": 1052,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-2",
+      "after": {
+        "changed": 6596,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 5930,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 7129,
+        "any_channel_lower": 5616,
+        "dimmer": 1313,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-3",
+      "after": {
+        "changed": 8868,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 8081,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 9519,
+        "any_channel_lower": 7501,
+        "dimmer": 1767,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-4",
+      "after": {
+        "changed": 12516,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 11088,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 13337,
+        "any_channel_lower": 10729,
+        "dimmer": 2409,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-walk-5",
+      "after": {
+        "changed": 18096,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 172
+      },
+      "mask": 16065,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 19415,
+        "any_channel_lower": 15680,
+        "dimmer": 3731,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-0",
+      "after": {
+        "changed": 2311,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 2067,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2478,
+        "any_channel_lower": 1966,
+        "dimmer": 436,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-1",
+      "after": {
+        "changed": 2987,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 172
+      },
+      "mask": 2622,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3179,
+        "any_channel_lower": 2479,
+        "dimmer": 545,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-2",
+      "after": {
+        "changed": 3979,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 98,
+        "max_lit": 180
+      },
+      "mask": 3529,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4219,
+        "any_channel_lower": 3364,
+        "dimmer": 781,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 98,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-3",
+      "after": {
+        "changed": 5624,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 172
+      },
+      "mask": 4934,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 5978,
+        "any_channel_lower": 4750,
+        "dimmer": 1124,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 115,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-4",
+      "after": {
+        "changed": 8166,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 115,
+        "max_lit": 189
+      },
+      "mask": 7243,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 8755,
+        "any_channel_lower": 7019,
+        "dimmer": 1667,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 123,
+        "max_lit": 189
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "rose-crouch-5",
+      "after": {
+        "changed": 12768,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 83,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "mask": 11284,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 13558,
+        "any_channel_lower": 10926,
+        "dimmer": 2543,
+        "full_channel": 0,
+        "min_delta": -25,
+        "max_delta": 132,
+        "max_unlit": 106,
+        "max_lit": 180
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-0",
+      "after": {
+        "changed": 2389,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 2077,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2580,
+        "any_channel_lower": 1667,
+        "dimmer": 802,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-1",
+      "after": {
+        "changed": 3202,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 2785,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3463,
+        "any_channel_lower": 2348,
+        "dimmer": 1100,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-2",
+      "after": {
+        "changed": 4426,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 3820,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4793,
+        "any_channel_lower": 3204,
+        "dimmer": 1500,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-3",
+      "after": {
+        "changed": 6306,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 5478,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 6847,
+        "any_channel_lower": 4526,
+        "dimmer": 2120,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-4",
+      "after": {
+        "changed": 9350,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 8044,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 10209,
+        "any_channel_lower": 6730,
+        "dimmer": 3193,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-walk-5",
+      "after": {
+        "changed": 14406,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 12446,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 15694,
+        "any_channel_lower": 10347,
+        "dimmer": 4828,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-0",
+      "after": {
+        "changed": 1441,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 1239,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 1541,
+        "any_channel_lower": 997,
+        "dimmer": 483,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 148
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-1",
+      "after": {
+        "changed": 2000,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 1742,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 2145,
+        "any_channel_lower": 1430,
+        "dimmer": 673,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-2",
+      "after": {
+        "changed": 2846,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "mask": 2427,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 3092,
+        "any_channel_lower": 2097,
+        "dimmer": 944,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 115,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-3",
+      "after": {
+        "changed": 4395,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 3766,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 4746,
+        "any_channel_lower": 3204,
+        "dimmer": 1511,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-4",
+      "after": {
+        "changed": 7085,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 6148,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 7739,
+        "any_channel_lower": 5101,
+        "dimmer": 2356,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    },
+    {
+      "id": "underpass-crouch-5",
+      "after": {
+        "changed": 12715,
+        "any_channel_lower": 0,
+        "dimmer": 0,
+        "full_channel": 0,
+        "min_delta": 0,
+        "max_delta": 58,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "mask": 10965,
+      "hidden": 0,
+      "outside": 0,
+      "before": {
+        "changed": 13959,
+        "any_channel_lower": 9209,
+        "dimmer": 4291,
+        "full_channel": 0,
+        "min_delta": -17,
+        "max_delta": 91,
+        "max_unlit": 123,
+        "max_lit": 156
+      },
+      "sum_error_pixels": 0
+    }
+  ],
+  "trial": "The gain trial draws six versions at each pose in the following order. Original, additive at 138, additive at 88, single mask at 88, single mask at 68 and zero. The first frame for each pose matches the prior study.",
+  "trial_totals": [
+    {
+      "changed": 93892,
+      "any_channel_lower": 77065,
+      "dimmer": 27091,
+      "full_channel": 0,
+      "min_delta": -25,
+      "max_delta": 132,
+      "max_unlit": 148,
+      "max_lit": 205
+    },
+    {
+      "changed": 82042,
+      "any_channel_lower": 583,
+      "dimmer": 0,
+      "full_channel": 963,
+      "min_delta": -139,
+      "max_delta": 140,
+      "max_unlit": 148,
+      "max_lit": 255
+    },
+    {
+      "changed": 76702,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 83,
+      "max_unlit": 148,
+      "max_lit": 230
+    },
+    {
+      "changed": 88140,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 83,
+      "max_unlit": 148,
+      "max_lit": 230
+    },
+    {
+      "changed": 84925,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 66,
+      "max_unlit": 148,
+      "max_lit": 205
+    },
+    {
+      "changed": 0,
+      "any_channel_lower": 0,
+      "dimmer": 0,
+      "full_channel": 0,
+      "min_delta": 0,
+      "max_delta": 0,
+      "max_unlit": 0,
+      "max_lit": 0
+    }
+  ],
+  "trial_pose_ids": [
+    "bakery-2.5-1",
+    "bakery-5.3-1",
+    "square",
+    "rose-3.9-1",
+    "underpass-2.65-1",
+    "bridge",
+    "low-bakery",
+    "angled-bakery",
+    "spawn",
+    "underpass-9.7-2"
+  ],
+  "sum_check": {
+    "method": "A separate diagnostic clears only framebuffer color to black immediately before the isolated pool draw, preserving opaque depth and coverage. All three repetitions per pose must match. Compare the three 5-bit integer channels of the lit frame to the sum of floor and light-only values, without clamping or wrapping.",
+    "tested_pixels": 6842880,
+    "mismatched_pixels": 0
+  },
+  "fill_check": {
+    "method": "An initial black fill reset AA coverage at crate edges. Its mismatches are recorded by pose, X and viewport Y. The final black pass saves coverage.",
+    "mismatch": [
+      [
+        "underpass-9.7-0",
+        277,
+        83
+      ],
+      [
+        "underpass-9.7-0",
+        277,
+        84
+      ],
+      [
+        "underpass-9.7-1",
+        277,
+        83
+      ],
+      [
+        "underpass-9.7-1",
+        277,
+        84
+      ],
+      [
+        "underpass-9.7-2",
+        277,
+        83
+      ]
+    ]
+  },
+  "examples": {
+    "pool-bakery-off.png": {
+      "pose": "bakery-2.5-1",
+      "sha256": "135f9d9653bb2d5b62678d36bd770be27967167ce56b30c6fb0b0dee4be9e83a",
+      "frame": 58
+    },
+    "pool-bakery-before.png": {
+      "pose": "bakery-2.5-1",
+      "sha256": "ab0ed4269bc9a64a12499a8cfd707ef8547c46c29e7435a680937d02b1581f16",
+      "frame": 59
+    },
+    "pool-bakery-after.png": {
+      "pose": "bakery-2.5-1",
+      "sha256": "cfccb7f20f90b29b19d3e2ad29c26658077e77ea8ca0931f68ab5d5885a194b2",
+      "frame": 59
+    },
+    "pool-bakery-light.png": {
+      "pose": "bakery-2.5-1",
+      "sha256": "a594006c49bbfed8002a120d8188db4e7e603b10b7bc8816f0cf752afbbd40bc",
+      "frame": 59
+    },
+    "pool-rose-off.png": {
+      "pose": "rose-3.9-1",
+      "sha256": "347375dcc7fe1d99b502bdf6b37c011d50d4669346a3895e086120559a2fa910",
+      "frame": 4
+    },
+    "pool-rose-before.png": {
+      "pose": "rose-3.9-1",
+      "sha256": "9491c778f88605c46f9f984595b49eb75886ffdc0ed1168fb217c840af384eaa",
+      "frame": 5
+    },
+    "pool-rose-after.png": {
+      "pose": "rose-3.9-1",
+      "sha256": "8881ed48621d2bb5abea0aeed8b95926ea333809109f6d0851d913e3e2a1ef6b",
+      "frame": 5
+    },
+    "pool-rose-light.png": {
+      "pose": "rose-3.9-1",
+      "sha256": "32969a4a18e00b688c0d2ce509c6d925c454ee9202f8c66ec8bb2451af62f5d8",
+      "frame": 5
+    },
+    "pool-bridge-off.png": {
+      "pose": "underpass-2.65-1",
+      "sha256": "426124cbd661e603bf27765c20a1db83c620de5cb30a38d833fc6b687a6aa066",
+      "frame": 85
+    },
+    "pool-bridge-before.png": {
+      "pose": "underpass-2.65-1",
+      "sha256": "87450f646b8df126303635e3d63f4efaf6f7eaf825cbb6037427d8ba994aa79b",
+      "frame": 86
+    },
+    "pool-bridge-after.png": {
+      "pose": "underpass-2.65-1",
+      "sha256": "a7f9ed138bdf54fe565011dac365eec734740a0dba33c92dfa077358e653bb9b",
+      "frame": 86
+    },
+    "pool-bridge-light.png": {
+      "pose": "underpass-2.65-1",
+      "sha256": "0df83f85292ba3d19119767b15bd42c2a265450ffc99ea5c398f3cb956c287a0",
+      "frame": 86
+    }
+  }
+}

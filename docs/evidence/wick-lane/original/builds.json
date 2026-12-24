@@ -1,0 +1,197 @@
+{
+  "source_sha256": "701971d1abec32e6f9de49fde4f710d345d068bfc13fb98e1bbfb921d2d02f1b",
+  "content_sha256": "ca4795b370d612218fb64bea254bbe0b2f10f75183cde81b3499a928bc458f82",
+  "project_sha256": "b29fe6a63343a2c5cf65fb7ac5f99590f12835a498e5f96a0d5af05fb9172b1a",
+  "standalone": {
+    "build_id": "0866cb0aa759e38b78bda22ed329f4f6938a73e4abc0959007b07f4b11e8c5bc",
+    "rom_sha256": "05baf95515b13b46b8f79aa02e88b67795b569eeb7491450c4df5a2b55b67146",
+    "rom_bytes": 786432,
+    "manifest_sha256": "ae7fe930e65f8ee9ecebc481b1932a1197fff39ff1dc74b2606daf674620f513",
+    "counts": {
+      "entities": 109,
+      "meshes": 59,
+      "models": 64,
+      "colliders": 31,
+      "floors": 0,
+      "instanced_vertices": 3403,
+      "instanced_triangles": 2050,
+      "lights": 16,
+      "enemies": 0,
+      "test_starts": 4,
+      "patrol_points": 0
+    },
+    "decoded_texture_bytes": 137728,
+    "geometry_bytes": 76304,
+    "lighting_bytes": 40564,
+    "boot": {
+      "start": "default",
+      "frames": 360,
+      "work": {
+        "samples": 360,
+        "average_ms": 12.744046992592594,
+        "min_ms": 8.715541333333332,
+        "max_ms": 17.927466666666668,
+        "p50_ms": 13.066602666666666,
+        "p95_ms": 15.133461333333333,
+        "p99_ms": 16.06848,
+        "over_budget_frames": 3,
+        "quantile_method": "nearest rank of every exact CP0-tick sample"
+      },
+      "video": {
+        "vis": 360,
+        "presents": 360,
+        "repeats": 0,
+        "ticks": 282066867,
+        "tracked": true,
+        "max_gap_vis": 1,
+        "max_interval_ms": 16.958528,
+        "seconds": 6.017426496,
+        "native_refresh_hz": 59.82623971216017,
+        "presented_fps": 59.82623971216017
+      },
+      "slots_ms": {
+        "input": 0.04230257777777778,
+        "gameplay": 0.22477671111111114,
+        "audio_events": 0.001863111111111111,
+        "audio_mix": 0.1427824,
+        "cache": 0.0,
+        "transforms": 0.3496292148148148,
+        "lighting": 0.14818482962962964,
+        "triangles": 10.207297066666667,
+        "hud": 0.7313108148148147,
+        "debug_hud": 0.0,
+        "render_setup": 0.5812920888888888,
+        "other": 0.3146081777777778
+      },
+      "workload": {
+        "frames": 360,
+        "geometry_modes": [
+          1
+        ],
+        "full_body_coverage_measured": false,
+        "geometry_evidence": "RSP model bounds candidates and pre-clip triangle submission; full-body coverage unavailable",
+        "animated_min": 0,
+        "animated_max": 0,
+        "full_min": 0,
+        "full_max": 0,
+        "drawn_min": 0,
+        "drawn_max": 0,
+        "triangles_min": 2251,
+        "triangles_max": 2263,
+        "heads_min": 0,
+        "heads_max": 0
+      },
+      "music_underruns": null,
+      "terminal": null,
+      "log_sha256": "3b671c97b0ff564417744206e3aa210c92b7b44cad677fa01ec12b9fb609f5f7",
+      "rom_sha256": "05baf95515b13b46b8f79aa02e88b67795b569eeb7491450c4df5a2b55b67146",
+      "settings_sha256": "896870370a32b75cf0c2341992fab1ebc6088045546ca3dbc8cd4ddf334693bb",
+      "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+      "heap_peak_bytes": 1977384
+    }
+  },
+  "capture": {
+    "build_id": "7fcacc3e9159fa6509a8281f14f0fa73ba7168b7bb7b5e1d9ced815cdbb02e14",
+    "rom_sha256": "fafa42834476d9da596722db2d3dffeab0652ed48c4acf4bc1e30128e1e24916",
+    "rom_bytes": 786432,
+    "manifest_sha256": "a7e9ea162e00e6323fb4cfd9166a3976cc8d5426909a1f81bb54acaf737ccdea",
+    "views": [
+      {
+        "id": "lane",
+        "position": [
+          0,
+          0,
+          12.6
+        ],
+        "yaw": 180,
+        "pitch": 0,
+        "sha256": "47819cb8272d63fc6b797cc379ba5bcafadfbc04aa83ef062f3febefe3cec0fc"
+      },
+      {
+        "id": "crossing",
+        "position": [
+          -1.4,
+          0,
+          7.1
+        ],
+        "yaw": 130,
+        "pitch": 8,
+        "sha256": "b1a6985231342fff53dfb91378f67e82cc9729cf7acb2397607195d37536b049"
+      },
+      {
+        "id": "market",
+        "position": [
+          0.85,
+          0,
+          -5.3
+        ],
+        "yaw": 177,
+        "pitch": 13,
+        "sha256": "78b08457a6b31a92966f0ddc460dccd809fd736f7009193d185c41de5260a503"
+      },
+      {
+        "id": "fruit",
+        "position": [
+          0.32,
+          0,
+          -10.1
+        ],
+        "yaw": 219,
+        "pitch": 3,
+        "sha256": "6faf3b6d7b02177eaa3d316daa3fbdc520f2282e9c625339c1b15963c9393eed"
+      },
+      {
+        "id": "baker",
+        "position": [
+          0.86,
+          0,
+          5.92
+        ],
+        "yaw": 304,
+        "pitch": 2,
+        "sha256": "08639accb9077cd879de7a2f21c085d0b118121a8f5aa7c51bce3308bbf357d6"
+      },
+      {
+        "id": "return",
+        "position": [
+          10.35,
+          0,
+          -10.97
+        ],
+        "yaw": -7,
+        "pitch": 8,
+        "sha256": "960efcd8db9f291a18d6a198b6ec31bc38dda4c82073b448e58aca9f3e001e67"
+      },
+      {
+        "id": "treasury",
+        "position": [
+          7.95,
+          0,
+          6.18
+        ],
+        "yaw": 93,
+        "pitch": 3,
+        "sha256": "78234c7e354c4ad6755f337ed4b85536b2a289385b2a33aa76b9a80360914989"
+      },
+      {
+        "id": "reverse",
+        "position": [
+          -0.77,
+          0,
+          -12.96
+        ],
+        "yaw": 3,
+        "pitch": 7,
+        "sha256": "481a184670c0283bf052fb5a410b5f9e60b698b88cb4c6a3874676e8fa2066ae"
+      }
+    ],
+    "description": "Raw RDP framebuffer before VI filtering; capture timings are diagnostic only",
+    "log_sha256": "acefdc6fa63c1b9e03f16c73ae6ad4b76e01651531fe87fae0aea153884f1b13"
+  },
+  "walk": {
+    "build_id": "ea6ee7051d2e8535a3e56ff9636ed6567610b0cc86634f4c6f271d2ab5bbd258",
+    "rom_sha256": "2023ee0598b09f93b42845caf0be6868e3c52995c199413f70727fe331fe68f5",
+    "rom_bytes": 786432,
+    "manifest_sha256": "af2347e4a9561dfb7b2a3af2e923b56d96185fa7a2e94b3338abed50484b7512"
+  }
+}

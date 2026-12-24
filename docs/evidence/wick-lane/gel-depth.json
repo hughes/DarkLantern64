@@ -1,0 +1,1262 @@
+{
+  "level_sha256": "b78dce41cb60b57ba2aa6f598ee527fbb9ef1ddc957f8970d886626a93ea664d",
+  "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+  "playable_rom_sha256": "4aa665cbea1817bd8d3bce4517cc742d1fae094554e7adad10b04e30aceff61f",
+  "source_files": {
+    "src/render_projector.h": "d2df71d21f6d639c1ef18a2afb2bc3d66e1535898760d7338862cc12bae1632c",
+    "src/render_projectors.inc": "abf6847ef287ad4471d16da27cee5b8198f30eb152c142ebc66bb77dbbf8ba30"
+  },
+  "legacy_renderer_sha256": "5b804f9bf7c7211da249cff65996606ba919d2cd7ab4798b1aa25c0f014b819d",
+  "studies": {
+    "legacy": {
+      "rom_sha256": "376d83be14a6b4c4d5abcac994b2732f4de26260cab496231dd8dd9c954a266c",
+      "build_id": "a9ca1bae0c78cb6a1d3e30ba8555613e604d1b5c6314be8393b2f535dd0928a6",
+      "log_sha256": "3412a8db9b5a50304ccd79857d7444b6c550e961e823e6463bc7859a42fa62ea",
+      "terminal": "DL64 capture_complete views=225"
+    },
+    "verify": {
+      "rom_sha256": "1dd81a2ae3fdb4dda99071930e8fb71cd9f74d2f0d5990e88d0e91ee679cf654",
+      "build_id": "97049a9de1e0ce246a7d997ffc42599d487b01f7a224980d0e8794e55fbc5724",
+      "log_sha256": "39d8da94822e89cf178ba520d696fc5ac2fee9cec270e802c2d2cc48cc4b1278",
+      "terminal": "DL64 capture_complete views=243"
+    },
+    "omitCrates": {
+      "rom_sha256": "a2b38e3d7d44b86281787367000d597d34c2c20e35e0ce4febe6626fd0184c72",
+      "build_id": "7466b8e32737b5e0e717eb2786543c52ac106798d702f389a192cb2bf4d8d8fe",
+      "log_sha256": "fd8f74343c09b8be140f5b5fa7578bd147eb7d3f74753c7fb5b1917b5a0c8229",
+      "terminal": "DL64 capture_complete views=42"
+    }
+  },
+  "scope": "Ares diagnostic captures, 512x240 AA. Compare RGB555 viewport rows 27-191, pre-VI. Freeze at 1.25 s. Select one projected pool per pose, without shafts or dust. No gameplay timing inferred.",
+  "measurement": "Each pool compared with its own depth-disabled reference and with the same floor without a pool. Total counts pixels changing by at least 16 in any expanded RGB channel. Hidden counts those returning to the unlit value within 7. The legacy gel sits 9 mm above the plane so the masks differ slightly. The crate check repeats all poses with any hidden pixels, suppressing only the cargo draw.",
+  "frames": "Legacy 5 frames per pose (unlit, original, original reference, exploratory decal, decal reference). Verification and crate checks each use 3 frames per pose (unlit, fixed, fixed reference). Positions are player origins. Eye height is origin Y plus 1.5 m.",
+  "counts": {
+    "clear": {
+      "poses": 31,
+      "old_total": 158749,
+      "old_hidden": 10193,
+      "total": 158870,
+      "hidden": 0
+    },
+    "distant": {
+      "poses": 12,
+      "old_total": 1939,
+      "old_hidden": 488,
+      "total": 1914,
+      "hidden": 97,
+      "no_crates_total": 1587,
+      "no_crates_hidden": 0
+    },
+    "occluded": {
+      "poses": 2,
+      "old_total": 329,
+      "old_hidden": 329,
+      "total": 332,
+      "hidden": 332,
+      "no_crates_total": 332,
+      "no_crates_hidden": 332
+    },
+    "walk_and_crouch": {
+      "poses": 36,
+      "total": 159421,
+      "hidden": 3,
+      "no_crates_total": 1581,
+      "no_crates_hidden": 0
+    }
+  },
+  "images": {
+    "gel-bakery-before.png": {
+      "sha256": "9124fa3ba53a21750cb5ae927162bd9d475ed9543695210bff11814ed357d33f",
+      "pose": "bakery-5.3-1",
+      "frame": 112
+    },
+    "gel-bakery-after.png": {
+      "sha256": "f0e5f3141b4ee81c3c7161124711581652b006ea0173aa92afff7b60609dbde2",
+      "pose": "bakery-5.3-1",
+      "frame": 68
+    },
+    "gel-bridge-before.png": {
+      "sha256": "81b5bd7a4d8e60612fd6c6004030ba8422efab1035ac8864bbe52409e303026e",
+      "pose": "bridge",
+      "frame": 222
+    },
+    "gel-bridge-after.png": {
+      "sha256": "e62a2ac25daa3145f1d25520e458719e44c5d08b75089d9bc2c9ec50e8a52556",
+      "pose": "bridge",
+      "frame": 134
+    }
+  },
+  "poses": [
+    {
+      "id": "rose-3.9-0",
+      "group": "clear",
+      "position": [
+        0.123,
+        0,
+        -7.67
+      ],
+      "yaw": 180,
+      "pitch": -21.037511025421818,
+      "old_total": 14151,
+      "old_hidden": 0,
+      "total": 14193,
+      "hidden": 0
+    },
+    {
+      "id": "rose-3.9-1",
+      "group": "clear",
+      "position": [
+        0.13,
+        0,
+        -7.629999999999999
+      ],
+      "yaw": 180,
+      "pitch": -21.037511025421818,
+      "old_total": 13693,
+      "old_hidden": 1,
+      "total": 13733,
+      "hidden": 0
+    },
+    {
+      "id": "rose-3.9-2",
+      "group": "clear",
+      "position": [
+        0.137,
+        0,
+        -7.59
+      ],
+      "yaw": 180,
+      "pitch": -21.037511025421818,
+      "old_total": 13189,
+      "old_hidden": 0,
+      "total": 13260,
+      "hidden": 0
+    },
+    {
+      "id": "rose-6-0",
+      "group": "clear",
+      "position": [
+        0.123,
+        0,
+        -5.569999999999999
+      ],
+      "yaw": 180,
+      "pitch": -14.036243467926479,
+      "old_total": 3381,
+      "old_hidden": 99,
+      "total": 3403,
+      "hidden": 0
+    },
+    {
+      "id": "rose-6-1",
+      "group": "clear",
+      "position": [
+        0.13,
+        0,
+        -5.529999999999999
+      ],
+      "yaw": 180,
+      "pitch": -14.036243467926479,
+      "old_total": 3364,
+      "old_hidden": 95,
+      "total": 3382,
+      "hidden": 0
+    },
+    {
+      "id": "rose-6-2",
+      "group": "clear",
+      "position": [
+        0.137,
+        0,
+        -5.489999999999999
+      ],
+      "yaw": 180,
+      "pitch": -14.036243467926479,
+      "old_total": 3307,
+      "old_hidden": 148,
+      "total": 3268,
+      "hidden": 0
+    },
+    {
+      "id": "rose-9-0",
+      "group": "clear",
+      "position": [
+        0.123,
+        0,
+        -2.5699999999999985
+      ],
+      "yaw": 180,
+      "pitch": -9.462322208025617,
+      "old_total": 925,
+      "old_hidden": 130,
+      "total": 923,
+      "hidden": 0
+    },
+    {
+      "id": "rose-9-1",
+      "group": "clear",
+      "position": [
+        0.13,
+        0,
+        -2.5299999999999994
+      ],
+      "yaw": 180,
+      "pitch": -9.462322208025617,
+      "old_total": 927,
+      "old_hidden": 70,
+      "total": 912,
+      "hidden": 0
+    },
+    {
+      "id": "rose-9-2",
+      "group": "clear",
+      "position": [
+        0.137,
+        0,
+        -2.49
+      ],
+      "yaw": 180,
+      "pitch": -9.462322208025617,
+      "old_total": 929,
+      "old_hidden": 66,
+      "total": 925,
+      "hidden": 0
+    },
+    {
+      "id": "rose-13-0",
+      "group": "distant",
+      "position": [
+        0.123,
+        0,
+        1.4300000000000015
+      ],
+      "yaw": 180,
+      "pitch": -6.581944655178011,
+      "old_total": 310,
+      "old_hidden": 41,
+      "total": 310,
+      "hidden": 0
+    },
+    {
+      "id": "rose-13-1",
+      "group": "distant",
+      "position": [
+        0.13,
+        0,
+        1.4700000000000006
+      ],
+      "yaw": 180,
+      "pitch": -6.581944655178011,
+      "old_total": 296,
+      "old_hidden": 11,
+      "total": 312,
+      "hidden": 1,
+      "no_crates_total": 312,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-13-2",
+      "group": "distant",
+      "position": [
+        0.137,
+        0,
+        1.5099999999999998
+      ],
+      "yaw": 180,
+      "pitch": -6.581944655178011,
+      "old_total": 298,
+      "old_hidden": 4,
+      "total": 287,
+      "hidden": 1,
+      "no_crates_total": 287,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-18-0",
+      "group": "distant",
+      "position": [
+        0.123,
+        0,
+        6.4300000000000015
+      ],
+      "yaw": 180,
+      "pitch": -4.763641690726178,
+      "old_total": 103,
+      "old_hidden": 58,
+      "total": 91,
+      "hidden": 5,
+      "no_crates_total": 91,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-18-1",
+      "group": "distant",
+      "position": [
+        0.13,
+        0,
+        6.470000000000001
+      ],
+      "yaw": 180,
+      "pitch": -4.763641690726178,
+      "old_total": 105,
+      "old_hidden": 81,
+      "total": 101,
+      "hidden": 5,
+      "no_crates_total": 101,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-18-2",
+      "group": "distant",
+      "position": [
+        0.137,
+        0,
+        6.51
+      ],
+      "yaw": 180,
+      "pitch": -4.763641690726178,
+      "old_total": 117,
+      "old_hidden": 83,
+      "total": 100,
+      "hidden": 5,
+      "no_crates_total": 100,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-23-0",
+      "group": "distant",
+      "position": [
+        0.123,
+        0,
+        11.430000000000001
+      ],
+      "yaw": 180,
+      "pitch": -3.7313969991604465,
+      "old_total": 56,
+      "old_hidden": 4,
+      "total": 60,
+      "hidden": 2,
+      "no_crates_total": 60,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-23-1",
+      "group": "distant",
+      "position": [
+        0.13,
+        0,
+        11.47
+      ],
+      "yaw": 180,
+      "pitch": -3.7313969991604465,
+      "old_total": 55,
+      "old_hidden": 3,
+      "total": 58,
+      "hidden": 3,
+      "no_crates_total": 58,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "rose-23-2",
+      "group": "distant",
+      "position": [
+        0.137,
+        0,
+        11.51
+      ],
+      "yaw": 180,
+      "pitch": -3.7313969991604465,
+      "old_total": 54,
+      "old_hidden": 3,
+      "total": 54,
+      "hidden": 3,
+      "no_crates_total": 54,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "bakery-2.5-0",
+      "group": "clear",
+      "position": [
+        -0.367,
+        0,
+        9.76
+      ],
+      "yaw": 180,
+      "pitch": -30.96375653207352,
+      "old_total": 13133,
+      "old_hidden": 397,
+      "total": 13078,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-2.5-1",
+      "group": "clear",
+      "position": [
+        -0.36,
+        0,
+        9.8
+      ],
+      "yaw": 180,
+      "pitch": -30.96375653207352,
+      "old_total": 12538,
+      "old_hidden": 379,
+      "total": 12550,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-2.5-2",
+      "group": "clear",
+      "position": [
+        -0.353,
+        0,
+        9.84
+      ],
+      "yaw": 180,
+      "pitch": -30.96375653207352,
+      "old_total": 12082,
+      "old_hidden": 202,
+      "total": 12118,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-5.3-0",
+      "group": "clear",
+      "position": [
+        -0.367,
+        0,
+        12.559999999999999
+      ],
+      "yaw": 180,
+      "pitch": -15.802513953935529,
+      "old_total": 1718,
+      "old_hidden": 1065,
+      "total": 1679,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-5.3-1",
+      "group": "clear",
+      "position": [
+        -0.36,
+        0,
+        12.6
+      ],
+      "yaw": 180,
+      "pitch": -15.802513953935529,
+      "old_total": 1611,
+      "old_hidden": 1308,
+      "total": 1654,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-5.3-2",
+      "group": "clear",
+      "position": [
+        -0.353,
+        0,
+        12.64
+      ],
+      "yaw": 180,
+      "pitch": -15.802513953935529,
+      "old_total": 1624,
+      "old_hidden": 274,
+      "total": 1584,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-9-0",
+      "group": "clear",
+      "position": [
+        -0.367,
+        0,
+        -1.660000000000001
+      ],
+      "yaw": 0,
+      "pitch": -9.462322208025617,
+      "old_total": 353,
+      "old_hidden": 158,
+      "total": 340,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-9-1",
+      "group": "clear",
+      "position": [
+        -0.36,
+        0,
+        -1.7000000000000002
+      ],
+      "yaw": 0,
+      "pitch": -9.462322208025617,
+      "old_total": 348,
+      "old_hidden": 198,
+      "total": 354,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-9-2",
+      "group": "clear",
+      "position": [
+        -0.353,
+        0,
+        -1.7399999999999993
+      ],
+      "yaw": 0,
+      "pitch": -9.462322208025617,
+      "old_total": 349,
+      "old_hidden": 69,
+      "total": 348,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-2.65-0",
+      "group": "clear",
+      "position": [
+        10.113,
+        0,
+        -8.44
+      ],
+      "yaw": 0,
+      "pitch": -29.51149855709032,
+      "old_total": 7293,
+      "old_hidden": 13,
+      "total": 7292,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-2.65-1",
+      "group": "clear",
+      "position": [
+        10.12,
+        0,
+        -8.48
+      ],
+      "yaw": 0,
+      "pitch": -29.51149855709032,
+      "old_total": 7007,
+      "old_hidden": 0,
+      "total": 7037,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-2.65-2",
+      "group": "clear",
+      "position": [
+        10.126999999999999,
+        0,
+        -8.52
+      ],
+      "yaw": 0,
+      "pitch": -29.51149855709032,
+      "old_total": 6763,
+      "old_hidden": 3,
+      "total": 6796,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-4.8-0",
+      "group": "clear",
+      "position": [
+        10.113,
+        0,
+        -10.59
+      ],
+      "yaw": 0,
+      "pitch": -17.35402463626132,
+      "old_total": 1481,
+      "old_hidden": 23,
+      "total": 1471,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-4.8-1",
+      "group": "clear",
+      "position": [
+        10.12,
+        0,
+        -10.629999999999999
+      ],
+      "yaw": 0,
+      "pitch": -17.35402463626132,
+      "old_total": 1428,
+      "old_hidden": 29,
+      "total": 1434,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-4.8-2",
+      "group": "clear",
+      "position": [
+        10.126999999999999,
+        0,
+        -10.67
+      ],
+      "yaw": 0,
+      "pitch": -17.35402463626132,
+      "old_total": 1423,
+      "old_hidden": 35,
+      "total": 1409,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-9.7-0",
+      "group": "distant",
+      "position": [
+        10.113,
+        0,
+        3.83
+      ],
+      "yaw": 180,
+      "pitch": -8.790543182813947,
+      "old_total": 182,
+      "old_hidden": 75,
+      "total": 184,
+      "hidden": 24,
+      "no_crates_total": 180,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "underpass-9.7-1",
+      "group": "distant",
+      "position": [
+        10.12,
+        0,
+        3.869999999999999
+      ],
+      "yaw": 180,
+      "pitch": -8.790543182813947,
+      "old_total": 184,
+      "old_hidden": 68,
+      "total": 176,
+      "hidden": 25,
+      "no_crates_total": 170,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "underpass-9.7-2",
+      "group": "distant",
+      "position": [
+        10.126999999999999,
+        0,
+        3.9099999999999984
+      ],
+      "yaw": 180,
+      "pitch": -8.790543182813947,
+      "old_total": 179,
+      "old_hidden": 57,
+      "total": 181,
+      "hidden": 23,
+      "no_crates_total": 174,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "low-rose",
+      "group": "clear",
+      "position": [
+        0.16,
+        -0.64,
+        -3.5
+      ],
+      "yaw": 180,
+      "pitch": -6,
+      "old_total": 805,
+      "old_hidden": 171,
+      "total": 752,
+      "hidden": 0
+    },
+    {
+      "id": "angled-bakery",
+      "group": "clear",
+      "position": [
+        1.5,
+        0,
+        10.2
+      ],
+      "yaw": 211,
+      "pitch": -22,
+      "old_total": 5371,
+      "old_hidden": 3154,
+      "total": 5427,
+      "hidden": 0
+    },
+    {
+      "id": "low-bakery",
+      "group": "clear",
+      "position": [
+        0.37,
+        -0.64,
+        12.6
+      ],
+      "yaw": 185,
+      "pitch": -8,
+      "old_total": 957,
+      "old_hidden": 149,
+      "total": 993,
+      "hidden": 0
+    },
+    {
+      "id": "low-underpass",
+      "group": "clear",
+      "position": [
+        10.6,
+        -0.64,
+        -10.2
+      ],
+      "yaw": -7,
+      "pitch": -10,
+      "old_total": 1178,
+      "old_hidden": 46,
+      "total": 1221,
+      "hidden": 0
+    },
+    {
+      "id": "wall-blocks-underpass",
+      "group": "occluded",
+      "position": [
+        0,
+        0,
+        -5.83
+      ],
+      "yaw": 90,
+      "pitch": -8.4,
+      "old_total": 179,
+      "old_hidden": 179,
+      "total": 174,
+      "hidden": 174,
+      "no_crates_total": 174,
+      "no_crates_hidden": 174
+    },
+    {
+      "id": "wall-blocks-bakery",
+      "group": "occluded",
+      "position": [
+        9.87,
+        0,
+        2
+      ],
+      "yaw": -63,
+      "pitch": -7.5,
+      "old_total": 150,
+      "old_hidden": 150,
+      "total": 158,
+      "hidden": 158,
+      "no_crates_total": 158,
+      "no_crates_hidden": 158
+    },
+    {
+      "id": "spawn",
+      "group": "clear",
+      "position": [
+        0,
+        0,
+        12.6
+      ],
+      "yaw": 180,
+      "pitch": 0,
+      "old_total": 1884,
+      "old_hidden": 105,
+      "total": 1857,
+      "hidden": 0
+    },
+    {
+      "id": "square",
+      "group": "clear",
+      "position": [
+        0.2,
+        0,
+        -8.33
+      ],
+      "yaw": 180,
+      "pitch": -22,
+      "old_total": 23462,
+      "old_hidden": 0,
+      "total": 23390,
+      "hidden": 0
+    },
+    {
+      "id": "bridge",
+      "group": "clear",
+      "position": [
+        10.18,
+        0,
+        -10.05
+      ],
+      "yaw": -2,
+      "pitch": -16,
+      "old_total": 2075,
+      "old_hidden": 1806,
+      "total": 2087,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-walk-0",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.45999999999999996,
+        0,
+        12.7
+      ],
+      "yaw": 180.0,
+      "pitch": -15.524110996754258,
+      "total": 1584,
+      "hidden": 3,
+      "no_crates_total": 1581,
+      "no_crates_hidden": 0
+    },
+    {
+      "id": "bakery-walk-1",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.42499999999999993,
+        0,
+        12.25
+      ],
+      "yaw": 180.7,
+      "pitch": -16.85839876773828,
+      "total": 2020,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-walk-2",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.38999999999999996,
+        0,
+        11.8
+      ],
+      "yaw": 181.4,
+      "pitch": -18.43494882292201,
+      "total": 2614,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-walk-3",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.355,
+        0,
+        11.350000000000001
+      ],
+      "yaw": 182.1,
+      "pitch": -20.32313682966294,
+      "total": 3469,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-walk-4",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.31999999999999995,
+        0,
+        10.9
+      ],
+      "yaw": 182.8,
+      "pitch": -22.619864948040423,
+      "total": 4874,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-walk-5",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.2849999999999999,
+        0,
+        10.45
+      ],
+      "yaw": 183.5,
+      "pitch": -25.46334506187161,
+      "total": 6986,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-0",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.45999999999999996,
+        -0.7,
+        12.7
+      ],
+      "yaw": 180.0,
+      "pitch": -8.426969021480673,
+      "total": 906,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-1",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.42499999999999993,
+        -0.7,
+        12.25
+      ],
+      "yaw": 180.7,
+      "pitch": -9.18054195762615,
+      "total": 1215,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-2",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.38999999999999996,
+        -0.7,
+        11.8
+      ],
+      "yaw": 181.4,
+      "pitch": -10.08059798754232,
+      "total": 1548,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-3",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.355,
+        -0.7,
+        11.350000000000001
+      ],
+      "yaw": 182.1,
+      "pitch": -11.17383824181473,
+      "total": 2260,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-4",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.31999999999999995,
+        -0.7,
+        10.9
+      ],
+      "yaw": 182.8,
+      "pitch": -12.528807709151511,
+      "total": 3127,
+      "hidden": 0
+    },
+    {
+      "id": "bakery-crouch-5",
+      "group": "walk_and_crouch",
+      "position": [
+        -0.2849999999999999,
+        -0.7,
+        10.45
+      ],
+      "yaw": 183.5,
+      "pitch": -14.250032697803594,
+      "total": 4806,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-0",
+      "group": "walk_and_crouch",
+      "position": [
+        0.03,
+        0,
+        -5.43
+      ],
+      "yaw": 180.0,
+      "pitch": -13.815025341261613,
+      "total": 3178,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-1",
+      "group": "walk_and_crouch",
+      "position": [
+        0.065,
+        0,
+        -5.88
+      ],
+      "yaw": 180.7,
+      "pitch": -14.868281358498209,
+      "total": 4004,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-2",
+      "group": "walk_and_crouch",
+      "position": [
+        0.1,
+        0,
+        -6.33
+      ],
+      "yaw": 181.4,
+      "pitch": -16.090816348852172,
+      "total": 5300,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-3",
+      "group": "walk_and_crouch",
+      "position": [
+        0.135,
+        0,
+        -6.779999999999999
+      ],
+      "yaw": 182.1,
+      "pitch": -17.52556837372287,
+      "total": 7140,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-4",
+      "group": "walk_and_crouch",
+      "position": [
+        0.17,
+        0,
+        -7.2299999999999995
+      ],
+      "yaw": 182.8,
+      "pitch": -19.230672375661285,
+      "total": 10019,
+      "hidden": 0
+    },
+    {
+      "id": "rose-walk-5",
+      "group": "walk_and_crouch",
+      "position": [
+        0.20500000000000002,
+        0,
+        -7.68
+      ],
+      "yaw": 183.5,
+      "pitch": -21.28640511365909,
+      "total": 14336,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-0",
+      "group": "walk_and_crouch",
+      "position": [
+        0.03,
+        -0.7,
+        -5.43
+      ],
+      "yaw": 180.0,
+      "pitch": -7.471559176592377,
+      "total": 1862,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-1",
+      "group": "walk_and_crouch",
+      "position": [
+        0.065,
+        -0.7,
+        -5.88
+      ],
+      "yaw": 180.7,
+      "pitch": -8.059103902870962,
+      "total": 2380,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-2",
+      "group": "walk_and_crouch",
+      "position": [
+        0.1,
+        -0.7,
+        -6.33
+      ],
+      "yaw": 181.4,
+      "pitch": -8.746162262555211,
+      "total": 3141,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-3",
+      "group": "walk_and_crouch",
+      "position": [
+        0.135,
+        -0.7,
+        -6.779999999999999
+      ],
+      "yaw": 182.1,
+      "pitch": -9.560096480886303,
+      "total": 4455,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-4",
+      "group": "walk_and_crouch",
+      "position": [
+        0.17,
+        -0.7,
+        -7.2299999999999995
+      ],
+      "yaw": 182.8,
+      "pitch": -10.53918372862823,
+      "total": 6494,
+      "hidden": 0
+    },
+    {
+      "id": "rose-crouch-5",
+      "group": "walk_and_crouch",
+      "position": [
+        0.20500000000000002,
+        -0.7,
+        -7.68
+      ],
+      "yaw": 183.5,
+      "pitch": -11.738571206722325,
+      "total": 9974,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-0",
+      "group": "walk_and_crouch",
+      "position": [
+        10.02,
+        0,
+        -10.31
+      ],
+      "yaw": 0.0,
+      "pitch": -18.51164995449738,
+      "total": 1772,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-1",
+      "group": "walk_and_crouch",
+      "position": [
+        10.055,
+        0,
+        -9.86
+      ],
+      "yaw": 0.7,
+      "pitch": -20.415691113931395,
+      "total": 2335,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-2",
+      "group": "walk_and_crouch",
+      "position": [
+        10.09,
+        0,
+        -9.41
+      ],
+      "yaw": 1.4,
+      "pitch": -22.73341172668763,
+      "total": 3288,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-3",
+      "group": "walk_and_crouch",
+      "position": [
+        10.125,
+        0,
+        -8.96
+      ],
+      "yaw": 2.0999999999999996,
+      "pitch": -25.605288979365188,
+      "total": 4590,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-4",
+      "group": "walk_and_crouch",
+      "position": [
+        10.16,
+        0,
+        -8.510000000000002
+      ],
+      "yaw": 2.8,
+      "pitch": -29.235804568700022,
+      "total": 6873,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-walk-5",
+      "group": "walk_and_crouch",
+      "position": [
+        10.195,
+        0,
+        -8.06
+      ],
+      "yaw": 3.5,
+      "pitch": -33.926581268288366,
+      "total": 10573,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-0",
+      "group": "walk_and_crouch",
+      "position": [
+        10.02,
+        -0.7,
+        -10.31
+      ],
+      "yaw": 0.0,
+      "pitch": -10.124671655397817,
+      "total": 1062,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-1",
+      "group": "walk_and_crouch",
+      "position": [
+        10.055,
+        -0.7,
+        -9.86
+      ],
+      "yaw": 0.7,
+      "pitch": -11.227886067790894,
+      "total": 1465,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-2",
+      "group": "walk_and_crouch",
+      "position": [
+        10.09,
+        -0.7,
+        -9.41
+      ],
+      "yaw": 1.4,
+      "pitch": -12.596573235818497,
+      "total": 2106,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-3",
+      "group": "walk_and_crouch",
+      "position": [
+        10.125,
+        -0.7,
+        -8.96
+      ],
+      "yaw": 2.0999999999999996,
+      "pitch": -14.337344642428878,
+      "total": 3165,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-4",
+      "group": "walk_and_crouch",
+      "position": [
+        10.16,
+        -0.7,
+        -8.510000000000002
+      ],
+      "yaw": 2.8,
+      "pitch": -16.62075691389206,
+      "total": 5198,
+      "hidden": 0
+    },
+    {
+      "id": "underpass-crouch-5",
+      "group": "walk_and_crouch",
+      "position": [
+        10.195,
+        -0.7,
+        -8.06
+      ],
+      "yaw": 3.5,
+      "pitch": -19.735163838038854,
+      "total": 9302,
+      "hidden": 0
+    }
+  ]
+}

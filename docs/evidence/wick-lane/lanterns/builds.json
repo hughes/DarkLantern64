@@ -1,0 +1,132 @@
+{
+  "source_sha256": "b78dce41cb60b57ba2aa6f598ee527fbb9ef1ddc957f8970d886626a93ea664d",
+  "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+  "project_sha256": "0aa9e6cbc31cbdb86932f0fc96ffcc9f157b49c26bbc29056970bf02f7f71fc7",
+  "standalone": {
+    "build_id": "4fe15938ed4bc03b9ca879ad6518971ea6a1a0bd56ab8dc9d078f99adc264bac",
+    "rom_sha256": "9914276d17d58840894516b2210947d7b77fd0e29239d17b8dc12035a080fb22",
+    "rom_bytes": 802816,
+    "manifest_sha256": "6d9b1f1f9cce7ff2d6842f4cb5a8fac6e94f4d97416e2df05fdb380577d79f9f",
+    "counts": {
+      "entities": 113,
+      "meshes": 63,
+      "models": 68,
+      "colliders": 31,
+      "floors": 0,
+      "instanced_vertices": 3434,
+      "instanced_triangles": 2086,
+      "lights": 16,
+      "enemies": 0,
+      "test_starts": 4,
+      "patrol_points": 0
+    },
+    "decoded_texture_bytes": 147968,
+    "geometry_bytes": 77140,
+    "lighting_bytes": 41188,
+    "lighting_sha256": "eb01d5a49f8a9c6c5997526a1c76f083de9f2f24ffa93e027ce83822203cfce6"
+  },
+  "walk": {
+    "build_id": "bb5cf46e52719f3f53ceabc6804d068e049879ba94c63cf6c6ea1e169e151ddd",
+    "rom_sha256": "c0645abcf529e0f808fe39511b2d29e9d59480270faebe92b87ab15142ba457b",
+    "rom_bytes": 802816,
+    "manifest_sha256": "9d4e1d7df5fb80dbee9431bcf50fd6b7ccf65e270f18a1e255710dd416b0f1c8"
+  },
+  "capture": {
+    "build_id": "4b58bcb7fc88e6b8083d8b8bd7cf3ee5e1f4ee33f7bf4e4f6bf9c7f1cdd23593",
+    "rom_sha256": "141739624ab1290c29d88e77f132ffb236172e90c2c9f1e74022a162d90ea366",
+    "rom_bytes": 802816,
+    "manifest_sha256": "10a77b177698ede20a31fa52b85079c9e0b34f8cea7e53c79024ca8ca395f47a",
+    "views": [
+      {
+        "id": "lane",
+        "position": [
+          0,
+          0,
+          12.6
+        ],
+        "yaw": 180,
+        "pitch": 0,
+        "sha256": "bd37e6dc5565dc4513b17da2986f25a24761b2151429fe7bb8a10ea2503cfc2b"
+      },
+      {
+        "id": "crossing",
+        "position": [
+          -1.4,
+          0,
+          7.1
+        ],
+        "yaw": 130,
+        "pitch": 8,
+        "sha256": "75f9604a66ed7865e238757d9cd94681b338e85361d51ea369b1737ddad0fdb4"
+      },
+      {
+        "id": "market",
+        "position": [
+          0.85,
+          0,
+          -5.3
+        ],
+        "yaw": 177,
+        "pitch": 13,
+        "sha256": "3657fab35b80b0863042e887ac95149fd293115e733bbc7af45471c66ad1dd85"
+      },
+      {
+        "id": "fruit",
+        "position": [
+          0.32,
+          0,
+          -10.1
+        ],
+        "yaw": 219,
+        "pitch": 3,
+        "sha256": "6cca87e9fc6fe7f6c7f9de1feaa129e2c638b774bd88b3fbeb5066b7fce5f70d"
+      },
+      {
+        "id": "baker",
+        "position": [
+          0.86,
+          0,
+          5.92
+        ],
+        "yaw": 304,
+        "pitch": 2,
+        "sha256": "652c4a5e46ed1383b01479b596ad980db32ae1dde5e44864ad37a89f90454dc8"
+      },
+      {
+        "id": "return",
+        "position": [
+          10.35,
+          0,
+          -10.97
+        ],
+        "yaw": -7,
+        "pitch": 8,
+        "sha256": "ab83d71b69ea5875bf24ef428806a44f8fe1109474ef9a6603f0135a2901f566"
+      },
+      {
+        "id": "treasury",
+        "position": [
+          7.95,
+          0,
+          6.18
+        ],
+        "yaw": 93,
+        "pitch": 3,
+        "sha256": "5caf38a006e2da888b701904fc918f20754bb1aa5e2b07be0defb9588072aaa1"
+      },
+      {
+        "id": "reverse",
+        "position": [
+          -0.77,
+          0,
+          -12.96
+        ],
+        "yaw": 3,
+        "pitch": 7,
+        "sha256": "03ac23af003da29624d501c8750ac71776902fdf78eaf01610bba1f1eaa19a40"
+      }
+    ],
+    "description": "Raw RDP framebuffer before VI filtering; capture timings are diagnostic only",
+    "log_sha256": "07c88c751b60ced1ff88d0e5448238efda4e36b46f354253bdfe3567d531f49c"
+  }
+}

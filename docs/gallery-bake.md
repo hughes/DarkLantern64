@@ -89,6 +89,10 @@ while walking, in a full mission and on hardware remains unmeasured.
 
 ## Budgeting a larger waterfront
 
+[Wick Lane](wick-lane.md) takes this technique down to street level. Walk
+past thirty shopfronts, cross the market and return under a timber bridge.
+The study includes a measured 67.7 m loop and five stationary Ares views.
+
 Replacing the three simple houses added **64 KiB** to the standalone
 gameplay ROM at either start. The bundle with all three treatments is
 **928 KiB**. These are whole file sizes, including packaging and alignment.

@@ -1,0 +1,299 @@
+{
+  "fog13": {
+    "scope": "Ares NTSC 8 MiB diagnostic replay, one simulation tick per frame with tick logging. Whole windows overlapping movement. Work excludes display wait.",
+    "corners": [
+      [
+        0,
+        12.6,
+        180
+      ],
+      [
+        0,
+        -11,
+        90
+      ],
+      [
+        10.25,
+        -11,
+        0
+      ],
+      [
+        10.25,
+        6,
+        -90
+      ],
+      [
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        12.6,
+        180
+      ]
+    ],
+    "corner_ticks": [
+      150,
+      866,
+      1200,
+      1727,
+      2061,
+      2332
+    ],
+    "measured_ticks": [
+      132,
+      2332
+    ],
+    "windows": [
+      4,
+      43
+    ],
+    "frames": 2201,
+    "audio_calls": 1013,
+    "lowest_window_fps": 36.2910619437973,
+    "submitted_triangles_max": 3685,
+    "video": {
+      "vis": 2408,
+      "presents": 2201,
+      "repeats": 207,
+      "ticks": 1886716089,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.810261333333333,
+      "seconds": 40.249943232,
+      "native_refresh_hz": 59.82617133446197,
+      "presented_fps": 54.683306938185545
+    },
+    "work": {
+      "samples": 2201,
+      "average_ms": 13.900031476601546,
+      "min_ms": 5.073642666666666,
+      "max_ms": 31.713856,
+      "p50_ms": 12.738645333333332,
+      "p95_ms": 26.804373333333334,
+      "p99_ms": 28.878293333333332,
+      "over_budget_frames": 676,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    },
+    "log_sha256": "ea226cf93bbfe72d5182ae2fcb8419ce5d4d7240e46b23049e7d94855571a35c",
+    "source_sha256": "18a9c77101b69c6e4963675a04a48f3d910cf6df47aae1ad28929bebd15036ff",
+    "content_sha256": "3d8d9e596816ee43d5fda8f411e579dfb06fa1a63f25982f82c70f220a4a397a",
+    "project_sha256": "36fa848270785d3bfa97d2d601a7b9d91f50db6b5b9867b3238cb801ded7ee40",
+    "replay_sha256": "2e1926a7edb685a7f00cb80173a0e99ebcbe08c3b15e988d10f186d0a31e479a",
+    "rom_sha256": "7b0660b05fa1edaecf9d63ea1a26d86039a4803993aafbbe73cbc835772576b8",
+    "build_id": "1a721bc5f4f5b631fc313c9154df9974f8f1e440c977839c67d05cb627027377",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "settings_sha256": "896870370a32b75cf0c2341992fab1ebc6088045546ca3dbc8cd4ddf334693bb",
+    "renderer": {
+      "start_preset": "default",
+      "renderer": "t3d",
+      "scene_hybrid": true,
+      "display_mode": "512x240-dedither",
+      "display_bpp": 16,
+      "hardware_aa": true,
+      "capture": false,
+      "display_width": 512,
+      "display_height": 240,
+      "display_dedither": true
+    }
+  },
+  "fog58": {
+    "scope": "Ares NTSC 8 MiB diagnostic replay, one simulation tick per frame with tick logging. Whole windows overlapping movement. Work excludes display wait.",
+    "corners": [
+      [
+        0,
+        12.6,
+        180
+      ],
+      [
+        0,
+        -11,
+        90
+      ],
+      [
+        10.25,
+        -11,
+        0
+      ],
+      [
+        10.25,
+        6,
+        -90
+      ],
+      [
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        12.6,
+        180
+      ]
+    ],
+    "corner_ticks": [
+      150,
+      866,
+      1200,
+      1727,
+      2061,
+      2332
+    ],
+    "measured_ticks": [
+      134,
+      2375
+    ],
+    "windows": [
+      4,
+      42
+    ],
+    "frames": 2242,
+    "audio_calls": 988,
+    "lowest_window_fps": 43.87247266638595,
+    "submitted_triangles_max": 3685,
+    "video": {
+      "vis": 2347,
+      "presents": 2242,
+      "repeats": 105,
+      "ticks": 1838921114,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.772245333333334,
+      "seconds": 39.23031709866667,
+      "native_refresh_hz": 59.82617968896734,
+      "presented_fps": 57.14967825422445
+    },
+    "work": {
+      "samples": 2242,
+      "average_ms": 11.369983457627118,
+      "min_ms": 4.807488,
+      "max_ms": 26.632469333333333,
+      "p50_ms": 9.612330666666667,
+      "p95_ms": 22.226346666666668,
+      "p99_ms": 23.511808,
+      "over_budget_frames": 462,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    },
+    "log_sha256": "5de2c3ba7226f9bc832d47e6ae0fd33b10be781ad933610cf454ca67fa9287ab",
+    "source_sha256": "7a51d26fb24a6075d47f15db49a50ab7c5ebcccd847895c5874f9818396d1bd8",
+    "content_sha256": "f74375b5bdb40e2ea778b6ce72326f3d2b24cb3cefa3f40aaecc3c6079df9a9b",
+    "project_sha256": "96cdf93f9c86e76e569d0b842956bd4c21d71749d86f60977f645e581cdae3c3",
+    "replay_sha256": "9a7e8ef1384eae6f614f7781da936314ac33c4c86b093e0a91f59e7c404c7e8b",
+    "rom_sha256": "0e6eac4c2b575201b0b7a98783c8ddde3505ec6cf49e149fadc4d73bca8b40db",
+    "build_id": "3f85a817f15954d5656dfc983617ca13c5c2fa05041fab12440fc0671b8b49d6",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "settings_sha256": "896870370a32b75cf0c2341992fab1ebc6088045546ca3dbc8cd4ddf334693bb",
+    "renderer": {
+      "start_preset": "default",
+      "renderer": "t3d",
+      "scene_hybrid": true,
+      "display_mode": "512x240-dedither",
+      "display_bpp": 16,
+      "hardware_aa": true,
+      "capture": false,
+      "display_width": 512,
+      "display_height": 240,
+      "display_dedither": true
+    }
+  },
+  "batched": {
+    "scope": "Ares NTSC 8 MiB diagnostic replay, one simulation tick per frame with tick logging. Whole windows overlapping movement. Work excludes display wait.",
+    "corners": [
+      [
+        0,
+        12.6,
+        180
+      ],
+      [
+        0,
+        -11,
+        90
+      ],
+      [
+        10.25,
+        -11,
+        0
+      ],
+      [
+        10.25,
+        6,
+        -90
+      ],
+      [
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        12.6,
+        180
+      ]
+    ],
+    "corner_ticks": [
+      150,
+      866,
+      1200,
+      1727,
+      2061,
+      2332
+    ],
+    "measured_ticks": [
+      113,
+      2377
+    ],
+    "windows": [
+      3,
+      40
+    ],
+    "frames": 2265,
+    "audio_calls": 961,
+    "lowest_window_fps": 53.84384538204551,
+    "submitted_triangles_max": 2808,
+    "video": {
+      "vis": 2285,
+      "presents": 2265,
+      "repeats": 20,
+      "ticks": 1790343202,
+      "tracked": true,
+      "max_gap_vis": 2,
+      "max_interval_ms": 18.826794666666668,
+      "seconds": 38.193988309333335,
+      "native_refresh_hz": 59.82616901628004,
+      "presented_fps": 59.30252639906971
+    },
+    "work": {
+      "samples": 2265,
+      "average_ms": 9.002345319793967,
+      "min_ms": 3.846272,
+      "max_ms": 21.435498666666668,
+      "p50_ms": 7.277269333333333,
+      "p95_ms": 18.063957333333335,
+      "p99_ms": 19.303744,
+      "over_budget_frames": 270,
+      "quantile_method": "nearest rank of every exact CP0-tick sample"
+    },
+    "log_sha256": "7838d29ee24e8c7c5ee6d97cbe371833787f7636ffe06523122c58d196cf374d",
+    "source_sha256": "4651a0a992e92ef2eaec00d2ae85f28de5c6ca3ceaefd7ebf0b9d876ab0a58ec",
+    "content_sha256": "76e4fa76c19de64b248b24db36ce433d2532de0a7d8ed556a9d8cef510f6d4f9",
+    "project_sha256": "8df835bd9fde925c8754f4ba474b884e177498b93e75bf7b5b359397694c2a4b",
+    "replay_sha256": "e4720d77c1ca3fe578c83c39978e911c7b921e3b02632c4a771a67448e8b75f9",
+    "rom_sha256": "7a8762219eb6d640395e1490a82ffbc9ecd86f457b5d2a81a0a6c9469ff78d64",
+    "build_id": "fdb978a15355bb84886b3495d4263b4d3041380796e2f31d6e59d1bfe5a2e756",
+    "ares_sha256": "e07ea6efda27c5dd60939b78c2e9c1aa25845ecb465f4d2114f615fe6b75507c",
+    "settings_sha256": "896870370a32b75cf0c2341992fab1ebc6088045546ca3dbc8cd4ddf334693bb",
+    "renderer": {
+      "start_preset": "default",
+      "renderer": "t3d",
+      "scene_hybrid": true,
+      "display_mode": "512x240-dedither",
+      "display_bpp": 16,
+      "hardware_aa": true,
+      "capture": false,
+      "display_width": 512,
+      "display_height": 240,
+      "display_dedither": true
+    }
+  }
+}

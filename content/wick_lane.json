@@ -1,0 +1,4871 @@
+{
+  "version": 2,
+  "title": "Wick Lane",
+  "render_settings": {
+    "hardware_aa": true
+  },
+  "views": [
+    {
+      "id": "lane",
+      "position": [
+        0,
+        0,
+        12.6
+      ],
+      "yaw": 180,
+      "pitch": 0
+    },
+    {
+      "id": "crossing",
+      "position": [
+        -1.4,
+        0,
+        7.1
+      ],
+      "yaw": 130,
+      "pitch": 8
+    },
+    {
+      "id": "market",
+      "position": [
+        0.85,
+        0,
+        -5.3
+      ],
+      "yaw": 177,
+      "pitch": 13
+    },
+    {
+      "id": "fruit",
+      "position": [
+        0.32,
+        0,
+        -10.1
+      ],
+      "yaw": 219,
+      "pitch": 3
+    },
+    {
+      "id": "baker",
+      "position": [
+        0.86,
+        0,
+        5.92
+      ],
+      "yaw": 304,
+      "pitch": 2
+    },
+    {
+      "id": "return",
+      "position": [
+        10.35,
+        0,
+        -10.97
+      ],
+      "yaw": -7,
+      "pitch": 8
+    },
+    {
+      "id": "treasury",
+      "position": [
+        7.95,
+        0,
+        6.18
+      ],
+      "yaw": 93,
+      "pitch": 3
+    },
+    {
+      "id": "reverse",
+      "position": [
+        -0.77,
+        0,
+        -12.96
+      ],
+      "yaw": 3,
+      "pitch": 7
+    }
+  ],
+  "test_starts": [
+    {
+      "id": "crossing",
+      "position": [
+        -1.4,
+        0,
+        7.1
+      ],
+      "yaw": 130,
+      "pitch": 8,
+      "label": "Crossing"
+    },
+    {
+      "id": "market",
+      "position": [
+        0.85,
+        0,
+        -5.3
+      ],
+      "yaw": 177,
+      "pitch": 13,
+      "label": "Market"
+    },
+    {
+      "id": "return",
+      "position": [
+        10.35,
+        0,
+        -10.97
+      ],
+      "yaw": -7,
+      "pitch": 8,
+      "label": "Back lane"
+    },
+    {
+      "id": "reverse",
+      "position": [
+        -0.77,
+        0,
+        -12.96
+      ],
+      "yaw": 3,
+      "pitch": 7,
+      "label": "Southward"
+    }
+  ],
+  "environment": {
+    "ambient": [
+      0.014,
+      0.025,
+      0.065
+    ],
+    "moon_direction": [
+      0.13,
+      0.94,
+      -0.23
+    ],
+    "moon_color": [
+      0.36,
+      0.57,
+      1
+    ],
+    "moon_intensity": 0.14,
+    "exposure": 1,
+    "fog_color": [
+      0.066,
+      0.097,
+      0.205
+    ],
+    "fog_near": 58,
+    "fog_far": 64,
+    "sky_top": [
+      0.021,
+      0.036,
+      0.12
+    ],
+    "sky_bottom": [
+      0.08,
+      0.14,
+      0.24
+    ]
+  },
+  "assets": [
+    {
+      "id": "mesh-bake-crown-0",
+      "uri": "window_study/bake-crown-0.obj"
+    },
+    {
+      "id": "mesh-bake-crown-1",
+      "uri": "window_study/bake-crown-1.obj"
+    },
+    {
+      "id": "mesh-bake-crown-2",
+      "uri": "window_study/bake-crown-2.obj"
+    },
+    {
+      "id": "mesh-bake-crown-side-0",
+      "uri": "window_study/bake-crown-side-0.obj"
+    },
+    {
+      "id": "mesh-bake-crown-side-1",
+      "uri": "window_study/bake-crown-side-1.obj"
+    },
+    {
+      "id": "mesh-bake-lock-0",
+      "uri": "window_study/bake-lock-0.obj"
+    },
+    {
+      "id": "mesh-bake-lock-1",
+      "uri": "window_study/bake-lock-1.obj"
+    },
+    {
+      "id": "mesh-bake-lock-2",
+      "uri": "window_study/bake-lock-2.obj"
+    },
+    {
+      "id": "mesh-bake-lock-side-0",
+      "uri": "window_study/bake-lock-side-0.obj"
+    },
+    {
+      "id": "mesh-bake-lock-side-1",
+      "uri": "window_study/bake-lock-side-1.obj"
+    },
+    {
+      "id": "mesh-relic",
+      "uri": "vesper/relic.obj"
+    },
+    {
+      "id": "mesh-gate",
+      "uri": "wick_lane/gate.obj"
+    },
+    {
+      "id": "stall-wood-mesh",
+      "uri": "wick_lane/stall-wood.obj"
+    },
+    {
+      "id": "stall-fruit-mesh",
+      "uri": "wick_lane/stall-fruit.obj"
+    },
+    {
+      "id": "stall-canvas-mesh",
+      "uri": "wick_lane/stall-canvas.obj"
+    },
+    {
+      "id": "stall-trim-mesh",
+      "uri": "wick_lane/stall-trim.obj"
+    },
+    {
+      "id": "mesh-physic-00",
+      "uri": "wick_lane/physic-00.obj"
+    },
+    {
+      "id": "mesh-joists",
+      "uri": "wick_lane/joists.obj"
+    },
+    {
+      "id": "mesh-physic-20",
+      "uri": "wick_lane/physic-20.obj"
+    },
+    {
+      "id": "mesh-physic-21",
+      "uri": "wick_lane/physic-21.obj"
+    },
+    {
+      "id": "mesh-physic-22",
+      "uri": "wick_lane/physic-22.obj"
+    },
+    {
+      "id": "mesh-physic-loft",
+      "uri": "wick_lane/physic-loft.obj"
+    },
+    {
+      "id": "mesh-gallery-bays",
+      "uri": "wick_lane/gallery-bays.obj"
+    },
+    {
+      "id": "mesh-gallery-peaks",
+      "uri": "wick_lane/gallery-peaks.obj"
+    },
+    {
+      "id": "mesh-quay-slate",
+      "uri": "wick_lane/quay-slate.obj"
+    },
+    {
+      "id": "mesh-canvas",
+      "uri": "wick_lane/canvas.obj"
+    },
+    {
+      "id": "mesh-bread-00",
+      "uri": "wick_lane/bread-00.obj"
+    },
+    {
+      "id": "mesh-bread-01",
+      "uri": "wick_lane/bread-01.obj"
+    },
+    {
+      "id": "mesh-bread-02",
+      "uri": "wick_lane/bread-02.obj"
+    },
+    {
+      "id": "mesh-bread-20",
+      "uri": "wick_lane/bread-20.obj"
+    },
+    {
+      "id": "mesh-bread-loft",
+      "uri": "wick_lane/bread-loft.obj"
+    },
+    {
+      "id": "mesh-trade-0",
+      "uri": "wick_lane/trade-0.obj"
+    },
+    {
+      "id": "mesh-flags",
+      "uri": "wick_lane/flags.obj"
+    },
+    {
+      "id": "mesh-moon-00",
+      "uri": "wick_lane/moon-00.obj"
+    },
+    {
+      "id": "mesh-moon-01",
+      "uri": "wick_lane/moon-01.obj"
+    },
+    {
+      "id": "mesh-moon-02",
+      "uri": "wick_lane/moon-02.obj"
+    },
+    {
+      "id": "mesh-moon-20",
+      "uri": "wick_lane/moon-20.obj"
+    },
+    {
+      "id": "mesh-moon-loft",
+      "uri": "wick_lane/moon-loft.obj"
+    },
+    {
+      "id": "mesh-wick-00",
+      "uri": "wick_lane/wick-00.obj"
+    },
+    {
+      "id": "mesh-wick-20",
+      "uri": "wick_lane/wick-20.obj"
+    },
+    {
+      "id": "mesh-wick-21",
+      "uri": "wick_lane/wick-21.obj"
+    },
+    {
+      "id": "mesh-wick-22",
+      "uri": "wick_lane/wick-22.obj"
+    },
+    {
+      "id": "mesh-wick-loft",
+      "uri": "wick_lane/wick-loft.obj"
+    },
+    {
+      "id": "mesh-trade-1",
+      "uri": "wick_lane/trade-1.obj"
+    },
+    {
+      "id": "mesh-quay-stone",
+      "uri": "wick_lane/quay-stone.obj"
+    },
+    {
+      "id": "mesh-quay-wharf",
+      "uri": "wick_lane/quay-wharf.obj"
+    },
+    {
+      "id": "mesh-wicklight",
+      "uri": "wick_lane/wicklight.obj"
+    },
+    {
+      "id": "mesh-goldleaf",
+      "uri": "wick_lane/goldleaf.obj"
+    },
+    {
+      "id": "mesh-cargo",
+      "uri": "wick_lane/cargo.obj"
+    },
+    {
+      "id": "mesh-setts",
+      "uri": "wick_lane/setts.obj"
+    },
+    {
+      "id": "mesh-shade-bridge",
+      "uri": "wick_lane/shade-bridge.obj"
+    },
+    {
+      "id": "mesh-shade-apothecary",
+      "uri": "wick_lane/shade-apothecary.obj"
+    },
+    {
+      "id": "mesh-shade-cut",
+      "uri": "wick_lane/shade-cut.obj"
+    },
+    {
+      "id": "mesh-shade-crossing",
+      "uri": "wick_lane/shade-crossing.obj"
+    },
+    {
+      "id": "mesh-sky-0-0",
+      "uri": "wick_lane/sky-0-0.obj"
+    },
+    {
+      "id": "mesh-sky-0-1",
+      "uri": "wick_lane/sky-0-1.obj"
+    },
+    {
+      "id": "mesh-sky-3-0",
+      "uri": "wick_lane/sky-3-0.obj"
+    },
+    {
+      "id": "mesh-sky-3-1",
+      "uri": "wick_lane/sky-3-1.obj"
+    },
+    {
+      "id": "mesh-sky-2-0",
+      "uri": "wick_lane/sky-2-0.obj"
+    },
+    {
+      "id": "mesh-sky-2-1",
+      "uri": "wick_lane/sky-2-1.obj"
+    },
+    {
+      "id": "mesh-sky-4-0",
+      "uri": "wick_lane/sky-4-0.obj"
+    },
+    {
+      "id": "mesh-sky-4-1",
+      "uri": "wick_lane/sky-4-1.obj"
+    },
+    {
+      "id": "mesh-stars",
+      "uri": "wick_lane/stars.obj"
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-physic-00",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/physic-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-physic-20",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/physic-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-physic-21",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/physic-21.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-physic-22",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/physic-22.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-physic-loft",
+      "color": [
+        0.55,
+        0.6,
+        0.68,
+        1
+      ],
+      "emissive": [
+        0.8,
+        0.73,
+        0.59
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/physic-loft.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bread-00",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/bread-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bread-01",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/bread-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bread-02",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/bread-02.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bread-20",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/bread-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bread-loft",
+      "color": [
+        0.55,
+        0.6,
+        0.68,
+        1
+      ],
+      "emissive": [
+        0.8,
+        0.73,
+        0.59
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/bread-loft.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-moon-00",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/moon-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-moon-01",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/moon-01.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-moon-02",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/moon-02.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-moon-20",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/moon-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-moon-loft",
+      "color": [
+        0.55,
+        0.6,
+        0.68,
+        1
+      ],
+      "emissive": [
+        0.8,
+        0.73,
+        0.59
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/moon-loft.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-wick-00",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.27,
+        0.3,
+        0.39
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/wick-00.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-wick-20",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/wick-20.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-wick-21",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/wick-21.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-wick-22",
+      "color": [
+        0.46,
+        0.5,
+        0.52,
+        1
+      ],
+      "emissive": [
+        0.89,
+        0.79,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/wick-22.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-wick-loft",
+      "color": [
+        0.55,
+        0.6,
+        0.68,
+        1
+      ],
+      "emissive": [
+        0.8,
+        0.73,
+        0.59
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/wick-loft.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-trade-0",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.47,
+        0.44,
+        0.42
+      ],
+      "double_sided": true,
+      "texture": {
+        "uri": "wick_lane/trade-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-trade-1",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.47,
+        0.44,
+        0.42
+      ],
+      "double_sided": true,
+      "texture": {
+        "uri": "wick_lane/trade-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-gallery-peaks",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/gallery-peaks.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-gallery-bays",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/gallery-bays.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-stone",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-stone.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-quay-slate",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/quay-slate.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-flags",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": true,
+      "texture": {
+        "uri": "window_study/quay-wharf.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-joists",
+      "color": [
+        0.58,
+        0.6,
+        0.67,
+        1
+      ],
+      "emissive": [
+        0.045,
+        0.06,
+        0.1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/room-walnut.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-setts",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "textures/streetlight-pavingstone.jpg",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-crown-0",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-crown-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-crown-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-crown-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-crown-2",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-crown-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-crown-side-0",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-crown-side-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-crown-side-1",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-crown-side-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-lock-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-lock-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-lock-1",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-lock-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-lock-2",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-lock-2.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-lock-side-0",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-lock-side-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-bake-lock-side-1",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.26,
+        0.28,
+        0.38
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/bake-lock-side-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-window-spill",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/window-spill.png",
+        "width": 32,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-rose-spill",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.15,
+        0.18,
+        0.28
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/rose-spill.png",
+        "width": 32,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-mercury",
+      "color": [
+        0.93,
+        0.99,
+        1,
+        1
+      ],
+      "emissive": [
+        0.056,
+        0.069,
+        0.13
+      ],
+      "double_sided": false,
+      "finish": "steel",
+      "polish": 0.92
+    },
+    {
+      "id": "mat-oak",
+      "color": [
+        0.85,
+        0.72,
+        0.62,
+        1
+      ],
+      "emissive": [
+        0.24,
+        0.18,
+        0.15
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "vesper/door.png",
+        "width": 32,
+        "height": 32,
+        "format": "RGBA16"
+      }
+    },
+    {
+      "id": "mat-relic",
+      "color": [
+        1,
+        0.85,
+        0.54,
+        1
+      ],
+      "emissive": [
+        0.65,
+        0.36,
+        0.065
+      ],
+      "double_sided": false,
+      "finish": "brass",
+      "polish": 0.8
+    },
+    {
+      "id": "stall-wood-mat",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.22,
+        0.23,
+        0.29
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/stall-wood.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "stall-fruit-mat",
+      "color": [
+        0.46,
+        0.52,
+        0.58,
+        1
+      ],
+      "emissive": [
+        0.81,
+        0.72,
+        0.62
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/stall-fruit.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "stall-canvas-mat",
+      "color": [
+        0.87,
+        0.87,
+        0.93,
+        1
+      ],
+      "emissive": [
+        0.32,
+        0.29,
+        0.33
+      ],
+      "double_sided": true,
+      "texture": {
+        "uri": "wick_lane/stall-canvas.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "stall-trim-mat",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/stall-trim.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-canvas",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.21,
+        0.21,
+        0.31
+      ],
+      "double_sided": true,
+      "texture": {
+        "uri": "wick_lane/stall-canvas.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-cargo",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.17,
+        0.18,
+        0.26
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/stall-wood.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-goldleaf",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0.34,
+        0.33,
+        0.31
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/goldleaf.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-shade-crossing",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/shade-crossing.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-shade-apothecary",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/shade-apothecary.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-shade-bridge",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/shade-bridge.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-shade-cut",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "wick_lane/shade-cut.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-0-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-0-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-2-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-2-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-3-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-3-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-0",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-0.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-sky-4-1",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/sky-4-1.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    },
+    {
+      "id": "mat-stars",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "emissive": [
+        1,
+        1,
+        1
+      ],
+      "double_sided": false,
+      "texture": {
+        "uri": "window_study/stars.png",
+        "width": 64,
+        "height": 32,
+        "format": "CI8"
+      }
+    }
+  ],
+  "projectors": [
+    {
+      "id": "bakery",
+      "position": [
+        -2.22,
+        1.85,
+        8.1
+      ],
+      "target": [
+        -0.36,
+        0,
+        7.3
+      ],
+      "pattern": "material",
+      "texture": "mat-window-spill",
+      "width": 2.65,
+      "height": 4,
+      "color": [
+        1,
+        0.59,
+        0.23
+      ],
+      "shaft": 0.22,
+      "dust": 0.66,
+      "intensity": 1.06,
+      "shadow": 0
+    },
+    {
+      "id": "rose",
+      "position": [
+        0,
+        8.3,
+        -14.9
+      ],
+      "target": [
+        0.13,
+        0,
+        -11.53
+      ],
+      "pattern": "material",
+      "texture": "mat-rose-spill",
+      "width": 4.5,
+      "height": 5.2,
+      "color": [
+        1,
+        0.78,
+        0.72
+      ],
+      "shaft": 0,
+      "dust": 0,
+      "intensity": 1.06,
+      "shadow": 0
+    },
+    {
+      "id": "underpass",
+      "position": [
+        11.6,
+        1.69,
+        -5.9
+      ],
+      "target": [
+        10.12,
+        0,
+        -5.83
+      ],
+      "pattern": "material",
+      "texture": "mat-window-spill",
+      "width": 2.65,
+      "height": 3,
+      "color": [
+        1,
+        0.59,
+        0.23
+      ],
+      "shaft": 0,
+      "dust": 0,
+      "intensity": 0.77,
+      "shadow": 0
+    }
+  ],
+  "entities": [
+    {
+      "id": "visitor",
+      "kind": "spawn",
+      "transform": {
+        "position": [
+          0,
+          0,
+          12.6
+        ],
+        "rotation": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wall-west",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -3.98,
+          4.0,
+          3.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.65,
+          4.0,
+          11.5
+        ]
+      }
+    },
+    {
+      "id": "wall-south",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          4.0,
+          15.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.65,
+          4.0,
+          0.53
+        ]
+      }
+    },
+    {
+      "id": "wall-corner",
+      "kind": "static",
+      "transform": {
+        "position": [
+          7.7,
+          4.0,
+          11.4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          5.38,
+          4.0,
+          3.73
+        ]
+      }
+    },
+    {
+      "id": "wall-island",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.575,
+          4.0,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          3.255,
+          4.0,
+          6.33
+        ]
+      }
+    },
+    {
+      "id": "wall-north",
+      "kind": "static",
+      "transform": {
+        "position": [
+          3.5,
+          4.0,
+          -16.17
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          8.5,
+          4.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "wall-court",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -5.17,
+          4.0,
+          -12
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.5,
+          4.0,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "wall-clocks",
+      "kind": "static",
+      "transform": {
+        "position": [
+          0,
+          4.0,
+          -15.68
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          2.16,
+          4.0,
+          0.515
+        ]
+      }
+    },
+    {
+      "id": "wall-east",
+      "kind": "static",
+      "transform": {
+        "position": [
+          12.17,
+          4.0,
+          -5.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.5,
+          4.0,
+          10.5
+        ]
+      }
+    },
+    {
+      "id": "wall-doorpost",
+      "kind": "static",
+      "transform": {
+        "position": [
+          12.17,
+          4.0,
+          7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.5,
+          4.0,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "wall-transom",
+      "kind": "static",
+      "transform": {
+        "position": [
+          12.17,
+          5.0,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.5,
+          2.5,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "lamp-herbs",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -1.79,
+          1.46,
+          11.92
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-physic",
+      "kind": "light",
+      "transform": {
+        "position": [
+          1.79,
+          1.46,
+          10.51
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-apothecary",
+      "kind": "light",
+      "transform": {
+        "position": [
+          1.79,
+          1.46,
+          -1.67
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-square",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -1.79,
+          1.46,
+          -6.45
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-bridge",
+      "kind": "light",
+      "transform": {
+        "position": [
+          11.14,
+          1.46,
+          -5.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-wick",
+      "kind": "light",
+      "transform": {
+        "position": [
+          6.57,
+          1.46,
+          4.78
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-lane",
+      "kind": "light",
+      "transform": {
+        "position": [
+          4.09,
+          1.46,
+          7.22
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.29,
+        0.05
+      ],
+      "radius": 2.92,
+      "intensity": 4.7
+    },
+    {
+      "id": "lamp-west",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -3,
+          1.73,
+          -12.97
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 3.64,
+      "intensity": 6.4
+    },
+    {
+      "id": "lamp-east",
+      "kind": "light",
+      "transform": {
+        "position": [
+          7.9,
+          1.73,
+          -12.97
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 3.64,
+      "intensity": 6.4
+    },
+    {
+      "id": "lamp-control",
+      "kind": "light",
+      "transform": {
+        "position": [
+          4.45,
+          1.58,
+          -13.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        0.14,
+        0.59,
+        1
+      ],
+      "radius": 3.42,
+      "intensity": 5.7
+    },
+    {
+      "id": "lamp-relic",
+      "kind": "light",
+      "transform": {
+        "position": [
+          14.18,
+          1.42,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.55,
+        0.09
+      ],
+      "radius": 3.0,
+      "intensity": 5.4
+    },
+    {
+      "id": "wall-vault-back",
+      "kind": "static",
+      "transform": {
+        "position": [
+          15.8,
+          4.0,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.2,
+          4.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "wall-vault-4",
+      "kind": "static",
+      "transform": {
+        "position": [
+          13.8,
+          4.0,
+          4.8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.8,
+          4.0,
+          0.2
+        ]
+      }
+    },
+    {
+      "id": "wall-vault-7",
+      "kind": "static",
+      "transform": {
+        "position": [
+          13.8,
+          4.0,
+          7.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.8,
+          4.0,
+          0.2
+        ]
+      }
+    },
+    {
+      "id": "wall-vault-top",
+      "kind": "static",
+      "transform": {
+        "position": [
+          13.8,
+          2.6,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.8,
+          0.1,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": "wall-base-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          4.45,
+          0.525,
+          -13.42
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.43,
+          0.525,
+          0.43
+        ]
+      }
+    },
+    {
+      "id": "wall-base-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          14.18,
+          0.38,
+          6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.43,
+          0.38,
+          0.43
+        ]
+      }
+    },
+    {
+      "id": "lamp-crossing",
+      "kind": "light",
+      "transform": {
+        "position": [
+          -0.84,
+          2.915,
+          6.85
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 4.33,
+      "intensity": 10.5
+    },
+    {
+      "id": "lamp-arch",
+      "kind": "light",
+      "transform": {
+        "position": [
+          0.67,
+          3.255,
+          -4.1
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 4.67,
+      "intensity": 10.5
+    },
+    {
+      "id": "lamp-cut",
+      "kind": "light",
+      "transform": {
+        "position": [
+          10.25,
+          2.945,
+          1.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 4.36,
+      "intensity": 10.5
+    },
+    {
+      "id": "wall-bridge",
+      "kind": "static",
+      "transform": {
+        "position": [
+          10.25,
+          3.98,
+          -3.4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          1.75,
+          1.15,
+          1.2
+        ]
+      }
+    },
+    {
+      "id": "lamp-gate-north",
+      "kind": "light",
+      "transform": {
+        "position": [
+          11.29,
+          2.085,
+          4.89
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 3.62,
+      "intensity": 7.5
+    },
+    {
+      "id": "lamp-gate-south",
+      "kind": "light",
+      "transform": {
+        "position": [
+          11.29,
+          2.085,
+          7.11
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        0.34,
+        0.065
+      ],
+      "radius": 3.62,
+      "intensity": 7.5
+    },
+    {
+      "id": "wall-cargo-0",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -1.87,
+          0.305,
+          9.41
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-1",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -1.91,
+          0.61,
+          3.11
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.61,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-2",
+      "kind": "static",
+      "transform": {
+        "position": [
+          1.79,
+          0.305,
+          1.16
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-3",
+      "kind": "static",
+      "transform": {
+        "position": [
+          1.86,
+          0.305,
+          0.34
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-4",
+      "kind": "static",
+      "transform": {
+        "position": [
+          1.85,
+          0.61,
+          -7.42
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.61,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-5",
+      "kind": "static",
+      "transform": {
+        "position": [
+          -3.94,
+          0.305,
+          -8.88
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-6",
+      "kind": "static",
+      "transform": {
+        "position": [
+          8.87,
+          0.305,
+          -9.06
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-7",
+      "kind": "static",
+      "transform": {
+        "position": [
+          11.21,
+          0.305,
+          -4.24
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-8",
+      "kind": "static",
+      "transform": {
+        "position": [
+          9.29,
+          0.61,
+          2.91
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.61,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-cargo-9",
+      "kind": "static",
+      "transform": {
+        "position": [
+          6.53,
+          0.305,
+          7.24
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.39,
+          0.305,
+          0.37
+        ]
+      }
+    },
+    {
+      "id": "wall-ground",
+      "kind": "static",
+      "transform": {
+        "position": [
+          5.5,
+          -0.1,
+          -0.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          10.5,
+          0.1,
+          15.5
+        ]
+      }
+    },
+    {
+      "id": "bake-crown-0",
+      "kind": "static",
+      "material": "mat-bake-crown-0",
+      "model": "mesh-bake-crown-0",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-crown-1",
+      "kind": "static",
+      "material": "mat-bake-crown-1",
+      "model": "mesh-bake-crown-1",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-crown-2",
+      "kind": "static",
+      "material": "mat-bake-crown-2",
+      "model": "mesh-bake-crown-2",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-crown-side-0",
+      "kind": "static",
+      "material": "mat-bake-crown-side-0",
+      "model": "mesh-bake-crown-side-0",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-crown-side-1",
+      "kind": "static",
+      "material": "mat-bake-crown-side-1",
+      "model": "mesh-bake-crown-side-1",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-lock-0",
+      "kind": "static",
+      "material": "mat-bake-lock-0",
+      "model": "mesh-bake-lock-0",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-lock-1",
+      "kind": "static",
+      "material": "mat-bake-lock-1",
+      "model": "mesh-bake-lock-1",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-lock-2",
+      "kind": "static",
+      "material": "mat-bake-lock-2",
+      "model": "mesh-bake-lock-2",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-lock-side-0",
+      "kind": "static",
+      "material": "mat-bake-lock-side-0",
+      "model": "mesh-bake-lock-side-0",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bake-lock-side-1",
+      "kind": "static",
+      "material": "mat-bake-lock-side-1",
+      "model": "mesh-bake-lock-side-1",
+      "transform": {
+        "position": [
+          1.16,
+          7.84,
+          -6.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bread-00",
+      "kind": "static",
+      "model": "mesh-bread-00",
+      "material": "mat-bread-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bread-01",
+      "kind": "static",
+      "model": "mesh-bread-01",
+      "material": "mat-bread-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bread-02",
+      "kind": "static",
+      "model": "mesh-bread-02",
+      "material": "mat-bread-02",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bread-20",
+      "kind": "static",
+      "model": "mesh-bread-20",
+      "material": "mat-bread-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bread-loft",
+      "kind": "static",
+      "model": "mesh-bread-loft",
+      "material": "mat-bread-loft",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "canvas",
+      "kind": "static",
+      "model": "mesh-canvas",
+      "material": "mat-canvas",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "cargo",
+      "kind": "static",
+      "model": "mesh-cargo",
+      "material": "mat-cargo",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "flags",
+      "kind": "static",
+      "model": "mesh-flags",
+      "material": "mat-flags",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-wharf",
+      "kind": "static",
+      "model": "mesh-quay-wharf",
+      "material": "mat-flags",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "gallery-bays",
+      "kind": "static",
+      "model": "mesh-gallery-bays",
+      "material": "mat-gallery-bays",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "gallery-peaks",
+      "kind": "static",
+      "model": "mesh-gallery-peaks",
+      "material": "mat-gallery-peaks",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "goldleaf",
+      "kind": "static",
+      "model": "mesh-goldleaf",
+      "material": "mat-goldleaf",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "joists",
+      "kind": "static",
+      "model": "mesh-joists",
+      "material": "mat-joists",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "bell",
+      "kind": "control",
+      "model": "mesh-relic",
+      "material": "mat-mercury",
+      "transform": {
+        "position": [
+          4.45,
+          1.35,
+          -13.42
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.4,
+          1.4,
+          1.4
+        ]
+      },
+      "target": "treasury"
+    },
+    {
+      "id": "moon-00",
+      "kind": "static",
+      "model": "mesh-moon-00",
+      "material": "mat-moon-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "moon-01",
+      "kind": "static",
+      "model": "mesh-moon-01",
+      "material": "mat-moon-01",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "moon-02",
+      "kind": "static",
+      "model": "mesh-moon-02",
+      "material": "mat-moon-02",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "moon-20",
+      "kind": "static",
+      "model": "mesh-moon-20",
+      "material": "mat-moon-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "moon-loft",
+      "kind": "static",
+      "model": "mesh-moon-loft",
+      "material": "mat-moon-loft",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "treasury",
+      "kind": "door",
+      "model": "mesh-gate",
+      "material": "mat-oak",
+      "transform": {
+        "position": [
+          12,
+          1.25,
+          6
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          2,
+          2.5,
+          0.28
+        ]
+      },
+      "interaction_radius": 0.12,
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "half_size": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "physic-00",
+      "kind": "static",
+      "model": "mesh-physic-00",
+      "material": "mat-physic-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "physic-20",
+      "kind": "static",
+      "model": "mesh-physic-20",
+      "material": "mat-physic-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "physic-21",
+      "kind": "static",
+      "model": "mesh-physic-21",
+      "material": "mat-physic-21",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "physic-22",
+      "kind": "static",
+      "model": "mesh-physic-22",
+      "material": "mat-physic-22",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "physic-loft",
+      "kind": "static",
+      "model": "mesh-physic-loft",
+      "material": "mat-physic-loft",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-slate",
+      "kind": "static",
+      "model": "mesh-quay-slate",
+      "material": "mat-quay-slate",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "quay-stone",
+      "kind": "static",
+      "model": "mesh-quay-stone",
+      "material": "mat-quay-stone",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "star",
+      "kind": "objective",
+      "model": "mesh-relic",
+      "material": "mat-relic",
+      "transform": {
+        "position": [
+          14.18,
+          1.2,
+          6
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1.18,
+          1.32,
+          1.18
+        ]
+      }
+    },
+    {
+      "id": "setts",
+      "kind": "static",
+      "model": "mesh-setts",
+      "material": "mat-setts",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "shade-apothecary",
+      "kind": "static",
+      "model": "mesh-shade-apothecary",
+      "material": "mat-shade-apothecary",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "shade-bridge",
+      "kind": "static",
+      "model": "mesh-shade-bridge",
+      "material": "mat-shade-bridge",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "shade-crossing",
+      "kind": "static",
+      "model": "mesh-shade-crossing",
+      "material": "mat-shade-crossing",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "shade-cut",
+      "kind": "static",
+      "model": "mesh-shade-cut",
+      "material": "mat-shade-cut",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "trade-0",
+      "kind": "static",
+      "model": "mesh-trade-0",
+      "material": "mat-trade-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "trade-1",
+      "kind": "static",
+      "model": "mesh-trade-1",
+      "material": "mat-trade-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wick-00",
+      "kind": "static",
+      "model": "mesh-wick-00",
+      "material": "mat-wick-00",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wick-20",
+      "kind": "static",
+      "model": "mesh-wick-20",
+      "material": "mat-wick-20",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wick-21",
+      "kind": "static",
+      "model": "mesh-wick-21",
+      "material": "mat-wick-21",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wick-22",
+      "kind": "static",
+      "model": "mesh-wick-22",
+      "material": "mat-wick-22",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wick-loft",
+      "kind": "static",
+      "model": "mesh-wick-loft",
+      "material": "mat-wick-loft",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-canvas-west",
+      "kind": "static",
+      "model": "stall-canvas-mesh",
+      "material": "stall-canvas-mat",
+      "transform": {
+        "position": [
+          -3,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-canvas-east",
+      "kind": "static",
+      "model": "stall-canvas-mesh",
+      "material": "stall-canvas-mat",
+      "transform": {
+        "position": [
+          7.9,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-fruit-west",
+      "kind": "static",
+      "model": "stall-fruit-mesh",
+      "material": "stall-fruit-mat",
+      "transform": {
+        "position": [
+          -3,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-fruit-east",
+      "kind": "static",
+      "model": "stall-fruit-mesh",
+      "material": "stall-fruit-mat",
+      "transform": {
+        "position": [
+          7.9,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-trim-west",
+      "kind": "static",
+      "model": "stall-trim-mesh",
+      "material": "stall-trim-mat",
+      "transform": {
+        "position": [
+          -3,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-trim-east",
+      "kind": "static",
+      "model": "stall-trim-mesh",
+      "material": "stall-trim-mat",
+      "transform": {
+        "position": [
+          7.9,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "wicklight",
+      "kind": "static",
+      "model": "mesh-wicklight",
+      "material": "stall-trim-mat",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stall-wood-west",
+      "kind": "static",
+      "model": "stall-wood-mesh",
+      "material": "stall-wood-mat",
+      "transform": {
+        "position": [
+          -3,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          1.17,
+          0
+        ],
+        "half_size": [
+          1.48,
+          1.17,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "stall-wood-east",
+      "kind": "static",
+      "model": "stall-wood-mesh",
+      "material": "stall-wood-mat",
+      "transform": {
+        "position": [
+          7.9,
+          0,
+          -13.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "collider": {
+        "shape": "box",
+        "center": [
+          0,
+          1.17,
+          0
+        ],
+        "half_size": [
+          1.48,
+          1.17,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "sky-0-0",
+      "kind": "static",
+      "model": "mesh-sky-0-0",
+      "material": "mat-sky-0-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-0-1",
+      "kind": "static",
+      "model": "mesh-sky-0-1",
+      "material": "mat-sky-0-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-0",
+      "kind": "static",
+      "model": "mesh-sky-2-0",
+      "material": "mat-sky-2-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-2-1",
+      "kind": "static",
+      "model": "mesh-sky-2-1",
+      "material": "mat-sky-2-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-0",
+      "kind": "static",
+      "model": "mesh-sky-3-0",
+      "material": "mat-sky-3-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-3-1",
+      "kind": "static",
+      "model": "mesh-sky-3-1",
+      "material": "mat-sky-3-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-0",
+      "kind": "static",
+      "model": "mesh-sky-4-0",
+      "material": "mat-sky-4-0",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "sky-4-1",
+      "kind": "static",
+      "model": "mesh-sky-4-1",
+      "material": "mat-sky-4-1",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "id": "stars",
+      "kind": "static",
+      "model": "mesh-stars",
+      "material": "mat-stars",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

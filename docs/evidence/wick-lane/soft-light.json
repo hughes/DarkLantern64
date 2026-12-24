@@ -1,0 +1,975 @@
+{
+  "scope": "Same poses in Ares, 512x240 16-bit with AA. Gameplay rows 27-191 before VI. Full scene including shafts and airborne dust. Diagnostic captures are not timing runs.",
+  "previous_rom": "c61c0e039ca8264743cf8dfc7225c2dd4f02f22e78be9715c86dfad0642ce153",
+  "playable_rom": "ed0aa7000ef4b1906c5bc3c8e94c1eebe1f8d3f00ff995e5fc48145ef03c6702",
+  "level_sha256": "2e9dcf009664847b9960be006df43dd32158d605b5e26a230eae4f713858440f",
+  "generator_sha256": "4723d48655953a8b660a150241f57b361f23ab96d3ba93333c7b838ef7bbf696",
+  "before": {
+    "build_id": "ec418592dc5c9338743e6f69e37b381c7e519debebb0c847bccaa3c6dbc79cee",
+    "rom_sha256": "e45084a3755576d5a04793df191fd41f2037283dcb3f8dc1dc31246c1e1f69dd",
+    "content_sha256": "db4a760911003d277b0d29eaec913c24c5d108ba66c74418569af4a46b2bc77a",
+    "log_sha256": "8d1287797b32cd01727fc126a39854011074717d86b98749e6d3bbdb84706a3e",
+    "terminal": "DL64 capture_complete views=311"
+  },
+  "after": {
+    "build_id": "f49d02905953b84980016638e7def70d9d18b3cc0012aaa9d64cfa4448372a6f",
+    "rom_sha256": "4a328eaf654de90db0c0f760a6d1303592f6b49f8f65b81e24130a8198f492bd",
+    "content_sha256": "addeb5e3a620cd6db433269ef3adca18035cda5bcb795640250aa9828a9e4443",
+    "log_sha256": "6eed9111fedace41fd50409c0e37c980095d64551d25480974dfd88f51b75705",
+    "terminal": "DL64 capture_complete views=311"
+  },
+  "adjacent_texels": "Absolute difference in each RGB555 transmission channel between horizontal and vertical neighbors, 0 to 31, for the full 32x32 source masks.",
+  "mask_before": {
+    "bakery": {
+      "peak": 31,
+      "average": 8.993
+    },
+    "rose": {
+      "peak": 31,
+      "average": 6.367
+    },
+    "underpass": {
+      "peak": 31,
+      "average": 8.993
+    }
+  },
+  "mask_after": {
+    "bakery": {
+      "peak": 6,
+      "average": 1.016
+    },
+    "rose": {
+      "peak": 6,
+      "average": 0.936
+    },
+    "underpass": {
+      "peak": 6,
+      "average": 1.016
+    }
+  },
+  "comparison": {
+    "sha256": "05c1b8b1ccbee53f60f50d30906a417400dbff45b1147f7ab27699a1e0c411d9",
+    "fps": 30,
+    "frames": 300,
+    "seconds": 10,
+    "layout": "Both gameplay areas scaled to display proportions. Previous above, current below.",
+    "cuts": {
+      "bakery": 1,
+      "square": 76,
+      "bridge": 151,
+      "treasury": 226
+    }
+  },
+  "views_sha256": "c35af668457bd82801b6a7a0141e8656685af52a5aff4e2eaad8a5ed92aa2b4e",
+  "examples": {
+    "spill-bakery-before.png": {
+      "frame": 37,
+      "sha256": "aecd9aacf5647a64c8d7d8421f403be3bc6519c5b8863e7582b99ec0016f7ed0",
+      "view": {
+        "id": "baker36",
+        "position": [
+          0.11405405405405405,
+          -0.003997677536904685,
+          10.96
+        ],
+        "yaw": 186.43243243243242,
+        "pitch": -11.783783783783784,
+        "door_open": false,
+        "animation_time": 2.45
+      }
+    },
+    "spill-bakery-after.png": {
+      "frame": 37,
+      "sha256": "b1168bd765f3c6c28c236bceef4128384dae4b15c1b04c4741579f06a5375beb",
+      "view": {
+        "id": "baker36",
+        "position": [
+          0.11405405405405405,
+          -0.003997677536904685,
+          10.96
+        ],
+        "yaw": 186.43243243243242,
+        "pitch": -11.783783783783784,
+        "door_open": false,
+        "animation_time": 2.45
+      }
+    },
+    "spill-square-before.png": {
+      "frame": 124,
+      "sha256": "b918d3bd33e9f55b396c4cd69e540561484bd6153d974478ef41969cbcb9f40d",
+      "view": {
+        "id": "tower48",
+        "position": [
+          0.44891891891891894,
+          -0.006719697433651152,
+          -6.908108108108108
+        ],
+        "yaw": 177.9081081081081,
+        "pitch": -8.72972972972973,
+        "door_open": false,
+        "animation_time": 2.85
+      }
+    },
+    "spill-square-after.png": {
+      "frame": 124,
+      "sha256": "739ffd13b59a979e7525d7b1d5bc08e84fe3e2ace86caea1354da77f7338d4c1",
+      "view": {
+        "id": "tower48",
+        "position": [
+          0.44891891891891894,
+          -0.006719697433651152,
+          -6.908108108108108
+        ],
+        "yaw": 177.9081081081081,
+        "pitch": -8.72972972972973,
+        "door_open": false,
+        "animation_time": 2.85
+      }
+    },
+    "spill-bridge-before.png": {
+      "frame": 160,
+      "sha256": "09b77b3c7e55d3572bf87a8c9eb7aef28cf186277f889daf6d53edcbcd99e1a2",
+      "view": {
+        "id": "bridge9",
+        "position": [
+          10.253243243243242,
+          0.0010176710937061086,
+          -10.437297297297299
+        ],
+        "yaw": -1.5135135135135136,
+        "pitch": 1.1756756756756757,
+        "door_open": false,
+        "animation_time": 1.55
+      }
+    },
+    "spill-bridge-after.png": {
+      "frame": 160,
+      "sha256": "8d42d7da4edda24376bc7a972cb39b68076712a69cd4fd798c14fd6b1a9639da",
+      "view": {
+        "id": "bridge9",
+        "position": [
+          10.253243243243242,
+          0.0010176710937061086,
+          -10.437297297297299
+        ],
+        "yaw": -1.5135135135135136,
+        "pitch": 1.1756756756756757,
+        "door_open": false,
+        "animation_time": 1.55
+      }
+    },
+    "spill-gate-before.png": {
+      "frame": 260,
+      "sha256": "364f2482cf4711661d30f02eba43deedec407011ac0811e01a5fda65a26fa411",
+      "view": {
+        "id": "gate34",
+        "position": [
+          8.953513513513514,
+          -0.01021834965279973,
+          6.10972972972973
+        ],
+        "yaw": 89.37837837837837,
+        "pitch": 10.222059897735573,
+        "door_open": true,
+        "animation_time": 2.3833333333333333
+      }
+    },
+    "spill-gate-after.png": {
+      "frame": 260,
+      "sha256": "1cb2ccbf4fe274cbd7172b27d08f1a8c9842ba46b0c89fd9e213cf65cdfefc13",
+      "view": {
+        "id": "gate34",
+        "position": [
+          8.953513513513514,
+          -0.01021834965279973,
+          6.10972972972973
+        ],
+        "yaw": 89.37837837837837,
+        "pitch": 10.222059897735573,
+        "door_open": true,
+        "animation_time": 2.3833333333333333
+      }
+    },
+    "spill-angle-before.png": {
+      "frame": 301,
+      "sha256": "2d37b6ff36a7b59acf1ac5c42aeb14b98a26e8d62d032785dcf5e3a9ea7f766b",
+      "view": {
+        "id": "wick1063",
+        "position": [
+          8.51,
+          0.0,
+          6.03
+        ],
+        "yaw": 44.982884933401024,
+        "pitch": 4.463993275869204,
+        "animation_time": 35.43333333333333,
+        "door_open": true
+      }
+    },
+    "spill-angle-after.png": {
+      "frame": 301,
+      "sha256": "4882fdaa92840f8a8522fd621ee78588d5614dc64c956d374cebcdaaf5602549",
+      "view": {
+        "id": "wick1063",
+        "position": [
+          8.51,
+          0.0,
+          6.03
+        ],
+        "yaw": 44.982884933401024,
+        "pitch": 4.463993275869204,
+        "animation_time": 35.43333333333333,
+        "door_open": true
+      }
+    }
+  },
+  "light_check": {
+    "capture": {
+      "build_id": "d4c7d10eb7abb1efdd0442264137130732627348f44537de739f5d2b55e18e10",
+      "rom_sha256": "b43cb93805e2ada0ed150acf8062cb6dc24bef53663c73d8a420c0760a4dc93e",
+      "content_sha256": "addeb5e3a620cd6db433269ef3adca18035cda5bcb795640250aa9828a9e4443",
+      "log_sha256": "3b328c7af3d0dc4e355022aa57aac3cedf57a6ed5f4408fea965a7ed18f9432f",
+      "terminal": "DL64 capture_complete views=243"
+    },
+    "method": "Same poses as gel-depth.json. Isolate the nearest named gel with no shafts or motes. Three images at each pose, gel off, gel on and light alone over black with opaque depth and coverage preserved. Compare the 5-bit channel sums before display processing.",
+    "summary": {
+      "poses": 81,
+      "pixels": 6842880,
+      "brightened": 462442,
+      "channel_lower": 0,
+      "mismatched_pixels": 0,
+      "max_channel": 28
+    },
+    "poses": [
+      {
+        "id": "rose-3.9-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 17657,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-3.9-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 17012,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-3.9-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 16474,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-6-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4334,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-6-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4210,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-6-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4155,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-9-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1211,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-9-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1195,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-9-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1169,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-13-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 399,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 16
+      },
+      {
+        "id": "rose-13-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 387,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 16
+      },
+      {
+        "id": "rose-13-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 381,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 16
+      },
+      {
+        "id": "rose-18-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 152,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 15
+      },
+      {
+        "id": "rose-18-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 152,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 14
+      },
+      {
+        "id": "rose-18-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 151,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 14
+      },
+      {
+        "id": "rose-23-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 75,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 15
+      },
+      {
+        "id": "rose-23-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 76,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 16
+      },
+      {
+        "id": "rose-23-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 74,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 16
+      },
+      {
+        "id": "bakery-2.5-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 21051,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-2.5-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 20204,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 28
+      },
+      {
+        "id": "bakery-2.5-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 19382,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-5.3-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2553,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-5.3-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2471,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "bakery-5.3-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2424,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-9-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 541,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "bakery-9-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 537,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "bakery-9-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 533,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "underpass-2.65-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 12114,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-2.65-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 11671,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-2.65-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 11254,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-4.8-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2457,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-4.8-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2392,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-4.8-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2299,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-9.7-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 257,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 19
+      },
+      {
+        "id": "underpass-9.7-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 233,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 20
+      },
+      {
+        "id": "underpass-9.7-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 209,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 20
+      },
+      {
+        "id": "low-rose",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 985,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "angled-bakery",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 8475,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "low-bakery",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1575,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "low-underpass",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2001,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "wall-blocks-underpass",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 0,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 0
+      },
+      {
+        "id": "wall-blocks-bakery",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 0,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 0
+      },
+      {
+        "id": "spawn",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2904,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "square",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 29519,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "bridge",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 3470,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "bakery-walk-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2323,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "bakery-walk-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 3043,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-walk-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4067,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-walk-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5574,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-walk-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 7740,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-walk-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 11054,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-crouch-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1355,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 26
+      },
+      {
+        "id": "bakery-crouch-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1779,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-crouch-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2442,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-crouch-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 3510,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-crouch-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5039,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "bakery-crouch-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 7702,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 27
+      },
+      {
+        "id": "rose-walk-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4034,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-walk-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5103,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-walk-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 6693,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-walk-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 8930,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-walk-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 12378,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-walk-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 17834,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-crouch-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2329,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-crouch-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2975,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-crouch-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 4028,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "rose-crouch-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5533,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-crouch-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 8030,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 18
+      },
+      {
+        "id": "rose-crouch-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 12298,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 17
+      },
+      {
+        "id": "underpass-walk-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2923,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-walk-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 3914,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-walk-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5413,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-walk-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 7711,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-walk-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 11405,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-walk-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 17549,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-0",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 1742,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-1",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 2438,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-2",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 3481,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-3",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 5267,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-4",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 8629,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      },
+      {
+        "id": "underpass-crouch-5",
+        "poses": 1,
+        "pixels": 84480,
+        "brightened": 15402,
+        "channel_lower": 0,
+        "mismatched_pixels": 0,
+        "max_channel": 21
+      }
+    ]
+  }
+}

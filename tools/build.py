@@ -190,7 +190,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               meridian_palette=None, meridian_moonlab=False, meridian_moon_tour=False, meridian_vigil=False,
               meridian_patrol=None, jobs=None, meridian_hybrid=None, meridian_fixed_ticks=False,
               meridian_lamp_capture=False, meridian_prelit=None, meridian_routes=False, meridian_one_tick=False,
-              scene_hybrid=None, hardware_aa=None, scene_detail=None,
+              scene_hybrid=None, hardware_aa=None, scene_detail=None, virtual_audio=False,
               display_mode=None, display_view=None, display_still=False):
     if display_mode is not None and display_mode not in DISPLAY_MODES:
         raise ValueError("Unknown display mode")
@@ -380,6 +380,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         name += "-debug"
     if runtime_trace:
         name += "-trace"
+    if virtual_audio:
+        name += "-virtual-audio"
     if bundle is not None:
         name += "-bundle-" + bundle.stem
         name += "-start-" + start_level if start_level else "-menu"
@@ -569,6 +571,8 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
         common += ["-DDL_DEBUG_OVERLAY=1"]
     if runtime_trace:
         common += ["-DDL_RUNTIME_TRACE=1"]
+    if virtual_audio:
+        common += ["-DDL_VIRTUAL_AUDIO=1"]
     if scale_bench:
         common += ["-DDL_SCALE_BENCH=1"]
     if disable_model_cull:
@@ -1028,7 +1032,7 @@ def build_rom(sdk, autoplay=False, debug_overlay=False, level=None, capture=Fals
               "display_dedither": display_mode in DEDITHER_MODES,
               "display_mode": display_mode, "display_view": display_view, "display_still": display_still,
               "scene_metals": scene_metals, "scene_projectors": scene_projectors,
-              "scene_detail": scene_detail, "detail_pages": detail_report,
+              "scene_detail": scene_detail, "detail_pages": detail_report, "virtual_audio": virtual_audio,
               "source_sha256": source_sha256, "rom": str(rom.relative_to(ROOT)),
               "rom_bytes": rom.stat().st_size, "rom_sha256": rom_sha256,
               "runtime_trace": runtime_trace, "runtime_debug_map": str(debug_map_path.relative_to(ROOT)),

@@ -191,7 +191,39 @@ static void clear_sounds(void) {
     disable_interrupts();
     memset(voices, 0, sizeof(voices));
     enable_interrupts();
+#ifdef DL_VIRTUAL_AUDIO
+    debugf("DL64 audio1 reset\n");
+#endif
 }
+
+#ifdef DL_VIRTUAL_AUDIO
+/* Ares development transport. Only the foreground tick sends commands.
+ * The host owns the entire cue, including its direct sound. */
+static bool virtual_sound(const DlGame *game, const DlWorldEvent *event, uint64_t tick) {
+    int effect;
+    DlVec3 source = event->position;
+    switch (event->kind) {
+    case DL_EVENT_STEP: effect = 1; break;
+    case DL_EVENT_NOISE: effect = 2; break;
+    case DL_EVENT_DOOR: effect = 3; break;
+    case DL_EVENT_GUARD_CONTACT: effect = 4; source.y += .1f; break;
+    default: return false;
+    }
+    float distance = 0, pan = 0;
+    bool blocked = false;
+    if (event->kind == DL_EVENT_DOOR || event->kind == DL_EVENT_GUARD_CONTACT) {
+        DlVec3 ear = dl_player_eye(game);
+        float dx = source.x - ear.x, dy = source.y - ear.y, dz = source.z - ear.z;
+        distance = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (distance >= 9.0f) return true;
+        pan = (dx * cosf(game->yaw) - dz * sinf(game->yaw)) / (distance + .1f);
+        blocked = !dl_line_of_sight(game, ear, source);
+    }
+    debugf("DL64 audio1 %llu %d %d %d %d %d\n", (unsigned long long)(tick + 1), effect,
+           (int)(event->strength * 1000 + .5f), (int)(pan * 1000), (int)(distance * 1000), blocked);
+    return true;
+}
+#endif
 
 /* Placeholder spatial cues use the same XYZ world as gameplay. This is
  * distance attenuation, horizontal panning and obstruction, not room DSP. */
@@ -1066,7 +1098,12 @@ static void gameplay_tick(void *context, const DlInput *input, uint64_t tick) {
         stream_recovery_pending=true;return;
     }
 #endif
-    for(unsigned i=0;i<game->event_count;++i)event_sound(game,&game->events[i]);
+    for (unsigned i = 0; i < game->event_count; ++i) {
+#ifdef DL_VIRTUAL_AUDIO
+        if (virtual_sound(game, &game->events[i], tick)) continue;
+#endif
+        event_sound(game, &game->events[i]);
+    }
     for(unsigned i=0;i<game->event_count;++i)if(game->events[i].kind==DL_EVENT_GUARD_STATE) {
         const DlWorldEvent *event=&game->events[i];const DlEnemy *enemy=&game->enemies[event->actor];
         debugf("DL64 guard_state from=%s to=%s t=%.2f sees=%d hears=%d alert=%.3f id=%s index=%d\n",

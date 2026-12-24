@@ -28,8 +28,8 @@ def verify_build(rom, *, autoplay, source_sha256):
     return report["rom_sha256"]
 
 
-def isolate_settings(settings, directory, memory):
-    """Never rewrite the active user's profile or listen to their controller."""
+def isolate_settings(settings, directory, memory, *, interactive=False):
+    """Keep a private profile. Only interactive launches retain controller input."""
     try:
         from prepare_ares import node_indices, set_value
     except ModuleNotFoundError:
@@ -37,7 +37,7 @@ def isolate_settings(settings, directory, memory):
     raw = settings.read_bytes()
     lines = raw.decode("utf-8-sig").splitlines()
     for path, index in node_indices(lines).items():
-        if path[:2] == ("Nintendo64", "Input") or path[0] == "Hotkeys":
+        if not interactive and (path[:2] == ("Nintendo64", "Input") or path[0] == "Hotkeys"):
             if ":" in lines[index]:
                 lines[index] = lines[index].partition(":")[0] + ": ;;"
     replacements = {

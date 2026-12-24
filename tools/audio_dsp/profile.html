@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartridge audio timing · DarkLantern64</title>
+<style>
+:root { color-scheme:dark; --ink:#f4f5f2; --muted:#b4c2cb; --line:#35434c; --sea:#57dbc0; --gold:#ffc27e; --red:#ff978c }
+* { box-sizing:border-box }
+body { margin:0; background:#10171e; color:var(--ink); font:16px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+main { width:min(1180px,93%); margin:0 auto; padding:32px 0 50px }
+header,.row { display:grid; gap:clamp(14px,3vw,44px); align-items:center }
+header { grid-template-columns:1fr minmax(280px,32%); padding:0 0 24px }
+h1,h2,h3,p { margin:0 }
+h1 { font:500 clamp(2rem,4vw,3.3rem)/1.15 Georgia,serif; margin:.18em 0 }
+h2 { font-size:1.38rem }
+.heads { background:#10171e; position:sticky; top:0; z-index:1 }
+.capacity { margin-top:.4rem; color:var(--sea); font-weight:600 }
+h3 { font-size:1.05rem }
+small,.note,p { color:var(--muted) }
+small,.note { font-size:.86rem }
+.tag { color:var(--gold); letter-spacing:.14em; font-size:.73rem; font-weight:700; text-transform:uppercase }
+.control { padding:16px 18px; background:#1d2a35; border-radius:8px }
+label,.metric,.sub { display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; flex-wrap:wrap }
+output { font-size:1.22rem; font-weight:700; color:var(--gold) }
+input { accent-color:var(--gold); width:100%; margin:10px 0; cursor:pointer }
+button { background:none; border:0; padding:0; color:var(--ink); text-decoration:underline; cursor:pointer }
+.legend { display:flex; flex-wrap:wrap; gap:7px 22px; align-items:center; padding:14px 0; border-top:1px solid var(--line) }
+.legend span { display:flex; align-items:center; gap:7px }
+.legend i { width:18px; height:11px; display:inline-block }
+.legend .mark { width:2px; height:16px; background:white }
+.peak { background:var(--sea) }
+.stall { background:repeating-linear-gradient(-50deg,#ffbf76 0 3px,#87633c 3px 6px) }
+.row { grid-template-columns:minmax(180px, .6fr) repeat(2,minmax(0,1fr)); padding:18px 0; border-top:1px solid var(--line) }
+.good,.replay .tag { color:var(--sea) }
+.bad { color:var(--red) }
+.metric b { font-size:1.33rem; margin-right:4px }
+.metric span:last-child b { color:var(--gold) }
+.bar { display:flex; height:14px; margin:8px 0 10px; background:#34454f; position:relative }
+.bar:after { content:""; position:absolute; inset:-3px 0 -3px var(--limit); background:#ffffff12; border-left:2px solid white }
+.device { display:none }
+details { border-block:1px solid var(--line); margin:6px 0 20px; padding:14px 0 }
+summary { cursor:pointer; font-weight:600 }
+details p { margin:10px 0 }
+.scroll { overflow:auto }
+table { border-collapse:collapse; width:100%; font-size:.86rem; white-space:nowrap }
+th,td { text-align:right; border-top:1px solid var(--line); padding:8px }
+th:first-child,td:first-child { text-align:left; padding-left:0 }
+@media(max-width:880px) {
+  header { grid-template-columns:1fr }
+  .heads { position:static }
+  .row { grid-template-columns:1fr 1fr }
+  .row>div:first-child { grid-column:1/-1 }
+  .row>div:first-child small { display:block }
+  .heads>div:first-child { display:none }
+  .device { display:block }
+}
+@media(max-width:610px) { .row { grid-template-columns:1fr } main { padding-top:20px } }
+</style>
+<main>
+  <header>
+    <div><div class="tag">DarkLantern64 · Single-core estimates</div>
+      <h1>Cartridge audio timing</h1>
+      <p id="deadline"></p>
+    </div>
+    <div class="control">
+      <label for="reserve">Reserve for other work <output id="value" for="reserve"></output></label>
+      <input id="reserve" type="range" min="0" max="100" step="1">
+      <div class="sub"><small id="allowance"></small><button id="reset">Reset</button></div>
+    </div>
+  </header>
+  <div class="legend note">
+    <span><i class="peak"></i>Nominal peak</span><span><i class="stall"></i>Added cost with higher stalls</span>
+    <span><i class="mark"></i>Audio allowance</span><span>Full bar = 100% of deadline</span>
+  </div>
+  <p class="note">The step limit is the largest tested burst that fits the allowance, with all footsteps starting together.
+    The regular mixer has eight slots. Larger bursts use separate experimental builds.</p>
+  <section id="chart" aria-label="Workloads by processor"></section>
+  <details><summary>Original cycle estimates and block counts</summary>
+    <p class="note" id="counts"></p>
+    <div class="scroll" tabindex="0"><table>
+      <thead><tr><th>Processor / workload</th><th>Peak / limit<br>voices</th><th>State (B)</th><th>Mean</th><th>Peak</th>
+        <th>Higher stalls</th><th>Budget</th><th>Deadline</th><th>Over budget</th><th>Late</th><th>Blocks</th></tr></thead>
+      <tbody id="raw"></tbody>
+    </table></div>
+  </details>
+  <p class="note">The nominal estimate charges for serial instruction issue. The higher estimate adds stalls for memory, branches and floating-point dependencies.
+    State sizes exclude the stack, firmware, audio assets and output buffers.
+    Cache behavior, interrupts and device transfers can change the timing.
+    A hardware run is needed to verify that every block finishes on time.</p>
+</main>
+<script>
+const data=__PROFILE_DATA__;
+const $=id=>document.getElementById(id), procs=data.processors, ms=data.block_frames*1000/data.sample_rate;
+const number=x=>x.toLocaleString("en-US"), text=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;");
+$("deadline").textContent=`Each ${data.block_frames}-frame stereo block at ${number(data.sample_rate)} Hz has ${ms.toFixed(2)} ms. Spare time assumes higher stalls.`;
+$("counts").textContent=`Cycle estimates use the original ${data.reserve_percent}% reserve. Counts compare nominal blocks with the budget and the full deadline. The slider leaves this table unchanged.`;
+$("raw").innerHTML=procs.flatMap(p=>p.workloads.map(w=>`<tr><td>${text(p.name)} / ${text(w.name)}</td><td>${w.peak_voices} / ${w.voices}</td>
+  ${[w.state_bytes,w.mean_cycles,w.peak_cycles,w.stress_cycles,w.budget_cycles,w.block_cycles,w.over_budget,w.late,w.blocks].map(x=>`<td>${number(x)}</td>`).join("")}</tr>`)).join("");
+function result(p,w,limit) {
+  const pct=x=>100*x/w.block_cycles, peak=pct(w.peak_cycles), stress=pct(w.stress_cycles);
+  const spare=ms*(limit-stress)/100, capped=x=>Math.min(x,100);
+  return `<div><b class="device">${text(p.name)}</b>
+    <div class="metric"><span><b>${peak.toFixed(1)}%</b> peak</span><span><b>${stress.toFixed(1)}%</b> higher stalls</span></div>
+    <div class="bar"><i class="peak" style="width:${capped(peak)}%"></i><i class="stall" style="width:${capped(stress)-capped(peak)}%"></i></div>
+    <div class="sub note"><span>Mean ${pct(w.mean_cycles).toFixed(1)}%</span>
+      <b class="${spare<0?"bad":"good"}">${Math.abs(spare).toFixed(2)} ms ${spare<0?"over allowance":"spare"}</b></div></div>`;
+}
+function heading(p, limit) {
+  const fits=key=>Math.max(0,...p.workloads.filter(w=>w.name==="Dense steps" && 100*w[key]<=limit*w.block_cycles).map(w=>w.peak_voices)) || "none";
+  return `<div><h2>${text(p.name)}</h2><small>${text(p.core)} · ${p.mhz} MHz · ${number(p.ram_bytes/1024)} KiB RAM</small>
+    <div class="capacity">Step limit · ${fits("peak_cycles")} nominal / ${fits("stress_cycles")} higher stalls</div></div>`;
+}
+function update() {
+  const reserve=Number($("reserve").value), limit=100-reserve;
+  $("value").textContent=reserve+"%";
+  $("allowance").textContent=(ms*limit/100).toFixed(2)+" ms for audio";
+  $("chart").style.setProperty("--limit",limit+"%");
+  $("chart").innerHTML=`<div class="row heads"><div class="tag">Workload</div>${procs.map(p=>heading(p,limit)).join("")}</div>`+
+    procs[0].workloads.map((w,i)=>`<div class="row ${/workshop/i.test(w.name)?"replay":""}">
+      <div><div class="tag">${/workshop/i.test(w.name)?"Replay":"Synthetic"}</div>
+        <h3>${text(w.name)}</h3><small>${w.voices} voice slots · ${w.peak_voices} active at peak<br>${number(w.blocks)} blocks</small></div>
+      ${procs.map(p=>result(p,p.workloads[i],limit)).join("")}</div>`).join("");
+}
+$("reserve").oninput=update;
+$("reset").onclick=()=>{ $("reserve").value=data.reserve_percent; update() };
+$("reset").click();
+</script>
+</html>

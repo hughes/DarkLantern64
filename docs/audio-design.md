@@ -2,6 +2,138 @@
 
 Status: proposed design, researched 2026-09-05. Audio is a primary information channel for DarkLantern64: players should hear material, motion, distance, obstruction, and recognizable clues about nearby entities. AI should respond to the same events through a bounded acoustic simulation. This document extends the [N64 hardware guide](n64-hardware-guide.md); it does not describe an implemented audio engine. The checked SDK headers match our libdragon fork revision `7a82f8e50e82ad4601d530801630d8bd0d2fcd00`; upstream links below describe the implementations inspected on this date.
 
+## Virtual audio coprocessor in Ares
+
+The first prototype runs a [portable C effects processor](../tools/audio_dsp/room.c)
+on the PC alongside stock Ares. Use the [usual ROM tools](bootstrap.md), host
+GCC and an 8 MiB Ares profile. Live playback also needs the Python package
+`sounddevice` and a stereo output supporting 32 kHz. Install the package
+with `python -m pip install sounddevice` if needed.
+
+```powershell
+python tools/virtual_audio.py play
+python tools/virtual_audio.py play --room furnished --level content/first_room.json
+python tools/virtual_audio.py demo
+```
+
+In the default guard workshop, wait for footsteps on the right. Walk forward
+with **W** for about a second, press **E** to open and close the door and
+press **N** to make a noise. Try **R** to clear the effects and restart.
+Close the launched Ares window to end the session. The launcher copies
+the project controls into a private profile and holds the emulator lease
+until exit. The host output uses its own audio stream, so muting Ares alone
+does not mute these effects.
+
+The automated demo uses a 240-tick workshop input replay in an isolated Ares
+session. It checks the commands against the ROM's game events and renders
+three stereo WAVs under `build/virtual-audio/<run>/`. Listen to `dry.wav`
+for direct sound, `stone.wav` for long reflections and `furnished.wav` for
+shorter, damped reflections. Each file contains the four effects and two
+seconds for decay. The folder also holds the input replay and a
+`result.json` with event parameters, log path and hashes.
+
+### How the prototype works
+
+Only the dedicated `-virtual-audio` ROM redirects these cues. Its foreground
+game tick writes newline-delimited IS-Viewer records. A reset clears all
+voices, delay lines and random state.
+
+```text
+DL64 audio1 reset
+DL64 audio1 <tick> <effect> <strength> <pan> <distance_mm> <blocked>
+```
+
+Ticks start at 1 and run at 60 Hz. Effect IDs are 1 for player footsteps,
+2 for a distraction, 3 for a door and 4 for guard footfalls. Strength ranges
+from 0 to 1000 and pan from −1000 (left) to 1000 (right). The ROM samples
+distance, pan and line-of-sight obstruction (0 or 1) for each door or guard
+impact within nine meters. Player sounds stay centered. The host synthesizes
+the direct impact and reflections with up to eight voices. Other sounds
+and guard hearing remain on the N64. Ordinary ROMs retain local playback.
+
+Live playback processes events as the log arrives. Output buffering, emulator
+pauses and fast-forward affect synchronization. The demo places events by
+tick, independently of host scheduling. Room presets are selected manually.
+The prototype models neither a timed cartridge bus nor the analog mixer.
+A future SummerCart64 transport can send the same fields to the processor
+without routing stereo samples back through the console.
+
+### Comparing audio processors
+
+```powershell
+python tools/virtual_audio.py profile
+python tools/virtual_audio.py profile --synthetic-only --voices 8 10 12 20 24 --block-frames 128 --reserve-percent 30
+```
+
+The first command runs the demo, then traces the DSP on both Arm targets.
+The second runs only the synthetic tests and needs no console, Ares or ROM
+build. Install LLVM with Clang, LLD, llvm-nm and llvm-objcopy on PATH.
+The profiler uses Unicorn 2.1.4 and Capstone 5.0.6. When these packages are
+absent, it uses `uv` to run an isolated worker that can fetch them.
+Normal playback and the WAV demo have no dependency on the tracing tools.
+
+Open `profile.html` in the printed run directory to change the CPU reserve.
+The raw table retains the original budget. `profile.json` records sources,
+compiler flags, image hashes, instruction counts for the nominal peak block,
+deadlines and modeled overruns. Keep the same directory's `result.json` for
+the associated ROM, input and Ares log identities.
+
+**Workloads.** The workshop trace includes the four seconds of gameplay,
+excluding the silent input period added for the WAV tails. Commands land on
+their original simulation ticks. Both Arm outputs must match the host stone
+mix within two signed 16-bit PCM units per sample. Idle tests measure fixed
+work. The two mixes start two voices of each effect at once. Clatter and
+dense footsteps use one effect per burst. These synthetic bursts cover the
+first 128 ms, including overlapping impacts and reflections. Each requested
+pool size gets its own compiled image. Only these experiments enlarge the
+normal eight-slot pool. Limits describe the largest passing size **tested**
+for this synthesizer, not a guaranteed voice count for other effects.
+
+**Budget.** One [RP2350A](https://www.raspberrypi.com/products/rp2350/)
+Cortex-M33 core at 150 MHz allows 1,200,000 cycles every 256 stereo frames
+at 32 kHz. The [STM32H750](https://www.st.com/en/microcontrollers-microprocessors/stm32h750vb.html)
+Cortex-M7 at 480 MHz allows 3,840,000. The mixer is serial, so the other
+RP2350 core gets no automatic credit. Reserving 25% for non-mixer work leaves
+6 ms for the DSP in each 8 ms block. A block above that allowance uses up
+some reserve. A block above 8 ms misses the modeled deadline.
+
+**Estimating cycles.** [The tracer](../tools/audio_dsp/arm_trace.py) executes
+Clang's Thumb code, counts visits to basic blocks and decodes their instruction
+slots. It includes voice allocation, mixing, filters, room reflections and
+stereo conversion. It excludes startup, reset and the active-voice observer.
+Every slot in a visited block counts, including conditional slots whose
+effects are suppressed. The two estimates in [the model](../tools/audio_dsp/profile.py)
+use these cycles per instruction, shown as nominal / higher stalls.
+
+| Operation | RP2350A | STM32H750 |
+|---|---:|---:|
+| Divide (FP32) | 14 / 15 | 16 / 18 |
+| Square root (FP32) | 14 / 15 | 14 / 16 |
+| Multiply-accumulate (FP32) | 3 / 4 | 3 / 6 |
+| Other floating-point slots | 1 / 2 | 1 / 3 |
+| Branch | 2 / 3 | 2 / 3 |
+| Load or store, plus one per extra word | 1 / 2 | 1 / 2 |
+| Other slots | 1 / 1 | 1 / 1 |
+
+The FP weights use the [RP2350 timing tables, §3.7.4.9](https://pip-assets.raspberrypi.com/categories/1214-rp2350/documents/RP-008373-DS-3-rp2350-datasheet.pdf#page=133)
+and [Cortex-M7 measurements on an STM32H730](https://www.quinapalus.com/cm7cycles.html).
+The latter is a proxy for the H750. Branch and memory penalties, grouping
+other FP instructions with arithmetic and assuming dependent results in the
+higher estimate are modeling choices. Neither estimate is a timing bound.
+The model omits dual issue, precise register dependencies, cache misses,
+flash contention, interrupts, command transport, sample decoding and DMA.
+Live Ares playback stays unthrottled.
+
+The RAM figure adds two stereo output buffers to compiled DSP state. Budget
+separately for stacks, queues, firmware and assets, and check DMA access to
+the chosen memory bank. A hardware check should time the same command trace
+on each board with I²S and DMA active, then compare the slowest block and
+underruns with the estimates before committing to a processor.
+
+Run the portable budget tests with `python tools/run_tests.py --pattern test_audio_profile.py`.
+Check ARM execution against host PCM independently with
+`uv run --with unicorn==2.1.4 --with capstone==5.0.6 python -m tools.audio_dsp.verify_arm`.
+
 ## What fidelity can the N64 achieve?
 
 **Clear speech, recognizable material footsteps, stereo positioning, and convincing changes between rooms are achievable.** The N64 audio interface consumes **16-bit stereo samples** from memory and passes them to the audio DAC. CPU/RSP software prepares those samples. The output hardware does not force crude synthesis or heavily muffled recordings. [Nintendo: audio architecture](https://ultra64.ca/files/documentation/online-manuals/man/kantan/step2/3-1.html)

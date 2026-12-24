@@ -50,6 +50,8 @@ python tools/build.py --bundle content/level_bundle.json --run
 
 Direct launches, Blender export, profiling, captures and verification remain available as commands in the [developer tools guide](docs/developer-tools.md).
 
+Try the [virtual audio coprocessor](docs/audio-design.md#virtual-audio-coprocessor-in-ares) with `python tools/virtual_audio.py play`. The `demo` command renders a recorded workshop walk in three acoustic settings. Both work with stock Ares and no flashcart.
+
 For a rendering comparison, add `--renderer cpu` to a `tools/build.py` command. The CPU reference and default `--renderer t3d` use separate ROM/build outputs.
 
 N64 controller: the **stick looks left/right/up/down** (push up to look up); **C-Up/Down move forward/backward**, and **C-Left/Right strafe**. Z crouches, L jumps, A interacts, B makes noise, R restarts, and Start toggles debug. The D-pad also provides digital look controls.

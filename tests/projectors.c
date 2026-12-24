@@ -5,7 +5,36 @@ static void close_xyz(DlVec3 a,DlVec3 b){
     assert(fabsf(a.x-b.x)<1.e-5f&&fabsf(a.y-b.y)<1.e-5f&&fabsf(a.z-b.z)<1.e-5f);
 }
 
+static void floor_depth(void){
+    const float scale=2*.12f*64/(64-.12f);
+    float standing=dl_projector_depth_bias(scale,164,1.5f);
+    float crouching=dl_projector_depth_bias(scale,164,.8f);
+    /* At the default viewport the bias spans the same fraction of a
+     * screen row at both heights, even after RSP Z quantization. */
+    assert(roundf(standing*16384)==24);
+    assert(roundf(crouching*16384)==45);
+    assert(fabsf(standing*1.5f-crouching*.8f)<1.e-6f);
+    assert(dl_projector_depth_bias(scale,328,1.5f)==standing*.5f);
+    assert(dl_projector_depth_bias(scale,164,0)==crouching);
+    assert(dl_projector_depth_bias(scale,164,20)==8.f/16384.f);
+    assert(dl_projector_depth_bias(scale,64,.8f)==48.f/16384.f);
+}
+
+static void floor_gain(void){
+    assert(dl_projector_floor_gain(0,1)==0);
+    assert(dl_projector_floor_gain(1,0)==0);
+    assert(dl_projector_floor_gain(1,1)==88);
+    assert(dl_projector_floor_gain(.5f,1)==44);
+    assert(dl_projector_floor_gain(4,.5f)==48);
+    /* Even a white pane at maximum authored power must fit over a
+     * 5-bit channel at 19, with no wrap in the RDP additive blender. */
+    unsigned alpha=(unsigned)dl_projector_floor_gain(4,1);
+    assert(alpha==96 && (19<<3)+(255*(alpha>>3)>>5)<=255);
+}
+
 int main(void){
+    floor_depth();
+    floor_gain();
     DlProjector p={.position={-2,5,-1},.target={1,1,3},.width=2,.height=6,.color={1,.5f,.25f}};
     DlProjectorBasis light=dl_projector_basis(&p);
     close_xyz(dl_projector_point(&light,.5f,.5f,1),p.position);

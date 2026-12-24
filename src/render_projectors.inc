@@ -5,7 +5,7 @@
 
 enum { GLASS_RAYS=5, GLASS_GRAINS=12, GLASS_GRID=6, GLASS_STRIP=12 };
 typedef struct {
-    T3DMat4FP matrix;
+    T3DMat4FP matrix,floor_projection;
     T3DVertPacked pool[GLASS_GRID*GLASS_GRID/2];
     T3DVertPacked rays[GLASS_RAYS*GLASS_STRIP/2];
     T3DVertPacked grains[GLASS_GRAINS*5/2];
@@ -73,7 +73,8 @@ static size_t projector_prepare(const DlLevel *level){
     for(unsigned y=0;y<32;++y)for(unsigned x=0;x<32;++x){
         projector_penumbra[32*y+x]=moon_soft_texel(x,y);
         const DlProjector clear={0};
-        projector_clear[32*y+x]=0xf0u|(unsigned)(.5f+15*dl_projector_edge(&clear,x/31.f,y/31.f));
+        unsigned intensity=(unsigned)(.5f+15*dl_projector_edge(&clear,x/31.f,y/31.f));
+        projector_clear[32*y+x]=(intensity<<4)|0x0fu;
     }
     data_cache_hit_writeback(projector_penumbra,sizeof projector_penumbra);
     data_cache_hit_writeback(projector_clear,sizeof projector_clear);
@@ -177,7 +178,6 @@ static void projector_shadow(ProjectorPass *pass,const DlProjectorLimb *limb,flo
     axis=length>.0001f?mul(axis,1/length):(DlVec3){pass->basis.fx,0,pass->basis.fz};
     DlVec3 side={-axis.z,0,axis.x};
     a=sub(a,mul(axis,ra));b=add(b,mul(axis,rb));
-    a.y=b.y=p->target.y+.012f;
     /* A stable band per bind-pose joint prevents switching mask cells
      * on a moving foot. Spread and opacity still follow the posed height. */
     float rest=(limb->a.y+limb->b.y)*.5f*scale;
@@ -326,18 +326,31 @@ static void projector_load(T3DVertPacked *vertices,unsigned count){
     t3d_vert_load(vertices,0,count);
 }
 
+/* Change only clip Z. A world-space lift moves the pattern and loses its
+ * depth advantage with distance. W = -viewZ, so increasing this coefficient
+ * subtracts a constant from Z/W without moving the gel in screen space. */
+static void projector_floor_projection(ProjectorPass *pass,const Camera *camera,const T3DViewport *viewport){
+    T3DMat4 projection=viewport->matProj;
+    float height=camera->eye.y-pass->basis.light->target.y;
+    float pixels=focal*(FRAME_BOTTOM-FRAME_TOP)/(VIEW_BOTTOM-VIEW_TOP);
+    projection.m[2][2]+=dl_projector_depth_bias(-projection.m[3][2]/gpu_units,pixels,height);
+    T3DMat4FP *out=&pass->buffer->floor_projection;
+    t3d_mat4_to_fixed(out,&projection);
+    data_cache_hit_writeback(out,sizeof *out);
+    t3d_matrix_set_proj(out);
+}
+
 static void projector_pool(const ProjectorPass *pass){
     T3DVertPacked *out=pass->buffer->pool;
     const DlProjector *p=pass->basis.light;
     /* An inset grid ring feathers the edge of rectangular window panes.
-     * The clear-beam texture is already a radial alpha mask. */
+     * The clear-beam texture already contains radial intensity. */
     static const float positions[GLASS_GRID]={0,.125f,.375f,.625f,.875f,1};
+    float gain=dl_projector_floor_gain(pass->power,pass->fade);
     for(int y=0;y<GLASS_GRID;++y)for(int x=0;x<GLASS_GRID;++x){
         float u=positions[x],v=positions[y];
         DlVec3 pt=dl_projector_point(&pass->basis,u,v,0);
-        pt.y+=.009f;
-        float alpha=138*pass->power*pass->fade;
-        if(p->transmission)alpha*=dl_projector_edge(p,u,v);
+        float alpha=p->transmission?gain*dl_projector_edge(p,u,v):gain;
         projector_vertex(pass,out,y*GLASS_GRID+x,pt,projector_color(p->color,alpha),
                          (int)(u*31*32),(int)(v*31*32));
     }
@@ -357,6 +370,11 @@ static void projector_pool(const ProjectorPass *pass){
 
 static void projector_draw_shadows(const ProjectorPass *pass){
     if(!pass->shadows)return;
+    /* Only the light adds. Keep the soft shadow mask in texture alpha. */
+    rdpq_mode_push();
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+    rdpq_change_other_modes_raw(SOM_COVERAGE_DEST_MASK,SOM_COVERAGE_DEST_SAVE);
     surface_t tex=surface_make_linear(projector_penumbra,FMT_IA8,32,32);
     rdpq_tex_upload(TILE0,&tex,NULL);
     ++texture_uploads;
@@ -371,6 +389,7 @@ static void projector_draw_shadows(const ProjectorPass *pass){
         submitted_triangles+=count*2;
         t3d_tri_sync();
     }
+    rdpq_mode_pop();
 }
 
 static void projector_rays(const ProjectorPass *pass,const Camera *camera){
@@ -458,15 +477,30 @@ static void projector_draw(const Camera *camera,float elapsed){
     rdpq_mode_zbuf(true,false);
     rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
     rdpq_mode_filter(FILTER_BILINEAR);
-    rdpq_mode_combiner(RDPQ_COMBINER_TEX_SHADE);
+    rdpq_mode_push();
+    /* Opaque leading is black in the transmission map. Filter it once
+     * in RGB. Multiplying by filtered texture alpha again squares the
+     * transmission at pane edges. Leave all existing floor light intact. */
+    rdpq_mode_blender(RDPQ_BLENDER_ADDITIVE);
+    rdpq_mode_combiner(RDPQ_COMBINER1((TEX0,0,SHADE,0),(0,0,0,SHADE)));
+    rdpq_change_other_modes_raw(SOM_COVERAGE_DEST_MASK,SOM_COVERAGE_DEST_SAVE);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH|T3D_FLAG_TEXTURED);
+    const T3DViewport *viewport=t3d_viewport_get();
+    const DlProjector *receiver=NULL;
     for(int i=0;i<projector_count;++i){
         ProjectorPass *pass=projectors+i;
         if(!pass->floor_visible||pass->fade<=0)continue;
+        if(!receiver||receiver->target.y!=pass->basis.light->target.y){
+            projector_floor_projection(pass,camera,viewport);
+            receiver=pass->basis.light;
+        }
         projector_matrix(pass,camera);
         projector_pool(pass);
         projector_draw_shadows(pass);
     }
+    /* Shafts and dust use the ordinary scene projection and coverage. */
+    if(receiver)t3d_matrix_set_proj(&viewport->_matProjFP);
+    rdpq_mode_pop();
     rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
     t3d_state_set_drawflags(T3D_FLAG_SHADED|T3D_FLAG_DEPTH);
     for(int i=0;i<projector_count;++i){

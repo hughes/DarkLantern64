@@ -41,6 +41,22 @@ static inline DlVec3 dl_projector_land(const DlProjectorBasis *b,DlVec3 point){
     return point;
 }
 
+/* On a horizontal receiver, reciprocal view distance changes by at most
+ * 1/(eye height * focal length) per screen row. Allow 1.5 rows of depth
+ * error between independently quantized triangles. Bound the bias at low
+ * eye heights and retain a few depth steps when looking down from above. */
+static inline float dl_projector_depth_bias(float depth_scale,float focal_pixels,float eye_height){
+    float bias=1.5f*depth_scale/(focal_pixels*fmaxf(.80f,eye_height));
+    return fminf(48.f/16384.f,fmaxf(8.f/16384.f,bias));
+}
+
+/* The RDP adds into the stored RGB without saturating. Budget at most
+ * 12/32 of full scale per pool, leaving 20/32 for the lit surface.
+ * Apply fog and feathering after the limit so bright panes still fade. */
+static inline float dl_projector_floor_gain(float power,float fade){
+    return fminf(96.f,88.f*power)*fade;
+}
+
 static inline DlVec2 dl_projector_uv(const DlProjectorBasis *b,DlVec3 point){
     DlVec3 q=dl_projector_land(b,point);
     float x=q.x-b->light->target.x,z=q.z-b->light->target.z;
